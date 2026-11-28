@@ -1915,10 +1915,15 @@ void main() {
       a.send('match.setup', {});
       b.send('match.setup', {});
       final both = await setupState(a, (p) => p['setup_left_ms'] != null);
-      expect(both['setup_left_ms'], {'a': 2000, 'b': 2000});
+      final left = both['setup_left_ms'] as Map;
+      expect(left.keys, unorderedEquals(['a', 'b']));
+      // The whole time, less the milliseconds before the message went out.
+      for (final ms in left.values) {
+        expect(ms, inInclusiveRange(1950, 2000));
+      }
       expect(both['setup_running_ids'], unorderedEquals(['a', 'b']));
-      expect(both['setup_at_ms'], isA<int>());
-      expect(both['setup_deadline_ms'], both['setup_at_ms'] + 2000);
+      final at = both['setup_at_ms'] as int;
+      expect(both['setup_deadline_ms'], at + (left['a'] as int));
     });
 
     test("a ready player's setup time stands still and runs again when "

@@ -786,17 +786,21 @@ class BattleServer {
   /// The setup's numbers: who has the camera on, when the first running
   /// setup time ends (for apps before 2026-11-29), and each player's time
   /// left as of [now] with whose runs.
-  Map<String, dynamic> _setupState(_Match m) => {
-    'setup_player_ids': m.setupOpen.toList(),
-    'setup_deadline_ms': m.setupDeadline,
-    if (m.setupStarted) ...{
-      'setup_at_ms': now,
-      'setup_left_ms': {
-        for (final id in m.setupLeft.keys) id: _setupLeftNow(m, id),
+  Map<String, dynamic> _setupState(_Match m) {
+    // One reading of the clock, so the times left are as of setup_at_ms.
+    final at = now;
+    return {
+      'setup_player_ids': m.setupOpen.toList(),
+      'setup_deadline_ms': m.setupDeadline,
+      if (m.setupStarted) ...{
+        'setup_at_ms': at,
+        'setup_left_ms': {
+          for (final id in m.setupLeft.keys) id: _setupLeftAt(m, id, at),
+        },
+        'setup_running_ids': m.setupRunningSince.keys.toList(),
       },
-      'setup_running_ids': m.setupRunningSince.keys.toList(),
-    },
-  };
+    };
+  }
 
   /// Both setups are open: each player has the whole setup time, running
   /// for a player who is not ready yet.
@@ -814,17 +818,17 @@ class BattleServer {
     if (running) {
       m.setupRunningSince.putIfAbsent(id, () => now);
     } else if (m.setupRunningSince.containsKey(id)) {
-      m.setupLeft[id] = _setupLeftNow(m, id);
+      m.setupLeft[id] = _setupLeftAt(m, id, now);
       m.setupRunningSince.remove(id);
     }
     _setupDeadline(m);
   }
 
-  /// [id]'s setup time left at [now].
-  int _setupLeftNow(_Match m, String id) {
+  /// [id]'s setup time left at [at].
+  int _setupLeftAt(_Match m, String id, int at) {
     final left = m.setupLeft[id]!;
     final since = m.setupRunningSince[id];
-    return since == null ? left : max(0, left - (now - since));
+    return since == null ? left : max(0, left - (at - since));
   }
 
   void _setupDeadline(_Match m) {

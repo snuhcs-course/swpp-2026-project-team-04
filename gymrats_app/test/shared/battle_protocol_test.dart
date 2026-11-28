@@ -3,8 +3,9 @@ import 'package:gymrats_app/shared/battle_protocol.dart';
 
 void main() {
   group('the setup time (P12)', () {
-    test('is 20 seconds, raised from the 10 s trial start (A6)', () {
-      expect(battleSetupTimeout, const Duration(seconds: 20));
+    test('is 30 seconds per player since 2026-11-29 (20 s from A6, 10 s at '
+        'the trial start)', () {
+      expect(battleSetupTimeout, const Duration(seconds: 30));
     });
 
     test('its cancel reason is setup_timeout, apart from the ready time', () {
