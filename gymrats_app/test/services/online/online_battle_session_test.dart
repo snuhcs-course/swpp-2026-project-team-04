@@ -264,6 +264,37 @@ void main() {
       },
     );
 
+    test("each player's setup time from the server: mine counts down while "
+        "it runs and stands still while I am ready; the opponent's too "
+        '(2026-11-29)', () async {
+      final (session, server) = await preparing();
+      server.send('match.setup_state', {
+        'setup_player_ids': ['me', 'them'],
+        'setup_deadline_ms': server.now + 8000,
+        'setup_at_ms': server.now,
+        'setup_left_ms': {'me': 8000, 'them': 20000},
+        'setup_running_ids': ['me'],
+      }, matchId: 'm1');
+      await _until(() => session.setupLeftMs.isNotEmpty);
+      expect(session.setupPaused, isFalse);
+      expect(session.setupSecondsLeft, inInclusiveRange(7, 8));
+      // The opponent is ready: their time stands still.
+      expect(session.opponentSetupSecondsLeft, 20);
+      server.send('match.setup_state', {
+        'setup_player_ids': ['me', 'them'],
+        'setup_deadline_ms': server.now + 20000,
+        'setup_at_ms': server.now,
+        'setup_left_ms': {'me': 6400, 'them': 20000},
+        'setup_running_ids': ['them'],
+      }, matchId: 'm1');
+      await _until(() => session.setupPaused);
+      expect(session.setupSecondsLeft, 7);
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      // Mine stands still while I am ready; theirs runs.
+      expect(session.setupSecondsLeft, 7);
+      expect(session.opponentSetupSecondsLeft, inInclusiveRange(18, 19));
+    });
+
     test('a snapshot without the user sends the open setup again; one with '
         'the user does not', () async {
       final (session, server) = await preparing();

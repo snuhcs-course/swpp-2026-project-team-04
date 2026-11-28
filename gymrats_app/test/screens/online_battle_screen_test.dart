@@ -72,6 +72,22 @@ class _Session extends OnlineBattleSession {
     notifyListeners();
   }
 
+  /// The server's per-player setup times (2026-11-29): mine and the
+  /// opponent's in ms, and whether each runs.
+  void setupClocks(
+    int mine,
+    int theirs, {
+    bool mineRuns = true,
+    bool theirsRun = true,
+  }) {
+    setupPlayers = {'me', 'opponent'};
+    setupAtMs = serverNow;
+    setupLeftMs = {'me': mine, 'opponent': theirs};
+    setupRunning = {if (mineRuns) 'me', if (theirsRun) 'opponent'};
+    setupDeadlineMs = serverNow + mine;
+    notifyListeners();
+  }
+
   /// The server cancelled the match for [reason].
   void cancel(String reason) {
     phase = OnlinePhase.cancelled;
@@ -313,6 +329,44 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('while I am ready my time stands still and says 멈춤, not on '
+        "amber; the warning then counts the opponent's time (2026-11-29)", (
+      tester,
+    ) async {
+      await open(tester);
+      await pose(tester, found: false);
+      session.setupClocks(4000, 20000, mineRuns: false);
+      await pose(tester, found: false);
+      expect(find.text('남은 시간: 4초 · 멈춤'), findsOneWidget);
+      expect(find.bySemanticsLabel('자세 세팅 남은 시간 4초, 멈춤'), findsOneWidget);
+      await wait(tester, 2000);
+      expect(find.text('남은 시간: 4초 · 멈춤'), findsOneWidget);
+      // The opponent's 20 s are far from the end: no warning in the cue.
+      expect(cueOf(tester)!.second, isNot('취소돼요'));
+      session.setupClocks(4000, 3000, mineRuns: false);
+      await pose(tester, found: false);
+      expect(cueOf(tester)!.message, contains('3초 안에'));
+      session.cancel(battleSetupTimeoutReason);
+      await tester.pump();
+    });
+
+    testWidgets('the tip comes every 5 seconds of the setup, for 2 seconds, '
+        'whatever the setup says (2026-11-29)', (tester) async {
+      await open(tester);
+      await pose(tester, found: false);
+      const tip = 'Tip: 폰을 더 세워보세요!';
+      expect(find.text(tip), findsNothing);
+      await wait(tester, 5100);
+      expect(find.text(tip), findsOneWidget);
+      await wait(tester, 2000);
+      expect(find.text(tip), findsNothing);
+      await wait(tester, 3000);
+      expect(find.text(tip), findsOneWidget);
+      session.cancel(battleSetupTimeoutReason);
+      await tester.pump();
+      expect(find.text(tip), findsNothing);
+    });
+
     testWidgets('once both setups are open the seconds left show over the '
         'camera, on amber in the last 5', (tester) async {
       await open(tester);
@@ -493,7 +547,7 @@ void main() {
       await tester.pump();
       final end = ends(telemetry).single;
       expect(end['result'], 'timeout');
-      expect(end['limit_ms'], 20000);
+      expect(end['limit_ms'], 30000);
       expect(end['last_reason'], 'no_person');
       expect(end['attempt_id'], telemetry.pending.first['attempt_id']);
     });

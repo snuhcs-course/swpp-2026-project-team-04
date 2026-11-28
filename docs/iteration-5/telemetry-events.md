@@ -37,7 +37,7 @@ The six app events also carry:
 | `tutorial_started` | The onboarding tutorial opens (`HelpScreen.initState`), shown once before the first home after sign-up on this phone. **Changed:** the help opened again later ('?', 규칙 보기) is not recorded, so the counts are the onboarding's | `pages_total` | integer |
 | `tutorial_finished` | 완료 on the last page → `completed`. 건너뛰기, back, or the screen closing any other way → `skipped` | `result`, `duration_ms`, `last_page` (1-based) | `completed` · `skipped` |
 | `setup_started` | The pose setup starts. Bot battle: when its camera opens (`BattleScreen`). Online: `OnlineBattleScreen` opening after `match.found` | `exercise`, `mode` | `push_up` · `squat` / `bot` · `main` · `friend` |
-| `setup_finished` | Bot: the round begins → `ready`; leaving before it → `cancelled`. Online: the server sets the start → `ready`; `setup_timeout` or `ready_timeout` → `timeout`; any other end before the start (own exit, opponent left, connection lost) → `cancelled` | `result`, `duration_ms`, `limit_ms`, `last_reason` | `ready` · `timeout` · `cancelled`; `limit_ms` 20000 online (10000 before A6, 2026-11-25; it is the app build's constant, so the split follows the app version, not the battle server deploy), null for the bot; `last_reason`: a SetupReason below, or null |
+| `setup_finished` | Bot: the round begins → `ready`; leaving before it → `cancelled`. Online: the server sets the start → `ready`; `setup_timeout` or `ready_timeout` → `timeout`; any other end before the start (own exit, opponent left, connection lost) → `cancelled` | `result`, `duration_ms`, `limit_ms`, `last_reason` | `ready` · `timeout` · `cancelled`; `limit_ms` 30000 online since 2026-11-29 (20000 from A6, 2026-11-25; 10000 before; it is the app build's constant, so the split follows the app version, not the battle server deploy), null for the bot; `last_reason`: a SetupReason below, or null |
 | `matching_started` | The queue takes the join (`queue.joined`, the first one for each search; a reconnect does not start another) | `exercise`, `kind` | `push_up` · `squat` / `main` · `friend` |
 | `matching_finished` | Opponent found → `found`. The user stops the search (cancel, back, closing the lobby, 다시 신청), or the friend declines or takes the invite back → `cancelled`. The friend does not accept in time, or accepted but never paired → `timeout`. The search fails (connection, server error, login expired, invite not sent) → `error` | `result`, `wait_ms` | `found` · `cancelled` · `timeout` · `error` |
 
@@ -53,6 +53,8 @@ unchanged.
 - **Where the setup events come from.** The bot setup runs inside `BattleScreen`, not `SetupScreen`; `SetupScreen`
   is not reached in the app.
 - **`limit_ms` may be null.** It is null for the bot, which has no time limit.
+- **From 2026-11-29 the online setup time stops while the player is ready,** so `duration_ms` can be longer than
+  `limit_ms` in a build with the 30 s limit; it is the time from opening the setup to its end, as before.
 - **`last_reason` may be null.** It is null when the checker never asked for anything. A pose that is ready but
   outside the silhouette keeps the previous reason.
 - **`timeout` for matching only applies to friend battles.** The main queue has no time limit, on the app or the
