@@ -106,9 +106,22 @@ class _Match {
   final ready = <String>{};
 
   /// Players whose setup camera is on (`match.setup`); once both are,
-  /// [setupDeadline] is set and the setup time counts.
+  /// each player's setup time counts ([setupLeft]).
   final setupOpen = <String>{};
+
+  /// From both setups open: each player's setup time left, in ms, as of
+  /// [setupRunningSince] for those whose time runs. A ready player's time
+  /// stops; it runs again when they are no longer ready (2026-11-29).
+  final setupLeft = <String, int>{};
+  final setupRunningSince = <String, int>{};
+
+  /// When the first running setup time ends; null while none runs or
+  /// before both setups are open.
   int? setupDeadline;
+
+  /// Whether both setups are open, so the setup time, not the ready time,
+  /// ends the match before its start.
+  bool get setupStarted => setupLeft.isNotEmpty;
   final scores = <String, List<int>>{};
   final games = <String, PlayerGameScore>{};
   final reps = <String, Map<int, Map<String, dynamic>>>{};
@@ -515,9 +528,7 @@ class BattleServer {
         _expireBeforeStart(m);
         if (m.status != 'preparing') invalid('INVALID_STATE');
         if (m.setupOpen.add(p.identity.id)) {
-          if (m.setupOpen.length == 2) {
-            m.setupDeadline = now + setupTimeoutMs;
-          }
+          if (m.setupOpen.length == 2) _startSetup(m);
           _broadcast(m, 'match.setup_state', _setupState(m));
         }
         return reply('request.accepted', {});
@@ -597,12 +608,13 @@ class BattleServer {
   /// as nothing. Shallow reps and completed knee push-ups can earn Average.
   /// [p] is ready or not in [m]; with both ready the round is scheduled.
   void _setReady(_Match m, _Player p, bool ready) {
-    if (ready) {
-      m.ready.add(p.identity.id);
-    } else {
-      m.ready.remove(p.identity.id);
-    }
+    final id = p.identity.id;
+    final changed = ready ? m.ready.add(id) : m.ready.remove(id);
     _broadcast(m, 'match.ready_state', {'ready_player_ids': m.ready.toList()});
+    if (changed && m.setupStarted && m.ready.length < 2) {
+      _setupClock(m, id, running: !ready);
+      _broadcast(m, 'match.setup_state', _setupState(m));
+    }
     if (m.ready.length == 2) {
       m.status = 'scheduled';
       m.start = now + countdownMs;
@@ -770,20 +782,71 @@ class BattleServer {
     'disconnected_player_ids': m.disconnected.keys.toList(),
     'result': m.result,
   };
+
+  /// The setup's numbers: who has the camera on, when the first running
+  /// setup time ends (for apps before 2026-11-29), and each player's time
+  /// left as of [now] with whose runs.
   Map<String, dynamic> _setupState(_Match m) => {
     'setup_player_ids': m.setupOpen.toList(),
     'setup_deadline_ms': m.setupDeadline,
+    if (m.setupStarted) ...{
+      'setup_at_ms': now,
+      'setup_left_ms': {
+        for (final id in m.setupLeft.keys) id: _setupLeftNow(m, id),
+      },
+      'setup_running_ids': m.setupRunningSince.keys.toList(),
+    },
   };
 
+  /// Both setups are open: each player has the whole setup time, running
+  /// for a player who is not ready yet.
+  void _startSetup(_Match m) {
+    for (final id in m.setupOpen) {
+      m.setupLeft[id] = setupTimeoutMs;
+      if (!m.ready.contains(id)) m.setupRunningSince[id] = now;
+    }
+    _setupDeadline(m);
+  }
+
+  /// Stops [id]'s setup time (ready) or lets it run again.
+  void _setupClock(_Match m, String id, {required bool running}) {
+    if (!m.setupLeft.containsKey(id)) return;
+    if (running) {
+      m.setupRunningSince.putIfAbsent(id, () => now);
+    } else if (m.setupRunningSince.containsKey(id)) {
+      m.setupLeft[id] = _setupLeftNow(m, id);
+      m.setupRunningSince.remove(id);
+    }
+    _setupDeadline(m);
+  }
+
+  /// [id]'s setup time left at [now].
+  int _setupLeftNow(_Match m, String id) {
+    final left = m.setupLeft[id]!;
+    final since = m.setupRunningSince[id];
+    return since == null ? left : max(0, left - (now - since));
+  }
+
+  void _setupDeadline(_Match m) {
+    int? first;
+    for (final MapEntry(key: id, value: since) in m.setupRunningSince.entries) {
+      final end = since + m.setupLeft[id]!;
+      if (first == null || end < first) first = end;
+    }
+    m.setupDeadline = first;
+  }
+
   /// Cancels [m] before its start once its deadline passed. With both
-  /// setups open that is only the announced setup deadline, even when it
-  /// ends after the ready deadline from `match.found`; until then it is the
-  /// ready deadline. The ticks and the requests use this one rule.
+  /// setups open that is only a player's setup time running out, even when
+  /// it ends after the ready deadline from `match.found`; until then it is
+  /// the ready deadline. The ticks and the requests use this one rule.
   void _expireBeforeStart(_Match m) {
     if (m.start != null) return;
-    final setup = m.setupDeadline;
-    if (setup != null) {
-      if (now >= setup) _cancel(m, battleSetupTimeoutReason);
+    if (m.setupStarted) {
+      final setup = m.setupDeadline;
+      if (setup != null && now >= setup) {
+        _cancel(m, battleSetupTimeoutReason);
+      }
     } else if (now >= m.readyDeadline) {
       _cancel(m, 'ready_timeout');
     }
@@ -1005,9 +1068,7 @@ class BattleServer {
     final id = sim.player.identity.id;
     if (m.status == 'preparing') {
       if (now >= sim.setupAt && m.setupOpen.add(id)) {
-        if (m.setupOpen.length == 2) {
-          m.setupDeadline = now + setupTimeoutMs;
-        }
+        if (m.setupOpen.length == 2) _startSetup(m);
         _broadcast(m, 'match.setup_state', _setupState(m));
       }
       if (now >= sim.readyAt &&

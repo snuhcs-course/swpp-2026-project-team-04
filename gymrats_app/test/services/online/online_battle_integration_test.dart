@@ -1887,11 +1887,100 @@ void main() {
     int count(Wire wire, String type) =>
         wire.events.where((e) => e['type'] == type).length;
 
-    test("the production setup time is the protocol's 20 seconds", () async {
+    /// The next setup state on [wire] whose payload passes [ok].
+    Future<Map<String, dynamic>> setupState(
+      Wire wire,
+      bool Function(Map<String, dynamic> payload) ok,
+    ) async {
+      while (true) {
+        final p =
+            (await wire.next('match.setup_state'))['payload']
+                as Map<String, dynamic>;
+        if (ok(p)) return p;
+      }
+    }
+
+    test("the production setup time is the protocol's 30 seconds "
+        '(2026-11-29)', () async {
       final s = BattleServer(authenticate: (_) => null);
       expect(s.setupTimeoutMs, battleSetupTimeout.inMilliseconds);
-      expect(s.setupTimeoutMs, 20000);
+      expect(s.setupTimeoutMs, 30000);
       await s.close();
+    });
+
+    test('both setups open: each player has the whole setup time, running '
+        'for both, in the setup state', () async {
+      final (s, _) = await setupServer(setup: 2000);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      final both = await setupState(a, (p) => p['setup_left_ms'] != null);
+      expect(both['setup_left_ms'], {'a': 2000, 'b': 2000});
+      expect(both['setup_running_ids'], unorderedEquals(['a', 'b']));
+      expect(both['setup_at_ms'], isA<int>());
+      expect(both['setup_deadline_ms'], both['setup_at_ms'] + 2000);
+    });
+
+    test("a ready player's setup time stands still and runs again when "
+        'they are no longer ready (2026-11-29)', () async {
+      final (s, _) = await setupServer(setup: 3000);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      await setupState(b, (p) => p['setup_left_ms'] != null);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      a.send('match.ready', {'ready': true});
+      final paused = await setupState(
+        b,
+        (p) => (p['setup_running_ids'] as List?)?.length == 1,
+      );
+      expect(paused['setup_running_ids'], ['b']);
+      final aLeft = paused['setup_left_ms']['a'] as int;
+      expect(aLeft, inInclusiveRange(2400, 2750));
+      // Only b's time ends the match now.
+      expect(paused['setup_deadline_ms'], greaterThan(paused['setup_at_ms']));
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      a.send('match.ready', {'ready': false});
+      final again = await setupState(
+        b,
+        (p) => (p['setup_running_ids'] as List?)?.length == 2,
+      );
+      // a's time did not run while ready.
+      expect(again['setup_left_ms']['a'], aLeft);
+      expect(again['setup_running_ids'], unorderedEquals(['a', 'b']));
+      expect(count(a, 'match.cancelled'), 0);
+    });
+
+    test("with one player ready, the match ends when the other player's "
+        'time runs out: setup_timeout, not before', () async {
+      final (s, _) = await setupServer(setup: 600);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      final both = await setupState(a, (p) => p['setup_at_ms'] != null);
+      final opened = both['setup_at_ms'] as int;
+      a.send('match.ready', {'ready': true});
+      final cancelled = await b.next('match.cancelled');
+      expect(cancelled['payload']['reason'], battleSetupTimeoutReason);
+      expect(
+        cancelled['payload']['ended_at_ms'],
+        greaterThanOrEqualTo(opened + 600),
+      );
+    });
+
+    test('a player ready the whole time has no deadline of their own: with '
+        'both ready the match starts however long it took', () async {
+      final (s, _) = await setupServer(setup: 500);
+      final (a, b) = await paired(s);
+      a.send('match.ready', {'ready': true});
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      final both = await setupState(b, (p) => p['setup_left_ms'] != null);
+      expect(both['setup_running_ids'], ['b']);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      b.send('match.ready', {'ready': true});
+      await a.next('match.start');
+      expect(count(a, 'match.cancelled'), 0);
     });
 
     test('the setup time counts from both setups open, not from '
