@@ -5,6 +5,12 @@ notes into `docs/testing/Testing-Documentation.md`.
 
 ## Results
 
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fix for the Codex review of `24312ed`
+- **Finding (P1):** comparing row counts and `max(id)` cannot see updates to existing rows (an accepted friend
+  request, a finished battle), so a stale copy could tie and win → copies are chosen by when they were taken: only
+  copies named before the failure count (before it, only production's live database makes backups), the newest of
+  them is compared with the snapshot's creation time, and `max(played_at)` is only a sanity check. Docs only.
+
 #### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fix for the Codex review of `3184306`
 - **Finding (P1):** the restore's final `mv` assumed a fetched candidate won and a `gymrats.db` existed; when the
   snapshot's own database was newest it renamed it away, and on a fresh instance the first `mv` failed → three

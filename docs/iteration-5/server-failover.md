@@ -160,13 +160,18 @@ Procedure (P6), with what the rehearsals add:
    newest DB backup (on a fresh instance always; on a snapshot if it is newer) from the bucket: `python3
    /srv/gymrats/backend/deploy/db_backup.py --env-file /srv/gymrats/.env list`, then, as `jinyoung`, fetch each
    candidate to its **own** file named after it, never straight over the database and never two to the same path:
-   `... fetch <name> /srv/gymrats/data/candidate-<name>.db` (it checks integrity). A newer name can hold older data
-   (`server-health-backup.md` finding 4), so compare the candidates and the snapshot's `gymrats.db` by their
-   high-water marks for every table that gets new rows, not only battles: `max(id)` of `accounts_user`,
-   `accounts_friendrequest`, `accounts_friendbattleinvite`, `matches_match`, `matches_matchfeedback`,
-   `matches_onlinebattle` and `telemetry_telemetryevent`, and `max(played_at)` of `matches_match`. Pick the copy that
-   is behind on none of them; if they tie, the one taken last (changes to existing rows, such as a new password, do
-   not show in these marks). Then, with both services stopped:
+   `... fetch <name> /srv/gymrats/data/candidate-<name>.db` (it checks integrity). Choose by **when each copy was
+   taken**, not by its contents (row counts and maximum ids cannot show updates to existing rows, such as an accepted
+   friend request or a finished battle):
+   - Only production's live database makes backups, so up to the failure a copy's name (the time it was taken) orders
+     its data. A copy named **after the failure was detected** can only come from a replacement that booted and ran
+     the backup before step 2 stopped it (`server-health-backup.md` finding 3); never use one, and delete it from the
+     bucket afterwards.
+   - Of the copies named before the failure, the newest one is the candidate. Compare its time with the snapshot's
+     creation time (Lightsail console, Snapshots): the later of the two wins. Sanity-check the winner with `select
+     max(played_at) from matches_match` (it must not be older than the other's).
+
+   Then, with both services stopped:
    - **the snapshot's `gymrats.db` wins:** leave it where it is and delete every `candidate-*.db`;
    - **a fetched candidate wins, on a snapshot:** `mv /srv/gymrats/data/gymrats.db /srv/gymrats/data/gymrats.db.snapshot`,
      then `mv /srv/gymrats/data/candidate-<chosen>.db /srv/gymrats/data/gymrats.db`, and delete the other candidates;

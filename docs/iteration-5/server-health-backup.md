@@ -116,8 +116,9 @@ removed when stopped, so the first start failed and the units were created again
      (`gymrats-backup.service`), and step 4 starts the timer again.
 4. **A copy's name is when it was taken.** Before a restore, pick by the data in it, not only by the name.
    - `fetch` checks integrity.
-   - Fetch each candidate to its own file (never straight over the database) and compare the high-water marks of
-     every table that gets new rows before moving one into place (`server-failover.md`, section 5 step 3).
+   - Fetch each candidate to its own file (never straight over the database). Only copies named before the failure
+     are trusted: before it, only production's live database makes backups, so their names order their data; a
+     later one can only come from a replacement booted from an old snapshot (`server-failover.md`, section 5 step 3).
 5. **Storage off the server** (resolved 2026-11-29): a private Seoul Lightsail bucket with a key for that bucket
    only now holds the 12-hourly copies. Backups before deploys still sit on the same disk as the database (P21
    finding 3), but they are no longer the only copies.
