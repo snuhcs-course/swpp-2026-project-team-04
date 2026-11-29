@@ -5,6 +5,13 @@ notes into `docs/testing/Testing-Documentation.md`.
 
 ## Results
 
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fixes for the Codex review of `6191f08`
+- **Findings (P2 ×2):** (1) stopping `gymrats-health.timer` does not stop a check already running, which could restart
+  a service stopped for the restore → step 2 also stops `gymrats-health.service` and checks all six units; (2) on a
+  fresh instance `install-https.sh` ends with an on-machine `curl` that cannot succeed there → the procedure says how
+  to tell the install worked (certificate files, `nginx -t`, renewal timer) and checks from outside. The script
+  itself belongs to the battle server's owner and is not changed here. Docs only.
+
 #### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fix for the Codex review of `24312ed`
 - **Finding (P1):** comparing row counts and `max(id)` cannot see updates to existing rows (an accepted friend
   request, a finished battle), so a stale copy could tie and win → copies are chosen by when they were taken: only

@@ -134,10 +134,11 @@ Procedure (P6), with what the rehearsals add:
 1. Announce the switch in the team chat.
 2. Create an instance from the latest snapshot (or a fresh instance set up as below; code and DB come in step 3). On
    a snapshot both services start at boot (`gymrats-battle` is enabled by `install-battle.sh` and pulls in
-   `gymrats-api`), so as soon as it is up run `sudo systemctl stop gymrats-health.timer gymrats-backup.timer
-   gymrats-backup.service gymrats-battle gymrats-api` and check all five are inactive (the backup service too: a run
-   the timer already started at boot keeps going when only the timer stops; stopping it sends one expected "DB backup
-   … FAILED: Terminated" alert). The health check (installed on production, so a snapshot brings it) would restart a service stopped for the restore,
+   `gymrats-api`), so as soon as it is up run `sudo systemctl stop gymrats-health.timer gymrats-health.service
+   gymrats-backup.timer gymrats-backup.service gymrats-battle gymrats-api` and check all six are inactive (the two
+   services too: stopping a timer does not stop a run it already started, so a health check in flight could still
+   restart a stopped service, and a backup run keeps going; stopping the backup sends one expected "DB backup …
+   FAILED: Terminated" alert). The health check (installed on production, so a snapshot brings it) would restart a service stopped for the restore,
    and the backup timer, which catches up a missed run at boot, would upload the snapshot's old data under a new time
    and make it look like the newest copy (see `server-health-backup.md`); after any reboot before step 4, stop them
    again. Otherwise the battle server's one-time start-up recovery runs against the snapshot's database, and a newer
@@ -214,7 +215,10 @@ Procedure (P6), with what the rehearsals add:
      /srv/gymrats/battle/certbot-venv`, then its `pip install certbot` at the version production runs; the
      `shortlived` profile needs a recent one)
      and run `server/deploy/install-https.sh`, which installs the HTTPS site, issues the certificate and enables the
-     renewal timer.
+     renewal timer. Its last line, a `curl https://52.78.38.225/battle-health` on the machine, fails there (below), so
+     the script exits non-zero without printing `HTTPS_READY` even when everything before it worked. Treat it as done
+     when the certificate is in `/srv/gymrats/battle/tls/config/live/52.78.38.225/`, `sudo nginx -t` passes and
+     `gymrats-cert-renew.timer` is active, then run the check from outside.
    Either way, `curl https://52.78.38.225/battle-health` from outside the machine (it cannot reach its own public
    IP) must answer before step 6; until then HTTPS and WSS do not
    work for the installed app.
