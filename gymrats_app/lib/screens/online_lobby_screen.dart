@@ -14,6 +14,7 @@ import '../services/friends/friend_repository.dart';
 import '../services/user/user_repository.dart';
 import '../services/online/online_battle_session.dart';
 import '../theme/app_theme.dart';
+import '../widgets/battle_ended_view.dart';
 import '../widgets/battle_stage_model.dart';
 import '../widgets/character_figure.dart';
 import '../widgets/exit_dialog.dart';
@@ -76,6 +77,39 @@ class OnlineLobbyScreen extends StatefulWidget {
   /// (W3).
   final String myCharacter;
   final bool autoJoin;
+
+  /// What an ended search says (2026-11-29): the same words for the same
+  /// end as the battle's cancel, never the server's code or its address.
+  static const searchClosed = '매칭이 종료됐어요. 다시 상대를 찾아주세요.';
+  static const connectionLost = '서버와 연결이 끊겼어요. 인터넷 연결을 확인하고 다시 시도해주세요.';
+
+  /// The ended search's title: 로그인이 필요해요 for the lobby's own [error]
+  /// (no login, or an expired one), 연결 오류 when the connection failed it,
+  /// else 매칭 종료.
+  static String searchEndedTitle(OnlineBattleSession? session, String? error) =>
+      error != null
+      ? '로그인이 필요해요'
+      : session?.phase == OnlinePhase.failed
+      ? '연결 오류'
+      : '매칭 종료';
+
+  /// Why the search ended, in the user's words: the lobby's own [error]
+  /// (a login to make or renew, a friend who did not come), a refused or
+  /// doubled login, or a lost connection; else that it closed.
+  static String searchEndedMessage(
+    OnlineBattleSession? session,
+    String? error,
+  ) {
+    if (error != null) return error;
+    if (session == null || session.phase != OnlinePhase.failed) {
+      return searchClosed;
+    }
+    if (session.authenticationRejected) return '로그인이 만료됐어요. 다시 로그인해주세요.';
+    if (session.error == OnlineBattleSession.sameAccountError) {
+      return OnlineBattleSession.sameAccountError;
+    }
+    return connectionLost;
+  }
 
   // AI-generated with Claude Code (Opus 5.5), 2026-10-21, reviewed by Jinyoung Park
   /// Where the battle's form feedback is uploaded; null keeps it on the
@@ -487,6 +521,22 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
             ),
           ),
         ),
+      );
+    }
+    // A search that ended (the server lost, the login refused, the match
+    // gone before the battle) looks like the battle's cancel: one sentence,
+    // 다시 매칭 and 홈으로 돌아가기 (2026-11-29).
+    if (session?.terminal == true || _error != null) {
+      return BattleEndedView(
+        title: OnlineLobbyScreen.searchEndedTitle(session, _error),
+        message: OnlineLobbyScreen.searchEndedMessage(session, _error),
+        onHome: () => unawaited(_cancelSearch()),
+        onRematch: login == null
+            ? null
+            : () {
+                if (_session != null) _release();
+                unawaited(_join());
+              },
       );
     }
     return Scaffold(

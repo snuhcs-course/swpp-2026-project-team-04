@@ -15,6 +15,7 @@ import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/viewmodels/rep_counter_viewmodel.dart';
 import 'package:gymrats_app/viewmodels/settings_viewmodel.dart';
 import 'package:gymrats_app/widgets/accent_button.dart';
+import 'package:gymrats_app/widgets/battle_ended_view.dart';
 import 'package:gymrats_app/widgets/battle_arena.dart';
 import 'package:gymrats_app/widgets/grid_background.dart';
 import 'package:gymrats_app/widgets/exit_dialog.dart';
@@ -367,8 +368,9 @@ void main() {
   });
 
   testWidgets(
-    'a failed search shows its error as ink on an amber band; 온라인 상대 찾기 '
-    'tries again with my character',
+    "a search the server lost ends as the battle's cancel does (2026-11-29): "
+    "연결 오류, one sentence without the server's words, no developer page; "
+    '다시 매칭 tries again with my character',
     (tester) async {
       final auth = await loggedIn();
       var fail = true;
@@ -389,24 +391,17 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      const error = '서버에 연결하지 못했어요.';
-      expect(find.text(error), findsOneWidget);
-      // Palette B on this plain page too: ink words, the amber as a band
-      // behind them, the title ink (not lime) on the light ground.
-      expect(tester.widget<Text>(find.text(error)).style!.color, AppColors.ink);
-      final band = tester.widget<DecoratedBox>(
-        find
-            .ancestor(of: find.text(error), matching: find.byType(DecoratedBox))
-            .first,
-      );
-      expect((band.decoration as BoxDecoration).color, AppColors.warning);
-      expect(
-        tester.widget<Text>(find.text('LIVE BATTLE')).style!.color,
-        AppColors.ink,
-      );
-      expect(find.text('캐릭터 · 펭뚱이'), findsOneWidget);
+      expect(find.byType(BattleEndedView), findsOneWidget);
+      expect(find.text('연결 오류'), findsOneWidget);
+      expect(find.text(OnlineLobbyScreen.connectionLost), findsOneWidget);
+      // Not the session's own words, nor the old plain page.
+      expect(find.text('서버에 연결하지 못했어요.'), findsNothing);
+      expect(find.text('LIVE BATTLE'), findsNothing);
+      expect(find.textContaining('HTTPS/WSS'), findsNothing);
+      expect(find.textContaining('관절 좌표'), findsNothing);
+      expect(find.text('홈으로 돌아가기'), findsOneWidget);
       fail = false;
-      await tester.tap(find.text('온라인 상대 찾기'));
+      await tester.tap(find.widgetWithText(AccentButton, '다시 매칭'));
       await tester.pump();
       expect(created, hasLength(2));
       expect(created.last.character, 'penguin');
@@ -415,6 +410,105 @@ void main() {
       await tester.pump();
     },
   );
+
+  testWidgets('홈으로 돌아가기 after a lost search goes home with no new '
+      'search (2026-11-29)', (tester) async {
+    final auth = await loggedIn();
+    final created = <_Session>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => OnlineLobbyScreen(
+                    auth: auth,
+                    createSession: (u, t, c) {
+                      final session = _FailingSession(u, t, c);
+                      created.add(session);
+                      return session;
+                    },
+                  ),
+                ),
+              ),
+              child: const Text('홈 · 온라인 대결'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('홈 · 온라인 대결'));
+    await tester.pumpAndSettle();
+    expect(find.text('연결 오류'), findsOneWidget);
+    await tester.tap(find.text('홈으로 돌아가기'));
+    await tester.pumpAndSettle();
+    expect(find.text('홈 · 온라인 대결'), findsOneWidget);
+    expect(find.byType(OnlineLobbyScreen), findsNothing);
+    expect(created, hasLength(1));
+    expect(created.single.wasDisposed, isTrue);
+  });
+
+  group('the ended search says why in the user\'s words (2026-11-29)', () {
+    _Session failed(String? error, {bool authRejected = false}) =>
+        _Session(Uri.parse('wss://x'), 't', CharacterRig.defaultId)
+          ..phase = OnlinePhase.failed
+          ..error = error
+          ..authenticationRejected = authRejected;
+
+    test('a lost connection, whatever the session wrote', () {
+      for (final error in [
+        '서버에 연결하지 못했어요. 로그인·인터넷 연결·서버 실행 상태를 확인해주세요.',
+        '온라인 요청 오류: INTERNAL',
+        '연결을 복구하지 못했어요. 임의의 승패는 기록하지 않습니다.',
+        null,
+      ]) {
+        expect(
+          OnlineLobbyScreen.searchEndedMessage(failed(error), null),
+          OnlineLobbyScreen.connectionLost,
+        );
+      }
+      expect(OnlineLobbyScreen.searchEndedTitle(failed(null), null), '연결 오류');
+    });
+
+    test('a refused login and the same account elsewhere say so', () {
+      expect(
+        OnlineLobbyScreen.searchEndedMessage(
+          failed(null, authRejected: true),
+          null,
+        ),
+        '로그인이 만료됐어요. 다시 로그인해주세요.',
+      );
+      expect(
+        OnlineLobbyScreen.searchEndedMessage(
+          failed(OnlineBattleSession.sameAccountError),
+          null,
+        ),
+        OnlineBattleSession.sameAccountError,
+      );
+    });
+
+    test("the lobby's own words come first; a search closed otherwise is "
+        '매칭 종료', () {
+      expect(
+        OnlineLobbyScreen.searchEndedMessage(failed(null), '먼저 로그인해주세요.'),
+        '먼저 로그인해주세요.',
+      );
+      final cancelled = _Session(Uri.parse('wss://x'), 't', 'penguin')
+        ..phase = OnlinePhase.cancelled;
+      expect(
+        OnlineLobbyScreen.searchEndedMessage(cancelled, null),
+        OnlineLobbyScreen.searchClosed,
+      );
+      expect(OnlineLobbyScreen.searchEndedTitle(cancelled, null), '매칭 종료');
+      expect(OnlineLobbyScreen.searchEndedTitle(null, null), '매칭 종료');
+      expect(
+        OnlineLobbyScreen.searchEndedTitle(null, '먼저 로그인해주세요.'),
+        '로그인이 필요해요',
+      );
+    });
+  });
 
   testWidgets(
     'searches from the first frame: no plain page shows before the radar',
@@ -917,11 +1011,12 @@ void main() {
         ),
       ),
     );
-    final button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, '온라인 상대 찾기'),
-    );
-    expect(button.onPressed, isNull);
-    expect(find.text('로그인이 필요해요.'), findsOneWidget);
+    // The ended search's look (2026-11-29): why, and only the way home.
+    expect(find.byType(BattleEndedView), findsOneWidget);
+    expect(find.text('로그인이 필요해요'), findsOneWidget);
+    expect(find.text('먼저 로그인해주세요.'), findsOneWidget);
+    expect(find.text('다시 매칭'), findsNothing);
+    expect(find.widgetWithText(AccentButton, '홈으로 돌아가기'), findsOneWidget);
     expect(calls, 0);
   });
 
@@ -945,15 +1040,10 @@ void main() {
       await auth.expireSession();
       await tester.pump();
       expect(created.wasDisposed, isTrue);
-      expect(find.text('로그인이 필요해요.'), findsOneWidget);
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, '온라인 상대 찾기'),
-            )
-            .onPressed,
-        isNull,
-      );
+      expect(find.text('로그인이 만료됐어요. 다시 로그인해주세요.'), findsOneWidget);
+      // No new search with the stale token (2026-11-29: the ended search).
+      expect(find.text('다시 매칭'), findsNothing);
+      expect(find.text('온라인 상대 찾기'), findsNothing);
     },
   );
 
