@@ -133,7 +133,7 @@ class ResultScreen extends StatefulWidget {
       endedAt: state.endedAt,
       departure: state.departure,
       hasFeedback: state.form != null,
-      endedEarly: state.endedEarly,
+      endedWithoutReport: state.endedWithoutReport,
       // Without a score of its own nothing will replace the placeholder.
       comparisonLoading: scored && state.history == ResultHistoryPhase.loading,
       // The first battle has no earlier best, so it is never a new one.

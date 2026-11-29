@@ -78,8 +78,8 @@ class OnlineLobbyScreen extends StatefulWidget {
   final String myCharacter;
   final bool autoJoin;
 
-  /// What an ended search says (2026-11-29): the same words for the same
-  /// end as the battle's cancel, never the server's code or its address.
+  /// What an ended search says (2026-11-29): one sentence in the user's
+  /// words, never the server's code or its address.
   static const searchClosed = '매칭이 종료됐어요. 다시 상대를 찾아주세요.';
   static const connectionLost = '서버와 연결이 끊겼어요. 인터넷 연결을 확인하고 다시 시도해주세요.';
 
@@ -101,6 +101,11 @@ class OnlineLobbyScreen extends StatefulWidget {
     String? error,
   ) {
     if (error != null) return error;
+    // As the battle's cancel says them.
+    if (session?.serverRestarted ?? false) {
+      return '서버가 다시 시작되어 매칭이 종료됐어요. 다시 상대를 찾아주세요.';
+    }
+    if (session?.matchNotFound ?? false) return '서버에서 이 경기를 찾을 수 없어요.';
     if (session == null || session.phase != OnlinePhase.failed) {
       return searchClosed;
     }
@@ -566,36 +571,10 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
             Text('캐릭터 · ${CharacterRig.standard.art(widget.myCharacter).name}'),
             const Text('캐릭터는 게임 시작의 캐릭터 줄에서 바꿀 수 있어요.'),
             const SizedBox(height: 24),
-            // Ink words on an amber band (palette B: amber only fills).
-            if (_error ?? session?.error case final text?)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: DecoratedBox(
-                  decoration: AppHighlight.band(AppColors.warning),
-                  child: Padding(
-                    padding: AppHighlight.bandPadding,
-                    child: Text(
-                      text,
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(color: AppColors.ink),
-                    ),
-                  ),
-                ),
-              ),
-            if (session?.terminal == true && session?.error == null)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: Text('매칭이 종료됐어요. 다시 상대를 찾아주세요.'),
-              ),
             // An invite I accepted cannot be sent again from here.
             if (widget.friendBattle?.inviting ?? true)
               FilledButton(
-                onPressed: login == null
-                    ? null
-                    : () {
-                        if (_session != null) _release();
-                        unawaited(_join());
-                      },
+                onPressed: login == null ? null : () => unawaited(_join()),
                 child: Text(switch (widget.friendBattle) {
                   null => '온라인 상대 찾기',
                   final battle => '${battle.friend.nickname}님에게 다시 신청',

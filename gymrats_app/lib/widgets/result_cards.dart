@@ -600,10 +600,6 @@ class ResultCoachCard extends StatelessWidget {
   }
 }
 
-/// "상세 리포트 보기 ›" at the right under the character card: the form
-/// feedback report (A10 spec 2; "자세 기록 표로 보기" until P14 replaced the
-/// table with the report). In ink and the talk's choice size, so it reads
-/// as the way to the report, under the one accent button (P15).
 /// Said for a battle a player left before any counted rep: it has no form
 /// report, so no talk and no detailed report (2026-11-29).
 class ResultNoReportLine extends StatelessWidget {
@@ -620,6 +616,10 @@ class ResultNoReportLine extends StatelessWidget {
   );
 }
 
+/// "상세 리포트 보기 ›" at the right under the character card: the form
+/// feedback report (A10 spec 2; "자세 기록 표로 보기" until P14 replaced the
+/// table with the report). In ink and the talk's choice size, so it reads
+/// as the way to the report, under the one accent button (P15).
 class ResultFeedbackLink extends StatelessWidget {
   const ResultFeedbackLink({super.key, required this.onPressed});
 

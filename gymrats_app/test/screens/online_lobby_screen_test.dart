@@ -92,6 +92,16 @@ class _FailingSession extends _Session {
   }
 }
 
+/// A search the battle server no longer knows (MATCH_NOT_FOUND).
+class _GoneSession extends _Session {
+  _GoneSession(super.endpoint, super.token, super.character) {
+    phase = OnlinePhase.failed;
+  }
+
+  @override
+  bool get matchNotFound => true;
+}
+
 /// Lets a page transition finish. Once the battle is open its stage keeps
 /// moving (the fighters breathe), so `pumpAndSettle` would never return.
 Future<void> settle(WidgetTester tester) async {
@@ -486,6 +496,24 @@ void main() {
           null,
         ),
         OnlineBattleSession.sameAccountError,
+      );
+    });
+
+    test('a server restart and a match the server lost say so, as the '
+        "battle's cancel does", () {
+      final restarted = _Session(Uri.parse('wss://x'), 't', 'penguin')
+        ..phase = OnlinePhase.voided
+        ..result = {'reason': 'server_restarted', 'ended_at_ms': null};
+      expect(
+        OnlineLobbyScreen.searchEndedMessage(restarted, null),
+        '서버가 다시 시작되어 매칭이 종료됐어요. 다시 상대를 찾아주세요.',
+      );
+      expect(
+        OnlineLobbyScreen.searchEndedMessage(
+          _GoneSession(Uri.parse('wss://x'), 't', 'penguin'),
+          null,
+        ),
+        '서버에서 이 경기를 찾을 수 없어요.',
       );
     });
 

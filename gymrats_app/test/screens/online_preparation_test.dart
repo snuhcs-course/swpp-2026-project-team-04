@@ -1298,6 +1298,28 @@ void main() {
       });
     }
 
+    testWidgets('a forfeit after only rejected reps keeps no form report '
+        '(2026-11-29)', (tester) async {
+      final judge = FakeRepJudge();
+      await open(tester, judge: judge);
+      await play(tester);
+      judge.closeRep(reason: RejectReason.insufficientDepth);
+      await pose(tester);
+      expect(counter.state.validReps, 0);
+      session.phase = OnlinePhase.finished;
+      session.result = {
+        ..._result('forfeit'),
+        'ended_at_ms': session.startAtMs! + 12300,
+      };
+      session.notifyListeners();
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      expect(await reports.list(), isEmpty);
+      expect(repository.savedFeedback, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('my connection lost too long: I vanish and lose', (
       tester,
     ) async {

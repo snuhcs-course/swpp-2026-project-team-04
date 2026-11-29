@@ -1566,6 +1566,38 @@ void main() {
       expect(find.text(ResultNoReportLine.text), findsNothing);
     });
 
+    testWidgets('one that ended early with a report never says it has none: '
+        'not while the report loads, not when loading fails', (tester) async {
+      final gate = Completer<void>();
+      final repository = FakeUserRepository()
+        ..reports = {9: sampleReport()}
+        ..feedbackGate = gate;
+      await openPast(
+        tester,
+        online(early: true, feedback: true),
+        repository: repository,
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(ResultNoReportLine.text), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(ResultNoReportLine.text), findsNothing);
+    });
+
+    testWidgets('a failed load of that report does not say it has none', (
+      tester,
+    ) async {
+      final failing = FakeUserRepository()
+        ..feedbackError = Exception('offline');
+      await openPast(
+        tester,
+        online(early: true, feedback: true),
+        repository: failing,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(ResultNoReportLine.text), findsNothing);
+    });
+
     testWidgets('one that ran to its end without a report says nothing of it', (
       tester,
     ) async {
