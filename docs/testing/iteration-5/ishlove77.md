@@ -5,6 +5,21 @@ notes into `docs/testing/Testing-Documentation.md`.
 
 ## Results
 
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover`: production install and static IP failover rehearsal (docs)
+No code change; the two docs record what ran on production and in the console.
+- **Production install (user's OK per step):** health check since 11-28 16:35Z (checks every 30 s pass, `NRestarts`
+  0); backup to the Lightsail bucket since 11-29. First backup `gymrats-20261129T113213Z-scheduled.db.gz` integrity ok,
+  uploaded on try 1. `fetch` into an isolated folder: integrity ok, row counts equal to production (66 / 208 / 152 /
+  42); API on that copy: health, login, history, stats 200. The first run failed with `ModuleNotFoundError` because only
+  `db_backup.py` had been copied (now finding 6 and install step 4).
+- **Failover rehearsal (temporary instance from a snapshot, new static IP):** T1 → first outside request 4 min 27 s
+  (target 30 min); with the snapshot 24 min 22 s. Outside checks: health 200 ×2, WSS without token 401, 2 sign-ups 201,
+  logins 200, WSS 101 ×2, matched, started, finished, both histories 200 with 1 row. Found: 443 is not on a snapshot
+  instance's firewall.
+- **Results:** server `pytest` 429 passed, 0 failed on main `9d66b69` + this docs change (no test changes; run to confirm the branch on main).
+- **Not checked:** the webhook alert (no webhook yet); the app on a phone against the replacement (the app's address
+  is fixed to the production IP).
+
 #### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #118): fixes for the Codex review of `507eca3`
 Fix at commits `9381a15` (health check) and `e0b79a5` (procedure). The first Codex run on `507eca3` ended "failed" with
 no result; a second request reviewed it.

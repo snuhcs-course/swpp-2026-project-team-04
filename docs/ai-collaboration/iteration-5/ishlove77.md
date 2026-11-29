@@ -16,9 +16,13 @@ team report. Prompt log: `ishlove77-Prompt-Log.md` (filled by the course Session
 - Follow-up (PM request after #114): `server/deploy/health_watch.py`, `db_backup.py`, the two systemd service and
   timer pairs, `server/tests/test_health_watch.py`, `test_db_backup.py`, `docs/iteration-5/server-health-backup.md`,
   and the isolated run on the team server (scripts not committed, deleted with the folder): Claude Code.
-- Not used: where each rehearsal ran (production restarts now; a separate environment on the same server once the
-  Lightsail console turned out to be admin-only) and leaving the static IP failover as a procedure (the user's
-  decisions).
+- Production install and failover rehearsal (11-28 ~ 11-29, after #118): the install commands (each run after the
+  user's OK), the restore check on the server, the Lightsail console steps in the user's browser (snapshot, temporary
+  instance, new static IP, firewall, deletion), the rehearsal scripts for the temporary instance and the outside
+  check (not committed), and the updates to both docs: Claude Code. The bucket, its key and the automatic snapshots
+  were set up by a teammate in the console; the key went straight into the server file.
+- Not used: where each rehearsal ran and when (the user's decisions). On 11-28 the failover was left as a procedure
+  because Claude assumed the console was admin-only; the user owns the account, and it was rehearsed on 11-29.
 
 ### P7 `feat/iter5-google-auth` (team plan #1, Google sign-in and sign-up, 2026-11-23 ~ 11-24)
 - Server: `server/accounts/google_auth.py` (whole file: ID token check with Google's keys), the Google login view,
@@ -121,9 +125,21 @@ team report. Prompt log: `ishlove77-Prompt-Log.md` (filled by the course Session
 [Jinyoung Park, 11-28] "P21 task 수행해"
 [Jinyoung Park, 11-28] "콘솔 작업을 내가 해야함?"
 [Jinyoung Park, 11-28] "관리자라 ㅠㅠ"
+[Jinyoung Park, 11-29] "운영 서버 설치도 해야해?"
+[Jinyoung Park, 11-29] "리허설은 오늘"
+[Jinyoung Park, 11-29] "다 진행해"
 Full list: `ishlove77-Prompt-Log.md`.
 
 ## 3. Problems and How They Were Caught
+- P21 install: Claude copied only `db_backup.py` to the server, so the first backup stopped at once with
+  `ModuleNotFoundError` (it imports `health_watch.py`). Caught from the journal; nothing had been uploaded, and the
+  install step now says to copy both. Claude also gave `list` the `--env-file` option after the command, which
+  argparse rejects; the doc now shows the order.
+- P21 failover rehearsal: the snapshot's instance had only 22 and 80 open (443 had to be added), and the console's
+  add-rule form failed twice silently until a source ("Anywhere IPv4") was set; both were caught by checking the port
+  from outside and reading the form's error, not from the console's click result.
+- P21 assumption: on 11-28 Claude assumed only a team admin could use the Lightsail console and left the failover
+  unrehearsed; the user, the account owner, corrected it.
 - P21, check script: the first three runs against the restored environment stopped on bugs in Claude's own test
   client, not in the server: no keep-alive ping (closed 4000), no answer to the server's pings while it read the other
   player's socket (closed 1001), and request ids reused across the two connections (`REQUEST_ID_REUSED`). Each was
