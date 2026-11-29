@@ -176,9 +176,7 @@ Then, on the server:
 | 11-29 11:31 | `db_backup.py` and the backup units installed, `gymrats-backup.timer` enabled | first run failed on the missing `health_watch.py` (finding 6); copied it |
 | 11-29 11:32 | First backup | `gymrats-20261129T113213Z-scheduled.db.gz`, integrity ok, 2,824,611 bytes, uploaded on try 1 |
 | 11-29 11:33 | `fetch` from the bucket into `/srv/gymrats/restore-test` | integrity ok; users 66, battles 208, feedback 152, online battles 42, the same as production; an API on `127.0.0.1:8001` on that copy: health, login (a password set in the copy only), history and stats 200; folder deleted |
-
-Not done yet: `ALERT_WEBHOOK_URL` (the team chat is KakaoTalk, which has no webhooks; a Discord channel webhook is
-planned). Until then a failed check or backup is only in the journal.
+| 11-29 12:50 | Alert webhook: a Discord server for alerts (the team chat is KakaoTalk, which has no webhooks), channel webhook URL written straight into `.env` (`.env` saved first; value never shown) | test message through `health_watch.notify` returned `True` and showed in the channel; the backup user reads the key too |
 
 ## Automated checks
 

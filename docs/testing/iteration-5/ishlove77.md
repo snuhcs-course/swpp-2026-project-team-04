@@ -23,7 +23,8 @@ No code change; the two docs record what ran on production and in the console.
   logins 200, WSS 101 ×2, matched, started, finished, both histories 200 with 1 row. Found: 443 is not on a snapshot
   instance's firewall.
 - **Results:** server `pytest` 429 passed, 0 failed on main `9d66b69` + this docs change (no test changes; run to confirm the branch on main).
-- **Not checked:** the webhook alert (no webhook yet); the app on a phone against the replacement (the app's address
+- **Alert webhook (11-29 12:50Z):** a test message through the alert code reached the Discord channel.
+- **Not checked:** the app on a phone against the replacement (the app's address
   is fixed to the production IP).
 
 #### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #118): fixes for the Codex review of `507eca3`
