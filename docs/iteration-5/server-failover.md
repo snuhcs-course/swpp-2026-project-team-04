@@ -159,12 +159,16 @@ Procedure (P6), with what the rehearsals add:
    and `daemon-reload` if the unit changed, without starting the service. With both services stopped, restore the
    newest DB backup (on a fresh instance always; on a snapshot if it is newer) from the bucket: `python3
    /srv/gymrats/backend/deploy/db_backup.py --env-file /srv/gymrats/.env list`, then, as `jinyoung`, fetch each
-   candidate to its **own** file, never straight over the database: `... fetch <name>
-   /srv/gymrats/data/candidate.db` (it checks integrity). A newer name can hold older data (`server-health-backup.md`
-   finding 4), so compare `select max(played_at) from matches_match` of the candidates and of the snapshot's
-   `gymrats.db`, and only then move the newest into place: `mv /srv/gymrats/data/gymrats.db
-   /srv/gymrats/data/gymrats.db.snapshot` and `mv /srv/gymrats/data/candidate.db /srv/gymrats/data/gymrats.db`
-   (both services are stopped). On a fresh instance, rclone and `/srv/gymrats/rclone.conf` must be set up first
+   candidate to its **own** file named after it, never straight over the database and never two to the same path:
+   `... fetch <name> /srv/gymrats/data/candidate-<name>.db` (it checks integrity). A newer name can hold older data
+   (`server-health-backup.md` finding 4), so compare the candidates and the snapshot's `gymrats.db` by their
+   high-water marks for every table that gets new rows, not only battles: `max(id)` of `accounts_user`,
+   `accounts_friendrequest`, `accounts_friendbattleinvite`, `matches_match`, `matches_matchfeedback`,
+   `matches_onlinebattle` and `telemetry_telemetryevent`, and `max(played_at)` of `matches_match`. Pick the copy that
+   is behind on none of them; if they tie, the one taken last (changes to existing rows, such as a new password, do
+   not show in these marks). Only then move it into place, with both services stopped: `mv /srv/gymrats/data/gymrats.db
+   /srv/gymrats/data/gymrats.db.snapshot` and `mv /srv/gymrats/data/candidate-<chosen>.db /srv/gymrats/data/gymrats.db`;
+   delete the other candidates. On a fresh instance, rclone and `/srv/gymrats/rclone.conf` must be set up first
    (`server-health-backup.md`, install steps 1–3).
    The API runs as `jinyoung`, so `/srv/gymrats/data` and the restored `gymrats.db` must be writable by it, as on
    production (both owner `jinyoung`, group `gymrats`; directory 2775, file 644; SQLite writes its journal in the

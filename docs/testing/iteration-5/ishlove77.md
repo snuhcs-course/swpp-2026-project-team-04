@@ -5,6 +5,12 @@ notes into `docs/testing/Testing-Documentation.md`.
 
 ## Results
 
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fixes for the Codex review of `2c19aa8`
+- **Findings (P1 ×2):** (1) every candidate was fetched to the same `candidate.db`, so each fetch replaced the last
+  → each goes to `candidate-<name>.db`; (2) comparing only `max(played_at)` missed later sign-ups or friend requests
+  → compare `max(id)` of every table that gets new rows plus `max(played_at)`, ties go to the copy taken last. Docs
+  only.
+
 #### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fix for the Codex review of `61f0869`
 - **Finding (P1):** the failover procedure fetched a bucket copy straight over `/srv/gymrats/data/gymrats.db` and
   checked its data time only afterwards, so a copy with a newer name but older data could replace the right database
