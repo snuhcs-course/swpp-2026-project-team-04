@@ -5,6 +5,11 @@ notes into `docs/testing/Testing-Documentation.md`.
 
 ## Results
 
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fix for the Codex review of `3184306`
+- **Finding (P1):** the restore's final `mv` assumed a fetched candidate won and a `gymrats.db` existed; when the
+  snapshot's own database was newest it renamed it away, and on a fresh instance the first `mv` failed → three
+  cases (snapshot wins, candidate wins on a snapshot, fresh instance), then check the file exists. Docs only.
+
 #### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fixes for the Codex review of `2c19aa8`
 - **Findings (P1 ×2):** (1) every candidate was fetched to the same `candidate.db`, so each fetch replaced the last
   → each goes to `candidate-<name>.db`; (2) comparing only `max(played_at)` missed later sign-ups or friend requests

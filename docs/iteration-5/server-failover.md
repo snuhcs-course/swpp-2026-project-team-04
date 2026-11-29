@@ -166,9 +166,14 @@ Procedure (P6), with what the rehearsals add:
    `accounts_friendrequest`, `accounts_friendbattleinvite`, `matches_match`, `matches_matchfeedback`,
    `matches_onlinebattle` and `telemetry_telemetryevent`, and `max(played_at)` of `matches_match`. Pick the copy that
    is behind on none of them; if they tie, the one taken last (changes to existing rows, such as a new password, do
-   not show in these marks). Only then move it into place, with both services stopped: `mv /srv/gymrats/data/gymrats.db
-   /srv/gymrats/data/gymrats.db.snapshot` and `mv /srv/gymrats/data/candidate-<chosen>.db /srv/gymrats/data/gymrats.db`;
-   delete the other candidates. On a fresh instance, rclone and `/srv/gymrats/rclone.conf` must be set up first
+   not show in these marks). Then, with both services stopped:
+   - **the snapshot's `gymrats.db` wins:** leave it where it is and delete every `candidate-*.db`;
+   - **a fetched candidate wins, on a snapshot:** `mv /srv/gymrats/data/gymrats.db /srv/gymrats/data/gymrats.db.snapshot`,
+     then `mv /srv/gymrats/data/candidate-<chosen>.db /srv/gymrats/data/gymrats.db`, and delete the other candidates;
+   - **fresh instance** (no `gymrats.db` yet): only `mv /srv/gymrats/data/candidate-<chosen>.db
+     /srv/gymrats/data/gymrats.db`, and delete the other candidates.
+
+   Either way, `ls -l /srv/gymrats/data/gymrats.db` must show the file before going on. On a fresh instance, rclone and `/srv/gymrats/rclone.conf` must be set up first
    (`server-health-backup.md`, install steps 1–3).
    The API runs as `jinyoung`, so `/srv/gymrats/data` and the restored `gymrats.db` must be writable by it, as on
    production (both owner `jinyoung`, group `gymrats`; directory 2775, file 644; SQLite writes its journal in the
