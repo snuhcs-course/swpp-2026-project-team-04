@@ -102,6 +102,14 @@ user's own browser. To leave production untouched, the replacement got a **new**
 `52.78.38.225`; everything else followed the procedure below. Production stayed up throughout (`NRestarts` 0,
 `/api/health` 200).
 
+**What this verifies and what it does not.** It verifies building a replacement from a snapshot, restoring the bucket
+copy, issuing an IP certificate and serving HTTPS/WSS on the new machine. It does **not** verify moving
+`52.78.38.225` itself (detaching it from production and attaching it to the replacement) or the installed app
+reaching the replacement: the app's address is fixed to `52.78.38.225`, so the outside checks used a test client
+against the new IP. Those need a short maintenance window on production and are **still unverified**. Moving a
+static IP is one console action, like the attach measured here (seconds), but the app's reconnect after it was not
+measured.
+
 | Step (UTC) | Time | Took |
 |---|---|---:|
 | Manual snapshot `gymrats-rehearsal-1129` of `gymrats-server` (the disk's first) | 11:54:35 → 12:13:56 | 19 min 21 s |
@@ -113,7 +121,8 @@ user's own browser. To leave production untouched, the replacement got a **new**
 | IP certificate issued for the new IP, nginx pointed at it | 12:18:40 → 12:18:53 | 13 s |
 | From outside (the Mac), over the new IP | 12:18:57 | |
 
-**T1 → first successful outside request: 4 min 27 s** (target 30 min). With the snapshot made after the failure, as
+**T1 → first successful outside request (test client, new IP): 4 min 27 s** (target 30 min, measured to an
+installed-app request on `52.78.38.225`, which this run could not make). With the snapshot made after the failure, as
 here, 24 min 22 s; in a real failure the newest automatic snapshot (daily, 22:00 KST, 7 kept, on since 11-29)
 already exists, so the snapshot time does not count.
 
@@ -242,8 +251,9 @@ Procedure (P6), with what the rehearsals add:
    (`server_restarted`) with no history rows. That start-up call is made once and its failure is ignored, so the
    API must be up first (5, step 4); on a replacement booted from a snapshot, both services must be stopped before
    the restore (5, step 2). While the battle server is down, the players' apps show the connection lost.
-6. **Static IP failover** was rehearsed on 11-29 (5): 4 min 27 s from creating the replacement to the first outside
-   request. A replacement's firewall needs 443 added. On a replacement, the code must be
+6. **Static IP failover** was rehearsed on 11-29 (5) with a **new** IP: 4 min 27 s from creating the replacement to
+   the first outside request from a test client. Moving `52.78.38.225` itself and the installed app reconnecting are
+   still unverified and need a maintenance window. A replacement's firewall needs 443 added. On a replacement, the code must be
    brought up to the production release before `migrate` if the snapshot is older than the last deploy; a fresh
    instance needs users, nginx's HTTP site and the battle release set up first; and the IP certificate must be
    renewed (snapshot) or issued (fresh) after the IP is attached, with ports 80 and 443 open (5, steps 2–5).

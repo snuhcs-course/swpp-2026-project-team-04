@@ -114,7 +114,8 @@ removed when stopped, so the first start failed and the units were created again
    - That run would upload the snapshot's old data under a new time, and it would then look like the newest copy.
    - `server-failover.md` step 2 now stops `gymrats-backup.timer` and a run it already started
      (`gymrats-backup.service`), and step 4 starts the timer again.
-4. **A copy's name is when it was taken.** Before a restore, pick by the data in it, not only by the name.
+4. **A copy's name is when it was taken.** Choose a copy for a restore by that time, not by its contents (row counts
+   and ids miss updates to existing rows); content checks such as the newest `played_at` are sanity checks only.
    - `fetch` checks integrity.
    - Fetch each candidate to its own file (never straight over the database). Only copies named before the failure
      are trusted: before it, only production's live database makes backups, so their names order their data; a
