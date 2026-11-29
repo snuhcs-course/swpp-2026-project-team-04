@@ -58,6 +58,7 @@ class ResultState {
     this.roundLength,
     this.myInvalidReps,
     this.departure = BattleDeparture.none,
+    this.endedEarly = false,
     this.history = ResultHistoryPhase.loading,
     this.previousBest,
     this.isNewBest = false,
@@ -113,6 +114,10 @@ class ResultState {
 
   /// An online battle won because the opponent forfeited or dropped out.
   bool get opponentLeft => departure == BattleDeparture.opponentLeft;
+
+  /// Whether a player leaving ended this online battle, won or lost; a past
+  /// battle reads it from the server's reason (2026-11-29).
+  final bool endedEarly;
 
   final ResultHistoryPhase history;
 
@@ -172,6 +177,7 @@ class ResultState {
     opponentReps: opponentReps,
     myInvalidReps: myInvalidReps,
     departure: departure,
+    endedEarly: endedEarly,
     history: history ?? this.history,
     previousBest: previousBest ?? this.previousBest,
     isNewBest: isNewBest ?? this.isNewBest,
@@ -218,6 +224,7 @@ class ResultViewModel extends ChangeNotifier {
          opponentReps: result.opponentReps,
          myInvalidReps: result.myInvalidReps,
          departure: result.departure,
+         endedEarly: result.departure != BattleDeparture.none,
          form: result.form,
          nextTip: _tipOf(result.form, analyzer),
          rematch: result.matchup.opponent.isBot ? result.matchup.rematch : null,
@@ -251,6 +258,7 @@ class ResultViewModel extends ChangeNotifier {
          departure: record.opponentLeft
              ? BattleDeparture.opponentLeft
              : BattleDeparture.none,
+         endedEarly: record.endedEarly,
        );
 
   /// A battle just played may already be on the server when the list
@@ -336,6 +344,7 @@ class ResultViewModel extends ChangeNotifier {
         opponentReps: _state.opponentReps,
         myInvalidReps: _state.myInvalidReps,
         departure: _state.departure,
+        endedEarly: _state.endedEarly,
         history: ResultHistoryPhase.ready,
         previousBest: best,
         isNewBest: best != null && thisScore != null && thisScore > best,

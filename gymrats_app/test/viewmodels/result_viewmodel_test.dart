@@ -183,8 +183,10 @@ void main() {
       expect(model.state.departure, BattleDeparture.myConnectionLost);
       expect(model.state.opponentLeft, isFalse);
       expect(model.state.end, isNull);
+      expect(model.state.endedEarly, isTrue);
       await model.load();
       expect(model.state.departure, BattleDeparture.myConnectionLost);
+      expect(model.state.endedEarly, isTrue);
       expect(model.state.opponentReps, 5);
     });
 
@@ -195,6 +197,30 @@ void main() {
       ).state;
       expect(state.end, GameEnd.timeUp);
       expect(state.opponentLeft, isFalse);
+      expect(state.endedEarly, isFalse);
+    });
+
+    test('a past battle a player left ended early, and keeps it after the '
+        'comparison loads (2026-11-29)', () async {
+      for (final early in [true, false]) {
+        final model = ResultViewModel.record(
+          MatchRecord(
+            exercise: ExerciseType.pushUp,
+            opponentName: '진영',
+            myReps: 0,
+            opponentReps: 3,
+            playedAt: DateTime(2026, 11, 29, 20),
+            isOnline: true,
+            decidedOutcome: MatchOutcome.lose,
+            endedEarly: early,
+          ),
+          history: _history([100]),
+        );
+        expect(model.state.endedEarly, early);
+        await model.load();
+        expect(model.state.endedEarly, early);
+        model.dispose();
+      }
     });
   });
 

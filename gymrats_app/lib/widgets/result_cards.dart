@@ -604,6 +604,22 @@ class ResultCoachCard extends StatelessWidget {
 /// feedback report (A10 spec 2; "자세 기록 표로 보기" until P14 replaced the
 /// table with the report). In ink and the talk's choice size, so it reads
 /// as the way to the report, under the one accent button (P15).
+/// Said for a battle a player left before any counted rep: it has no form
+/// report, so no talk and no detailed report (2026-11-29).
+class ResultNoReportLine extends StatelessWidget {
+  const ResultNoReportLine({super.key});
+
+  static const text = '경기가 중간에 끝나 리포트가 없어요';
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    textAlign: TextAlign.center,
+    style: Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: AppColors.textSecondary),
+  );
+}
+
 class ResultFeedbackLink extends StatelessWidget {
   const ResultFeedbackLink({super.key, required this.onPressed});
 

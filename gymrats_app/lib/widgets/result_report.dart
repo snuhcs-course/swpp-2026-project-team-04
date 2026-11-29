@@ -30,6 +30,7 @@ class ResultReportData {
     required this.endedAt,
     this.departure = BattleDeparture.none,
     this.hasFeedback = false,
+    this.endedEarly = false,
     this.comparisonLoading = false,
     this.best,
     this.recent,
@@ -70,6 +71,10 @@ class ResultReportData {
 
   /// Whether this battle's form feedback can be opened.
   final bool hasFeedback;
+
+  /// Whether a player leaving ended the battle: without feedback the report
+  /// says there is none, where the talk would be (2026-11-29).
+  final bool endedEarly;
 
   /// Whether the earlier battles that [best] and [recent] compare with are
   /// still loading.
@@ -178,6 +183,10 @@ class ResultReport extends StatelessWidget {
           ResultCoachCard(entry: coach, onListen: hear, onSkip: skip),
         ],
         if (feedback != null) ResultFeedbackLink(onPressed: feedback),
+        if (!data.hasFeedback && data.endedEarly) ...[
+          const SizedBox(height: AppSpacing.s16),
+          const ResultNoReportLine(),
+        ],
         // The link is a tap target tall: the next card sits close under it,
         // as in the design (UxGoal report).
         if (data.comparisonLoading) ...[
