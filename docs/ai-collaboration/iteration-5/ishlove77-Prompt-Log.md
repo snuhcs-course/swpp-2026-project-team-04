@@ -846,6 +846,12 @@ The messages after this summary are the most recent messages from before compact
 <!-- 7b8cef9a 2026-11-28T07:41:42.655Z -->
 [Jinyoung Park, 11-28 16:41] "codex리뷰도 ㅇㅇ"
 
+<!-- 7b8cef9a 2026-11-28T07:59:44.221Z -->
+[Jinyoung Park, 11-28 16:59] "ㅇㅇ 계속 pooling해"
+
+<!-- 7b8cef9a 2026-11-28T08:20:17.350Z -->
+[Jinyoung Park, 11-28 17:20] "PM에게 보낼 메세지"
+
 ## 2026-11-28 · Jinyoung Park · feat/iter5-failover
 <!-- 7b8cef9a 2026-11-28T08:20:45.007Z -->
 [Jinyoung Park, 11-28 17:20] "P21 task 수행해"
@@ -885,3 +891,48 @@ The messages after this summary are the most recent messages from before compact
 
 <!-- 7b8cef9a 2026-11-28T15:03:31.230Z -->
 [Jinyoung Park, 11-29 00:03] "ㅇㅇ"
+
+## 2026-11-29 · Jinyoung Park · feat/iter5-failover
+<!-- 7b8cef9a 2026-11-28T15:26:16.853Z -->
+[Jinyoung Park, 11-29 00:26] "PM에게 보낼 메세지"
+
+<!-- 7b8cef9a 2026-11-28T15:33:01.462Z -->
+[Jinyoung Park, 11-29 00:33] "ㅇㅇ 계속 pooling해"
+
+<!-- 7b8cef9a 2026-11-28T15:37:59.703Z -->
+[Jinyoung Park, 11-29 00:37] "ㅇㅇ 계속 pooling해"
+
+<!-- 7b8cef9a 2026-11-28T15:43:01.127Z -->
+[Jinyoung Park, 11-29 00:43] "어캐됨"
+
+<!-- 7b8cef9a 2026-11-28T15:56:33.687Z -->
+[Jinyoung Park, 11-29 00:56] "ㅇㅇ 계속 pooling해"
+
+<!-- 7b8cef9a 2026-11-28T15:59:21.451Z -->
+[Jinyoung Park, 11-29 00:59] "어캐됨"
+
+<!-- 7b8cef9a 2026-11-28T16:00:50.104Z -->
+[Jinyoung Park, 11-29 01:00] "운영 서버 설치도 해야해?"
+
+<!-- 7b8cef9a 2026-11-28T16:01:03.084Z -->
+[Jinyoung Park, 11-29 01:01] "PM에게 보낼 메세지 보내줘봐"
+
+<!-- 7b8cef9a 2026-11-28T16:34:52.294Z -->
+[Jinyoung Park, 11-29 01:34] "진영님, #118 머지됐어요. 운영 헬스 체크부터 설치해 주세요. 팀 채팅 웹훅과 서울 Lightsail 버킷·전용 키는 각 관리자님께 직접 요청해서 진행해 주세요.
+
+준비되면 테스트 알림이 오는지 확인하고, 첫 백업을 버킷에서 꺼내 별도 경로에 복원한 결과까지 공유해 주세요. 12/2까지 관리자님과 스냅샷 유무, 베타 전 고정 IP 전환 리허설 일정도 확인 부탁드려요"
+
+<!-- 7b8cef9a 2026-11-29T10:26:54.304Z -->
+[Jinyoung Park, 11-29 19:26] "우현이에게 뭐라 보내면 된다고?"
+
+<!-- 7b8cef9a 2026-11-29T11:31:16.026Z -->
+[Jinyoung Park, 11-29 20:31] "ㅇㅇ ㄱㄱ"
+
+<!-- 7b8cef9a 2026-11-29T11:35:50.496Z -->
+[Jinyoung Park, 11-29 20:35] "리허설은 오늘"
+
+<!-- 7b8cef9a 2026-11-29T11:53:17.600Z -->
+[Jinyoung Park, 11-29 20:53] "A연동 해놓음"
+
+<!-- 7b8cef9a 2026-11-29T12:22:08.206Z -->
+[Jinyoung Park, 11-29 21:22] "다 진행해"

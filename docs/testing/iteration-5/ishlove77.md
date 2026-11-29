@@ -5,6 +5,64 @@ notes into `docs/testing/Testing-Documentation.md`.
 
 ## Results
 
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fix for the Codex review of `5132430`
+- **Finding (P2):** a fresh replacement never got the health and backup units, so step 4's timer start would fail and
+  leave it unmonitored and without backups → step 4 installs the health script, the units and the `.env` keys on a
+  fresh instance before enabling the timers. Docs only.
+
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fixes for the Codex review of `97b3361`
+- **Findings (P2 ×2):** (1) the rehearsal used a new IP, so it does not verify moving `52.78.38.225` or the installed
+  app reconnecting → section 5 and finding 6 now say what was and was not verified; (2) backup finding 4 still said to
+  pick by the data → it now says to choose by the time a copy was taken, with content checks as sanity checks. Docs
+  only.
+
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fixes for the Codex review of `6191f08`
+- **Findings (P2 ×2):** (1) stopping `gymrats-health.timer` does not stop a check already running, which could restart
+  a service stopped for the restore → step 2 also stops `gymrats-health.service` and checks all six units; (2) on a
+  fresh instance `install-https.sh` ends with an on-machine `curl` that cannot succeed there → the procedure says how
+  to tell the install worked (certificate files, `nginx -t`, renewal timer) and checks from outside. The script
+  itself belongs to the battle server's owner and is not changed here. Docs only.
+
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fix for the Codex review of `24312ed`
+- **Finding (P1):** comparing row counts and `max(id)` cannot see updates to existing rows (an accepted friend
+  request, a finished battle), so a stale copy could tie and win → copies are chosen by when they were taken: only
+  copies named before the failure count (before it, only production's live database makes backups), the newest of
+  them is compared with the snapshot's creation time, and `max(played_at)` is only a sanity check. Docs only.
+
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fix for the Codex review of `3184306`
+- **Finding (P1):** the restore's final `mv` assumed a fetched candidate won and a `gymrats.db` existed; when the
+  snapshot's own database was newest it renamed it away, and on a fresh instance the first `mv` failed → three
+  cases (snapshot wins, candidate wins on a snapshot, fresh instance), then check the file exists. Docs only.
+
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fixes for the Codex review of `2c19aa8`
+- **Findings (P1 ×2):** (1) every candidate was fetched to the same `candidate.db`, so each fetch replaced the last
+  → each goes to `candidate-<name>.db`; (2) comparing only `max(played_at)` missed later sign-ups or friend requests
+  → compare `max(id)` of every table that gets new rows plus `max(played_at)`, ties go to the copy taken last. Docs
+  only.
+
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fix for the Codex review of `61f0869`
+- **Finding (P1):** the failover procedure fetched a bucket copy straight over `/srv/gymrats/data/gymrats.db` and
+  checked its data time only afterwards, so a copy with a newer name but older data could replace the right database
+  → each candidate is fetched to its own file, compared by `max(played_at)` with the others and the snapshot's
+  database, and only then moved into place. Docs only; server `pytest` 429 passed, 0 failed.
+
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover`: production install and static IP failover rehearsal (docs)
+No code change; the two docs record what ran on production and in the console.
+- **Production install (user's OK per step):** health check since 11-28 16:35Z (checks every 30 s pass, `NRestarts`
+  0); backup to the Lightsail bucket since 11-29. First backup `gymrats-20261129T113213Z-scheduled.db.gz` integrity ok,
+  uploaded on try 1. `fetch` into an isolated folder: integrity ok, row counts equal to production (66 / 208 / 152 /
+  42); API on that copy: health, login, history, stats 200. The first run failed with `ModuleNotFoundError` because only
+  `db_backup.py` had been copied (now finding 6 and install step 4).
+- **Failover rehearsal (temporary instance from a snapshot, new static IP):** T1 → first outside request from a
+  test client 4 min 27 s; with the snapshot 24 min 22 s. Not verified: moving `52.78.38.225` itself and the installed
+  app reconnecting (needs a maintenance window). Outside checks: health 200 ×2, WSS without token 401, 2 sign-ups 201,
+  logins 200, WSS 101 ×2, matched, started, finished, both histories 200 with 1 row. Found: 443 is not on a snapshot
+  instance's firewall.
+- **Results:** server `pytest` 429 passed, 0 failed on main `9d66b69` + this docs change (no test changes; run to confirm the branch on main).
+- **Alert webhook (11-29 12:50Z):** a test message through the alert code reached the Discord channel.
+- **Not checked:** the app on a phone against the replacement (the app's address
+  is fixed to the production IP).
+
 #### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #118): fixes for the Codex review of `507eca3`
 Fix at commits `9381a15` (health check) and `e0b79a5` (procedure). The first Codex run on `507eca3` ended "failed" with
 no result; a second request reviewed it.
