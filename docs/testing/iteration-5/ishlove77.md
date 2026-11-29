@@ -5,6 +5,11 @@ notes into `docs/testing/Testing-Documentation.md`.
 
 ## Results
 
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fix for the Codex review of `5132430`
+- **Finding (P2):** a fresh replacement never got the health and backup units, so step 4's timer start would fail and
+  leave it unmonitored and without backups → step 4 installs the health script, the units and the `.env` keys on a
+  fresh instance before enabling the timers. Docs only.
+
 #### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fixes for the Codex review of `97b3361`
 - **Findings (P2 ×2):** (1) the rehearsal used a new IP, so it does not verify moving `52.78.38.225` or the installed
   app reconnecting → section 5 and finding 6 now say what was and was not verified; (2) backup finding 4 still said to

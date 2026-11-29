@@ -201,7 +201,11 @@ Procedure (P6), with what the rehearsals add:
    set +a; .venv/bin/python manage.py migrate && .venv/bin/python manage.py migrate --check'` (the secrets stay in
    that shell; Django stops without `DJANGO_SECRET_KEY` and `JWT_SECRET`).
 4. Start `gymrats-api` and check its `/health` **before** starting the battle server (start `gymrats-health.timer`
-   and `gymrats-backup.timer` again only when both are up). Then the battle server: on a
+   and `gymrats-backup.timer` again only when both are up; on a fresh instance they do not exist yet, so once both
+   services are up first install them as `server-health-backup.md` install steps 1 (the root-owned health script),
+   4 and 5 say: the root-owned `health_watch.py`, the four health and backup unit files and `daemon-reload`, then
+   `sudo systemctl enable --now gymrats-health.timer gymrats-backup.timer`, and check `ALERT_WEBHOOK_URL`,
+   `RCLONE_CONFIG` and `BACKUP_REMOTE` are in `.env` (names only)). Then the battle server: on a
    fresh instance always, and on a snapshot whose battle release is behind, deploy the production commit with
    `server/deploy/install-battle.sh` (run from an upload directory holding that commit's `source.tar`, as the script
    says), which starts it; otherwise `sudo systemctl start gymrats-battle`. Then `sudo nginx -t && sudo systemctl
