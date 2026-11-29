@@ -47,7 +47,6 @@ import 'package:gymrats_app/widgets/help_rules.dart';
 import 'package:provider/provider.dart';
 
 import 'support/fakes.dart';
-import 'support/form_report_fixtures.dart';
 
 /// Stays in the queue, with no server behind it.
 class _QueuedSession extends OnlineBattleSession {
