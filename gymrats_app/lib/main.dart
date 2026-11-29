@@ -10,7 +10,6 @@ import 'screens/arcade_screen.dart';
 import 'screens/battle_screen.dart';
 import 'screens/body_info_screen.dart';
 import 'screens/character_select_screen.dart';
-import 'screens/coach_screen.dart';
 import 'screens/feedback_screen.dart';
 import 'screens/friends_screen.dart';
 import 'screens/help_screen.dart';
@@ -51,7 +50,6 @@ import 'viewmodels/arcade_viewmodel.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/body_info_viewmodel.dart';
 import 'viewmodels/character_viewmodel.dart';
-import 'viewmodels/coach_viewmodel.dart';
 import 'viewmodels/friends_viewmodel.dart';
 import 'viewmodels/weekly_rankings_viewmodel.dart';
 import 'viewmodels/help_viewmodel.dart';
@@ -219,8 +217,7 @@ class GymRatsApp extends StatefulWidget {
   /// The form feedback of one battle, from the result screen or home.
   static const feedbackRoute = '/feedback';
 
-  /// The character's talk about one battle, from the result screen's
-  /// character card; its argument is the report's [CoachViewModel].
+  /// Identifies the coach screen pushed by the battle result screen.
   static const coachRoute = '/coach';
 
   /// Tells HomeScreen when it shows again, so it reloads the latest battle.
@@ -491,11 +488,6 @@ class _GymRatsAppState extends State<GymRatsApp> {
             settings: settings,
             builder: (_) =>
                 FeedbackScreen(report: settings.arguments! as FormReport),
-          ),
-          GymRatsApp.coachRoute => MaterialPageRoute<void>(
-            settings: settings,
-            builder: (_) =>
-                CoachScreen(viewModel: settings.arguments! as CoachViewModel),
           ),
           _ => null,
         },
