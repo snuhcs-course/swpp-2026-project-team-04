@@ -11,9 +11,9 @@ The PM confirmed the beta targets: **RTO 30 min** (from detection to the app wor
 2. a database backup off the server every 12 h, with a failure alert, retries, and a restore from the copy off the
    server.
 
-Both are built and checked in an isolated environment. **Neither is installed on production yet**: the install
-waits for this PR's merge and the user's OK (user decision), and the backup also needs storage off the server that
-only the team admin can create (below).
+Both were built and checked in an isolated environment (below), then installed on production after #118 was merged,
+with the user's OK for each step: the health check on 2026-11-28 and the backup on 2026-11-29 ("Production install
+record").
 
 ## What was added
 
@@ -84,8 +84,8 @@ unbuffered, so later runs show the real order.
 ### Backup off the server
 
 The copy "off the server" went to an rclone local folder (`:local:.../offsite`) inside the rehearsal folder, because
-the real storage does not exist yet. This checks the script, rclone, the retries, the alert and the restore path. It
-does not check a real bucket or the network.
+the real storage did not exist yet. This checks the script, rclone, the retries, the alert and the restore path, not
+a real bucket or the network; those were checked on production on 11-29 ("Production install record").
 
 | Check | Result |
 |---|---|
@@ -114,17 +114,22 @@ removed when stopped, so the first start failed and the units were created again
    - That run would upload the snapshot's old data under a new time, and it would then look like the newest copy.
    - `server-failover.md` step 2 now stops `gymrats-backup.timer` and a run it already started
      (`gymrats-backup.service`), and step 4 starts the timer again.
-4. **A copy's name is when it was taken.** Before a restore, pick by the data in it, not only by the name.
+4. **A copy's name is when it was taken.** Choose a copy for a restore by that time, not by its contents (row counts
+   and ids miss updates to existing rows); content checks such as the newest `played_at` are sanity checks only.
    - `fetch` checks integrity.
-   - Look at the newest `played_at` in the fetched file before using it.
-5. **No storage off the server exists yet.**
-   - Until the team admin creates a Lightsail bucket and a key for it, RPO 24 h is met only while the machine
-     survives.
-   - Backups before deploys sit on the same disk as the database (P21 finding 3).
+   - Fetch each candidate to its own file (never straight over the database). Only copies named before the failure
+     are trusted: before it, only production's live database makes backups, so their names order their data; a
+     later one can only come from a replacement booted from an old snapshot (`server-failover.md`, section 5 step 3).
+5. **Storage off the server** (resolved 2026-11-29): a private Seoul Lightsail bucket with a key for that bucket
+   only now holds the 12-hourly copies. Backups before deploys still sit on the same disk as the database (P21
+   finding 3), but they are no longer the only copies.
+6. **`db_backup.py` needs `health_watch.py` next to it** (found during the production install). It imports the
+   alert code from that file, so copying `db_backup.py` alone fails at once with `ModuleNotFoundError` (no backup,
+   no alert). Install step 4 copies the whole `server/` folder, which brings both; a partial copy must bring both.
 
 ## Installing on production (after merge, with the user's OK; each step stated before it runs)
 
-The team admin creates, in the Lightsail console:
+Someone with Lightsail console access (the account owner or an IAM admin) creates:
 
 - a bucket (Seoul);
 - an access key for that bucket only.
@@ -135,13 +140,14 @@ Then, on the server:
    health script root-owned: `sudo install -D -m 755 -o root -g root server/deploy/health_watch.py
    /usr/local/lib/gymrats/health_watch.py`.
 2. Write `/srv/gymrats/rclone.conf` (mode 640, group `gymrats`) with an S3 remote `gymrats-offsite` for the bucket
-   (provider AWS, region `ap-northeast-2`). Put the key there, never in chat or the repo.
+   (provider AWS, region `ap-northeast-2`, `no_check_bucket = true`, since a key for one bucket may not create
+   buckets). Put the key there, never in chat or the repo.
 3. Add to `/srv/gymrats/.env`; check names only:
    - `RCLONE_CONFIG=/srv/gymrats/rclone.conf`
    - `BACKUP_REMOTE=gymrats-offsite:<bucket>/gymrats-backups`
    - `ALERT_WEBHOOK_URL=<team chat webhook>`
 4. Copy `server/` into `/srv/gymrats/backend` as in a deploy, so `deploy/health_watch.py` and `deploy/db_backup.py`
-   are there.
+   are there. If only the deploy files are copied, copy **both** (finding 6).
 5. Install and start the timers:
 
    ```sh
@@ -154,12 +160,25 @@ Then, on the server:
 
 6. Check everything works (`sudo -u jinyoung test -w /srv/gymrats/data/backups` first):
    - `sudo systemctl start gymrats-backup.service`, then `journalctl -u gymrats-backup` shows "uploaded … (try 1)",
-     and `db_backup.py list` shows the copy.
+     and `python3 /srv/gymrats/backend/deploy/db_backup.py --env-file /srv/gymrats/.env list` shows the copy
+     (`--env-file` and `--folder` go before the command).
    - `journalctl -u gymrats-health` shows no failures.
    - Post one test message through the same code:
      `sudo python3 -c 'import sys; sys.path.insert(0, "/usr/local/lib/gymrats"); import health_watch as h; print(h.notify(h.env_value("/srv/gymrats/.env", "ALERT_WEBHOOK_URL"), "[GymRats] test"))'`
      prints `True`.
    - Then restore one copy off the server in an isolated folder, as above.
+
+## Production install record
+
+| When (UTC) | Step | Result |
+|---|---|---|
+| 11-28 16:35 | Health check: `/usr/local/lib/gymrats/health_watch.py` (root 755), units installed, `daemon-reload`, timer enabled; old API unit saved in `data/backups/` | checks every 30 s pass; both services active, `NRestarts` 0; no restart of the API was needed for `TimeoutStopSec=10` to take effect |
+| 11-29 (before 11:31) | Bucket `gymrats-db-backups-team04` (Seoul, private) and a key for it only, written straight into `/srv/gymrats/rclone.conf` (root:gymrats 640) | key names and lengths checked, values never shown |
+| 11-29 11:31 | rclone 1.60.1 (apt); `.env` saved, then `RCLONE_CONFIG` and `BACKUP_REMOTE` added (names checked) | empty bucket listed |
+| 11-29 11:31 | `db_backup.py` and the backup units installed, `gymrats-backup.timer` enabled | first run failed on the missing `health_watch.py` (finding 6); copied it |
+| 11-29 11:32 | First backup | `gymrats-20261129T113213Z-scheduled.db.gz`, integrity ok, 2,824,611 bytes, uploaded on try 1 |
+| 11-29 11:33 | `fetch` from the bucket into `/srv/gymrats/restore-test` | integrity ok; users 66, battles 208, feedback 152, online battles 42, the same as production; an API on `127.0.0.1:8001` on that copy: health, login (a password set in the copy only), history and stats 200; folder deleted |
+| 11-29 12:50 | Alert webhook: a Discord server for alerts (the team chat is KakaoTalk, which has no webhooks), channel webhook URL written straight into `.env` (`.env` saved first; value never shown) | test message through `health_watch.notify` returned `True` and showed in the channel; the backup user reads the key too |
 
 ## Automated checks
 
