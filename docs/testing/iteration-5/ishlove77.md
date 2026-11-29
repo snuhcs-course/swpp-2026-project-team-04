@@ -5,6 +5,12 @@ notes into `docs/testing/Testing-Documentation.md`.
 
 ## Results
 
+#### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fix for the Codex review of `61f0869`
+- **Finding (P1):** the failover procedure fetched a bucket copy straight over `/srv/gymrats/data/gymrats.db` and
+  checked its data time only afterwards, so a copy with a newer name but older data could replace the right database
+  → each candidate is fetched to its own file, compared by `max(played_at)` with the others and the snapshot's
+  database, and only then moved into place. Docs only; server `pytest` 429 passed, 0 failed.
+
 #### 2026-11-29 · step P21 follow-up `feat/iter5-failover`: production install and static IP failover rehearsal (docs)
 No code change; the two docs record what ran on production and in the console.
 - **Production install (user's OK per step):** health check since 11-28 16:35Z (checks every 30 s pass, `NRestarts`
