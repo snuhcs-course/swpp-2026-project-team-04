@@ -153,6 +153,16 @@ class OnlineBattleSession extends ChangeNotifier {
   /// The `match.setup` request sent, so the server's answer to it is known.
   String? _setupRequest;
 
+  /// What the server was last told about the user's pose (`match.setup_ok`,
+  /// green or not); null before anything was sent.
+  bool? _setupOkSent;
+
+  /// The `match.setup_ok` requests sent, so their answers are known.
+  final _setupOkRequests = <String>{};
+
+  /// An older server does not know `match.setup_ok`: it is not sent again.
+  bool _setupOkUnsupported = false;
+
   /// Errors to `match.setup` after which it is not sent again.
   /// How long after a turned-down `match.setup` it may be sent again; the
   /// camera reports the open setup on every frame.
@@ -478,7 +488,16 @@ class OnlineBattleSession extends ChangeNotifier {
       }
       if (type == 'error') {
         final code = p['code'];
-        if (_setupRequest != null && m['request_id'] == _setupRequest) {
+        if (_setupOkRequests.remove(m['request_id'])) {
+          // An older server without it: the time stops at ready, as
+          // before. Anything else (the match ended, too many requests):
+          // the next change sends it again.
+          if (code == 'UNKNOWN_TYPE') {
+            _setupOkUnsupported = true;
+          } else {
+            _setupOkSent = null;
+          }
+        } else if (_setupRequest != null && m['request_id'] == _setupRequest) {
           // An older server, which has no setup time, or a match that ended
           // meanwhile: nothing to tell. Anything else (too many requests):
           // the next setupOpened sends it again.
@@ -674,6 +693,17 @@ class OnlineBattleSession extends ChangeNotifier {
 
   void ready(bool value) {
     if (canReady) _send(_message('match.ready', {'ready': value}));
+  }
+
+  /// Tells the server whether the user's pose is seen right (green), so
+  /// their setup time stops from that moment, before the hold that sends
+  /// [ready] (2026-11-29). Sent only when it changes.
+  void setupOk(bool ok) {
+    if (!canReady || _setupOkUnsupported || _setupOkSent == ok) return;
+    _setupOkSent = ok;
+    final request = _rid();
+    _setupOkRequests.add(request);
+    _send(_message('match.setup_ok', {'ok': ok}, requestId: request));
   }
 
   void publishPose(PoseFrame? frame) {

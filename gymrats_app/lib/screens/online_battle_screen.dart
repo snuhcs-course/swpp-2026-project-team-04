@@ -461,6 +461,7 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
 
   void _invalidateSetupPose() {
     _resetSetupPose();
+    session.setupOk(false);
     _syncReady();
     _tellSetup();
     if (mounted) setState(() {});
@@ -514,6 +515,9 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
             readyProgress: 0,
             missingParts: status.missingParts,
           );
+    // Green on the guide: the server stops the user's setup time now,
+    // before the hold that sends ready (2026-11-29).
+    session.setupOk(_setupReady && _setupStatus.isReady);
     if (!_setupReady || !session.canReady) {
       _readyHoldComplete = false;
       _setupHoldSince = null;

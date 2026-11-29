@@ -115,6 +115,10 @@ class _Match {
   final setupLeft = <String, int>{};
   final setupRunningSince = <String, int>{};
 
+  /// Players whose phone sees their pose right (green, `match.setup_ok`),
+  /// before the hold that sends ready: their setup time stops too.
+  final setupGreen = <String>{};
+
   /// When the first running setup time ends; null while none runs or
   /// before both setups are open.
   int? setupDeadline;
@@ -532,6 +536,25 @@ class BattleServer {
           _broadcast(m, 'match.setup_state', _setupState(m));
         }
         return reply('request.accepted', {});
+      case 'match.setup_ok':
+        // The user's pose is seen right (green) or no longer: their setup
+        // time stops from that moment, before the hold that sends ready
+        // (2026-11-29). An app that never sends it stops at ready.
+        fields(payload, {'ok'});
+        final m = _activeMatch(p, message);
+        _expireBeforeStart(m);
+        if (m.status != 'preparing' || payload['ok'] is! bool) {
+          invalid('INVALID_STATE');
+        }
+        final id = p.identity.id;
+        final changed = payload['ok'] == true
+            ? m.setupGreen.add(id)
+            : m.setupGreen.remove(id);
+        if (changed && m.setupStarted) {
+          _setupClock(m, id, running: !_setupStopped(m, id));
+          _broadcast(m, 'match.setup_state', _setupState(m));
+        }
+        return reply('request.accepted', {});
       case 'match.ready':
         fields(payload, {'ready'});
         final m = _activeMatch(p, message);
@@ -612,7 +635,7 @@ class BattleServer {
     final changed = ready ? m.ready.add(id) : m.ready.remove(id);
     _broadcast(m, 'match.ready_state', {'ready_player_ids': m.ready.toList()});
     if (changed && m.setupStarted && m.ready.length < 2) {
-      _setupClock(m, id, running: !ready);
+      _setupClock(m, id, running: !_setupStopped(m, id));
       _broadcast(m, 'match.setup_state', _setupState(m));
     }
     if (m.ready.length == 2) {
@@ -807,12 +830,16 @@ class BattleServer {
   void _startSetup(_Match m) {
     for (final id in m.setupOpen) {
       m.setupLeft[id] = setupTimeoutMs;
-      if (!m.ready.contains(id)) m.setupRunningSince[id] = now;
+      if (!_setupStopped(m, id)) m.setupRunningSince[id] = now;
     }
     _setupDeadline(m);
   }
 
-  /// Stops [id]'s setup time (ready) or lets it run again.
+  /// Whether [id]'s setup time stands still: ready, or seen right (green).
+  bool _setupStopped(_Match m, String id) =>
+      m.ready.contains(id) || m.setupGreen.contains(id);
+
+  /// Stops [id]'s setup time (ready or green) or lets it run again.
   void _setupClock(_Match m, String id, {required bool running}) {
     if (!m.setupLeft.containsKey(id)) return;
     if (running) {

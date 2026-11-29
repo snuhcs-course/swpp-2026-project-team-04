@@ -295,6 +295,44 @@ void main() {
       expect(session.opponentSetupSecondsLeft, inInclusiveRange(18, 19));
     });
 
+    test("the user's green pose is told once per change; an older server "
+        'that does not know it is not asked again (2026-11-29)', () async {
+      final (session, server) = await preparing();
+      List<Map<dynamic, dynamic>> oks() =>
+          server.received.where((m) => m['type'] == 'match.setup_ok').toList();
+      session
+        ..setupOk(true)
+        ..setupOk(true);
+      await _until(() => oks().isNotEmpty);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(oks(), hasLength(1));
+      expect(oks().single['payload'], {'ok': true});
+      server.send('error', {
+        'code': 'UNKNOWN_TYPE',
+        'retryable': false,
+      }, requestId: oks().single['request_id'] as String);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(session.error, isNull);
+      session.setupOk(false);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(oks(), hasLength(1));
+    });
+
+    test("another answer to it lets the next change go out again", () async {
+      final (session, server) = await preparing();
+      List<Map<dynamic, dynamic>> oks() =>
+          server.received.where((m) => m['type'] == 'match.setup_ok').toList();
+      session.setupOk(true);
+      await _until(() => oks().isNotEmpty);
+      server.send('error', {
+        'code': 'RATE_LIMITED',
+        'retryable': true,
+      }, requestId: oks().single['request_id'] as String);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      session.setupOk(true);
+      await _until(() => oks().length == 2);
+    });
+
     test('a snapshot after a lost connection brings back my stopped setup '
         'time (2026-11-29)', () async {
       final (session, server) = await preparing();

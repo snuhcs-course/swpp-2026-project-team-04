@@ -111,6 +111,7 @@ P7~P10의 서버 매칭, Flutter 연결, 상대 자세 동기화, 결과 및 연
 | 서버→앱 | `queue.cancelled` | `queue_id`. 실제 대기열에서 제거 완료 |
 | 서버→앱 | `match.found` | `players`, `duration_ms: 30000`, `ready_deadline_ms` |
 | 앱→서버 | `match.ready` | `ready: true/false`. 카메라·시작 자세가 준비됐는지 알림 |
+| 앱→서버 | `match.setup_ok` | `ok: true/false`. 자세가 맞아 가이드가 초록이 된 순간(준비 유지 시간 전)과 풀린 순간에 보냄. 서버는 초록이거나 준비인 동안 그 플레이어의 세팅 시간을 멈춘다. 모르는 서버는 `UNKNOWN_TYPE`으로 답하고 앱은 다시 보내지 않음 (2026-11-29) |
 | 서버→앱 | `match.ready_state` | `ready_player_ids` |
 | 서버→앱 | `match.setup_state` | `setup_player_ids`, `setup_deadline_ms`(가장 먼저 끝나는 세팅 시간, 이전 앱용). 양쪽 카메라가 열린 뒤에는 `setup_at_ms`(서버 시각), `setup_left_ms`(플레이어별 남은 ms), `setup_running_ids`(시간이 줄고 있는 플레이어)도 보낸다. 준비 상태가 바뀔 때마다 다시 보낸다 (2026-11-29) |
 | 서버→앱 | `match.start` | `start_at_ms`, `end_at_ms`. 서버가 두 사용자 모두 준비된 경우 한 번 발행 |

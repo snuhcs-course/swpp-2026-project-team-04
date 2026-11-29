@@ -1956,6 +1956,42 @@ void main() {
       expect(count(a, 'match.cancelled'), 0);
     });
 
+    test('green before the hold that sends ready stops the time at once; '
+        'losing it lets the time run again (2026-11-29)', () async {
+      final (s, _) = await setupServer(setup: 3000);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      await setupState(b, (p) => p['setup_left_ms'] != null);
+      a.send('match.setup_ok', {'ok': true});
+      final green = await setupState(
+        b,
+        (p) => (p['setup_running_ids'] as List?)?.length == 1,
+      );
+      expect(green['setup_running_ids'], ['b']);
+      final aLeft = green['setup_left_ms']['a'] as int;
+      // Ready after the hold keeps it stopped; green lost while ready too.
+      a.send('match.ready', {'ready': true});
+      await a.next('match.ready_state');
+      a.send('match.setup_ok', {'ok': false});
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      a.send('match.ready', {'ready': false});
+      final running = await setupState(
+        b,
+        (p) => (p['setup_running_ids'] as List?)?.length == 2,
+      );
+      expect(running['setup_left_ms']['a'], aLeft);
+      expect(count(a, 'match.cancelled'), 0);
+    });
+
+    test('match.setup_ok needs a bool and a match being prepared', () async {
+      final (s, _) = await setupServer();
+      final (a, _) = await paired(s);
+      a.send('match.setup_ok', {'ok': 'yes'});
+      final error = await a.next('error');
+      expect(error['payload']['code'], 'INVALID_STATE');
+    });
+
     test("with one player ready, the match ends when the other player's "
         'time runs out: setup_timeout, not before', () async {
       final (s, _) = await setupServer(setup: 600);

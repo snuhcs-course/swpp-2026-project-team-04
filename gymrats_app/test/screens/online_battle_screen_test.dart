@@ -49,6 +49,13 @@ class _Session extends OnlineBattleSession {
     super.setupOpened();
   }
 
+  /// What the screen told the server about the green pose.
+  final setupOks = <bool>[];
+  @override
+  void setupOk(bool ok) {
+    if (setupOks.isEmpty || setupOks.last != ok) setupOks.add(ok);
+  }
+
   final readyRequests = <bool>[];
   @override
   void ready(bool value) {
@@ -356,6 +363,18 @@ void main() {
       session.setupClocks(4000, 3000, mineRuns: false);
       await pose(tester, found: false);
       expect(cueOf(tester)!.message, contains('3초 안에'));
+      session.cancel(battleSetupTimeoutReason);
+      await tester.pump();
+    });
+
+    testWidgets('green on the guide tells the server at once, before the '
+        'hold sends ready; losing it says so (2026-11-29)', (tester) async {
+      await open(tester);
+      await pose(tester);
+      expect(session.setupOks.last, isTrue);
+      expect(session.readyRequests, isEmpty);
+      await pose(tester, found: false);
+      expect(session.setupOks.last, isFalse);
       session.cancel(battleSetupTimeoutReason);
       await tester.pump();
     });
