@@ -296,6 +296,32 @@ void main() {
     },
   );
 
+  test("once the simulated player is ready, its setup time stands still and "
+      "only the player's runs (2026-11-29)", () async {
+    final s = await server(_Skills(skills));
+    final a = await open(s, 'a');
+    a.join();
+    await _until(() => a.has('match.found'));
+    a.match = a.last('match.found')['match_id'] as String;
+    final id = a.roster.singleWhere(simulated)['player_id'] as String;
+    a.send('match.setup', {});
+    Map<String, dynamic>? paused() {
+      for (final e in a.events.reversed) {
+        if (e['type'] != 'match.setup_state') continue;
+        final p = e['payload'] as Map<String, dynamic>;
+        final running = p['setup_running_ids'] as List?;
+        if (running != null && !running.contains(id)) return p;
+      }
+      return null;
+    }
+
+    await _until(() => paused() != null);
+    final p = paused()!;
+    expect((p['setup_left_ms'] as Map).containsKey(id), isTrue);
+    expect(p['setup_running_ids'], isNot(contains(id)));
+    expect(a.has('match.start'), isFalse);
+  });
+
   test('a simulated battle plays and ends as a real one; only the player '
       'keeps it', () async {
     final store = _Store();

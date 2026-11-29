@@ -339,6 +339,16 @@ void main() {
       await pose(tester, found: false);
       expect(find.text('남은 시간: 4초 · 멈춤'), findsOneWidget);
       expect(find.bySemanticsLabel('자세 세팅 남은 시간 4초, 멈춤'), findsOneWidget);
+      // 4 s left would be amber while running; stopped, it stays white.
+      final box = tester.widget<DecoratedBox>(
+        find
+            .ancestor(
+              of: find.text('남은 시간: 4초 · 멈춤'),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect((box.decoration as BoxDecoration).color, AppColors.card);
       await wait(tester, 2000);
       expect(find.text('남은 시간: 4초 · 멈춤'), findsOneWidget);
       // The opponent's 20 s are far from the end: no warning in the cue.

@@ -295,6 +295,37 @@ void main() {
       expect(session.opponentSetupSecondsLeft, inInclusiveRange(18, 19));
     });
 
+    test('a snapshot after a lost connection brings back my stopped setup '
+        'time (2026-11-29)', () async {
+      final (session, server) = await preparing();
+      server.send('match.snapshot', {
+        'status': 'preparing',
+        'players': [
+          {'player_id': 'me', 'display_name': 'Me'},
+          {'player_id': 'them', 'display_name': 'Them'},
+        ],
+        'ready_player_ids': ['me'],
+        'duration_ms': 30000,
+        'start_at_ms': null,
+        'end_at_ms': null,
+        'setup_player_ids': ['me', 'them'],
+        'setup_deadline_ms': server.now + 12000,
+        'setup_at_ms': server.now,
+        'setup_left_ms': {'me': 9000, 'them': 12000},
+        'setup_running_ids': ['them'],
+        'scores': {
+          'me': {'valid_reps': 0, 'invalid_reps': 0},
+          'them': {'valid_reps': 0, 'invalid_reps': 0},
+        },
+        'disconnected_player_ids': <String>[],
+        'result': null,
+      }, matchId: 'm1');
+      await _until(() => session.setupLeftMs.isNotEmpty);
+      expect(session.setupPaused, isTrue);
+      expect(session.setupSecondsLeft, 9);
+      expect(session.opponentSetupSecondsLeft, inInclusiveRange(11, 12));
+    });
+
     test('a snapshot without the user sends the open setup again; one with '
         'the user does not', () async {
       final (session, server) = await preparing();
