@@ -826,6 +826,11 @@ A10 일정과 두 분의 작업 범위를 반영했어요.
 (A10 was set up by the 11-27 14:31 and 14:59 prompts logged under P13 above; the rest of its prompts are
 under P15. Below: the prompts after the P15 log was exported.)
 
+
+## 2026-11-29 · Hyunwoo Song · feat/iter5-body-settings
+<!-- 9a315516 2026-11-26T04:44:03.343Z -->
+<!-- 9a315516 2026-11-26T07:56:14.073Z -->
+<!-- 9a315516 2026-11-27T07:05:33.683Z -->
 <!-- 9a315516 2026-11-28T13:58:16.606Z -->
 [Hyunwoo Song, 11-28 22:58] "지금 코드나 서버나 세팅 시간 20초로 바뀐거 맞지?"
 
