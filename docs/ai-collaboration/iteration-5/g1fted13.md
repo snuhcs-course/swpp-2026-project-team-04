@@ -1495,7 +1495,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 ### a. Where AI was used
 - **The hand-off:** `.claude/design/a17-pushup-wording/SPEC.md` v1.0, local and not committed; read from the main folder only, since this step ran in the worktree `C:\dev\swpp-a17` while A16 ran in the main folder. TODO(g1fted13): say who wrote SPEC v1.0 (and with which tool, if AI was used).
 - **Harness check before any code:** Claude Code (Claude Opus 5.5) read the Claude hooks, the shared git hooks (`pre-commit`, `commit-msg`, `pre-push`) and the Session Exporter command. It reported how each finds the repo root, the branch, `ownership.json` and the export folder. None pointed at the main folder. It added the local A17 step (n 26, 49 allowed paths, `only` lines for 15 files of other owners) and checked that a write outside the step is blocked.
-- **The survey:** it sorted the `git grep` hits into screen text (three lines), comments (21 lines in 11 files), tests (131 lines in 34 files), the README line and records left as they are. It checked every store on the phone: only `FeedbackGoal.title` keeps Korean exercise text.
+- **The survey:** it sorted the `git grep` hits into screen text (three lines), comments (20 lines in 11 files), tests (131 lines in 34 files), the README line and records left as they are. It checked every store on the phone: only `FeedbackGoal.title` keeps Korean exercise text.
 - **The code and tests:** Claude Code wrote all of it, in four commits.
   - `e3a1153`: the spelling in 47 files and the new `test/wording/pushup_wording_test.dart`.
   - `5295538`: `lib/models/feedback_goal.dart` `fromJson`, and two tests in `goal_store_test.dart`.
