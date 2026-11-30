@@ -30,9 +30,11 @@ void main() {
 
   test('the search word is the earlier spelling, not the current one', () {
     // Guards the code points above: a typo would make the scan find nothing.
+    // The earlier word is 푸 + 쉬 (initial ㅅ, vowel ㅟ) + 업, so its middle
+    // syllable is decoded here from its jamo, independently of the list.
+    const base = 0xAC00, siot = 9, wi = 16, vowels = 21, finals = 28;
+    final swi = String.fromCharCode(base + (siot * vowels + wi) * finals);
+    expect(earlier, '푸$swi업');
     expect(earlier, isNot('푸시업'));
-    expect(earlier.length, 3);
-    expect(earlier.substring(0, 1), '푸');
-    expect(earlier.substring(2), '업');
   });
 }
