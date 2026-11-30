@@ -46,7 +46,9 @@ void main() {
       '다른 사람과 1:1 대결',
       '점수를 모아 주간 랭킹을 올려요',
       '아케이드',
-      '혼자서 층마다 보스 깨기',
+      '층마다 보스를 깨는 싱글플레이',
+      '온라인 대결에 없는 하이 플랭크,',
+      '의자 자세 미션까지 있어요',
       'VS',
       '푸시업',
       '스쿼트',
@@ -55,6 +57,7 @@ void main() {
     ]) {
       expect(find.text(words), findsOneWidget, reason: words);
     }
+    expect(find.text('혼자서 층마다 보스 깨기'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -100,7 +103,8 @@ void main() {
       '온라인 대결: 다른 사람과 1:1 대결, KO승 ${RankingPoints.koWin}점, '
       '승리 ${RankingPoints.win}점, 무승부 ${RankingPoints.draw}점, '
       '패배 ${RankingPoints.loss}점, 점수를 모아 주간 랭킹을 올려요. '
-      '아케이드: 혼자서 층마다 보스 깨기, 푸시업, 스쿼트, 하이 플랭크, 의자 자세',
+      '아케이드: 층마다 보스를 깨는 싱글플레이, 푸시업, 스쿼트, 하이 플랭크, '
+      '의자 자세, 온라인 대결에 없는 하이 플랭크, 의자 자세 미션까지 있어요',
     );
   });
 
@@ -158,6 +162,48 @@ void main() {
     expect(wordSize('다른 사람과 1:1 대결').height, 18);
     expect(wordSize('점수를 모아 주간 랭킹을 올려요').height, 16);
     expect(wordSize('의자 자세').height, 13);
+    // The arcade's two lines under its tiles (A16 spec 6): 11 on a 15 line,
+    // in the online card's last line's style.
+    for (final line in TutorialModes.arcadeNote) {
+      expect(wordSize(line).height, 15, reason: line);
+      final note = tester.widget<TutorialModeWord>(
+        find.ancestor(
+          of: find.text(line),
+          matching: find.byType(TutorialModeWord),
+        ),
+      );
+      final online = tester.widget<TutorialModeWord>(
+        find.ancestor(
+          of: find.text('점수를 모아 주간 랭킹을 올려요'),
+          matching: find.byType(TutorialModeWord),
+        ),
+      );
+      expect(note.size, 11);
+      expect(note.style, online.style);
+      expect(note.style.color, AppColors.textSecondary);
+      expect(note.style.fontWeight, FontWeight.w500);
+    }
+    final first = tester.getRect(
+      find.ancestor(
+        of: find.text(TutorialModes.arcadeNote.first),
+        matching: find.byType(TutorialModeWord),
+      ),
+    );
+    final second = tester.getRect(
+      find.ancestor(
+        of: find.text(TutorialModes.arcadeNote.last),
+        matching: find.byType(TutorialModeWord),
+      ),
+    );
+    final tileName = tester.getRect(
+      find.ancestor(
+        of: find.text('의자 자세'),
+        matching: find.byType(TutorialModeWord),
+      ),
+    );
+    expect(first.top, tileName.bottom + 6);
+    expect(second.top, first.bottom);
+    expect(second.bottom, lessThanOrEqualTo(326));
     final word = tester.widget<TutorialModeWord>(
       find.ancestor(
         of: find.text('온라인 대결'),
@@ -268,21 +314,65 @@ void main() {
         if (painter.icon.clock) circles++;
       }
       expect(circles, 2);
+      // A hold's tile (A16 spec 6): an ink floor and a white clock.
       expect(
         find.byWidget(tiles.evaluate().last.widget),
         paints
-          ..rrect(color: AppColors.pictogramFloor)
+          ..rrect(color: AppColors.ink)
           ..circle(
             x: TutorialModeIcon.clockCenter.dx,
             y: TutorialModeIcon.clockCenter.dy,
             radius: TutorialModeIcon.clockRadius,
-            color: AppColors.warning,
+            color: AppColors.card,
           ),
+      );
+      // A rep's tile as before: a gray floor and no clock.
+      expect(
+        find.byWidget(tiles.evaluate().first.widget),
+        paints..rrect(color: AppColors.pictogramFloor),
       );
       expect(
         find.byWidget(tiles.evaluate().first.widget),
-        isNot(paints..circle(color: AppColors.warning)),
+        isNot(paints..circle()),
       );
+      // The near arm's edge is the tile's color: amber on a hold's tile,
+      // white on a rep's (the design's stroke of the tile's background).
+      expect(
+        find.byWidget(tiles.evaluate().last.widget),
+        paints..path(style: PaintingStyle.stroke, color: AppColors.warning),
+      );
+      expect(
+        find.byWidget(tiles.evaluate().first.widget),
+        paints..path(style: PaintingStyle.stroke, color: AppColors.card),
+      );
+    });
+
+    testWidgets('the hold tiles are amber, the rep tiles white (A16 spec 6)', (
+      tester,
+    ) async {
+      await pumpModes(tester);
+      for (final icon in TutorialModes.icons) {
+        final painted = find.byWidgetPredicate(
+          (w) =>
+              w is CustomPaint &&
+              w.painter is TutorialModeIconPainter &&
+              (w.painter! as TutorialModeIconPainter).icon == icon,
+        );
+        final tile = tester.widget<Container>(
+          find.ancestor(of: painted, matching: find.byType(Container)).first,
+        );
+        expect(
+          (tile.decoration! as BoxDecoration).color,
+          icon.clock ? AppColors.warning : AppColors.card,
+          reason: icon.name,
+        );
+        expect(icon.tile, icon.clock ? AppColors.warning : AppColors.card);
+        expect(
+          icon.floor,
+          icon.clock ? AppColors.ink : AppColors.pictogramFloor,
+        );
+        expect(icon.clockFill, icon.clock ? AppColors.card : AppColors.warning);
+      }
     });
 
     testWidgets('the tiles sit in a row under the arcade line', (tester) async {

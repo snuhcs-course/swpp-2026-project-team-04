@@ -6,7 +6,6 @@ import '../theme/app_theme.dart';
 import 'arcade_parts.dart';
 import 'battle_stage_model.dart';
 import 'lobby_parts.dart';
-import 'tutorial_figure_painters.dart';
 import 'tutorial_person.dart';
 import 'tutorial_setup_scenes.dart';
 
@@ -25,7 +24,14 @@ class TutorialModes extends StatelessWidget {
       '온라인 대결: 다른 사람과 1:1 대결, '
       '${[for (final (name, points) in scores) '$name $points점'].join(', ')}, '
       '점수를 모아 주간 랭킹을 올려요. '
-      '아케이드: 혼자서 층마다 보스 깨기, 푸시업, 스쿼트, 하이 플랭크, 의자 자세';
+      '아케이드: ${TutorialModes.arcadeSummary}, 푸시업, 스쿼트, 하이 플랭크, '
+      '의자 자세, ${TutorialModes.arcadeNote.join(' ')}';
+
+  /// The arcade's line (A16 spec 6, design `Ui12Modes` `bc`).
+  static const arcadeSummary = '층마다 보스를 깨는 싱글플레이';
+
+  /// The two lines under the arcade's tiles: what only the arcade has.
+  static const arcadeNote = ['온라인 대결에 없는 하이 플랭크,', '의자 자세 미션까지 있어요'];
 
   /// The four points of an online battle, KO first (the lime one).
   static List<(String, int)> get scores => const [
@@ -133,6 +139,12 @@ class TutorialModeIcon {
   final TutorialSidePose pose;
   final double k;
   final double scale;
+
+  /// A hold's tile is amber with an ink floor and a white clock (A16 spec
+  /// 6); a rep's is white with a gray floor.
+  Color get tile => clock ? AppColors.warning : AppColors.card;
+  Color get floor => clock ? AppColors.ink : AppColors.pictogramFloor;
+  Color get clockFill => clock ? AppColors.card : AppColors.warning;
   final bool clock;
   final double shift;
 
@@ -414,6 +426,12 @@ class _Summary extends StatelessWidget {
 
 const _wordsGap = 6.0;
 
+/// The quieter description under a mode's picture: the online card's last
+/// line and the arcade's two lines.
+TextStyle _noteStyle(BuildContext context) =>
+    Theme.of(context).textTheme.rankingName
+        .copyWith(fontWeight: FontWeight.w500, color: AppColors.textSecondary);
+
 class _OnlineWords extends StatelessWidget {
   const _OnlineWords();
 
@@ -477,10 +495,7 @@ class _OnlineWords extends StatelessWidget {
         const SizedBox(height: _wordsGap),
         TutorialModeWord(
           '점수를 모아 주간 랭킹을 올려요',
-          style: text.rankingName.copyWith(
-            fontWeight: FontWeight.w500,
-            color: AppColors.textSecondary,
-          ),
+          style: _noteStyle(context),
           size: 11.5,
           lineHeight: 16,
         ),
@@ -494,6 +509,8 @@ class _ArcadeWords extends StatelessWidget {
 
   static const _summaryDrop = AppSpacing.s4;
   static const _iconGap = AppSpacing.s4;
+  static const _noteSize = 11.0;
+  static const _noteLine = 15.0;
 
   @override
   Widget build(BuildContext context) {
@@ -502,7 +519,7 @@ class _ArcadeWords extends StatelessWidget {
       children: [
         const _ModeName('아케이드'),
         const SizedBox(height: _wordsGap + _summaryDrop),
-        const _Summary('혼자서 층마다 보스 깨기'),
+        const _Summary(TutorialModes.arcadeSummary),
         const SizedBox(height: _wordsGap),
         Row(
           children: [
@@ -512,6 +529,15 @@ class _ArcadeWords extends StatelessWidget {
             ],
           ],
         ),
+        const SizedBox(height: _wordsGap),
+        // As the online card's last line: 11 on a 15 line (A16 spec 6).
+        for (final line in TutorialModes.arcadeNote)
+          TutorialModeWord(
+            line,
+            style: _noteStyle(context),
+            size: _noteSize,
+            lineHeight: _noteLine,
+          ),
       ],
     );
   }
@@ -543,9 +569,9 @@ class _ExerciseIcon extends StatelessWidget {
               border: Border.all(color: AppColors.ink, width: _edge),
               borderRadius: const BorderRadius.all(Radius.circular(_corner)),
             ),
-            decoration: const BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.all(Radius.circular(_corner)),
+            decoration: BoxDecoration(
+              color: icon.tile,
+              borderRadius: const BorderRadius.all(Radius.circular(_corner)),
             ),
             padding: const EdgeInsets.all(_edge),
             child: ClipRRect(
@@ -609,7 +635,7 @@ class TutorialModeIconPainter extends CustomPainter {
       ..scale(size.width / board.width, size.height / board.height);
     canvas.drawRRect(
       RRect.fromRectAndRadius(_floor, _floorCorner),
-      Paint()..color = AppColors.pictogramFloor,
+      Paint()..color = icon.floor,
     );
     final shapes = icon.shapes;
     final far = Paint()..color = AppColors.textSecondary;
@@ -626,12 +652,23 @@ class TutorialModeIconPainter extends CustomPainter {
     ]) {
       canvas.drawPath(piece, ink);
     }
-    TutorialSidePainter.paintEdged(canvas, shapes.arm, _armEdge);
-    if (icon.clock) _paintClock(canvas);
+    // The near arm's edge is the tile's color, as the design's stroke.
+    final edge = Paint()
+      ..color = icon.tile
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _armEdge
+      ..strokeJoin = StrokeJoin.round;
+    for (final piece in shapes.arm) {
+      canvas.drawPath(piece, edge);
+    }
+    for (final piece in shapes.arm) {
+      canvas.drawPath(piece, ink);
+    }
+    if (icon.clock) _paintClock(canvas, icon.clockFill);
     canvas.restore();
   }
 
-  static void _paintClock(Canvas canvas) {
+  static void _paintClock(Canvas canvas, Color fill) {
     const center = TutorialModeIcon.clockCenter;
     final edge = Paint()
       ..color = AppColors.ink
@@ -639,11 +676,7 @@ class TutorialModeIconPainter extends CustomPainter {
       ..strokeWidth = _clockEdge
       ..strokeCap = StrokeCap.round;
     canvas
-      ..drawCircle(
-        center,
-        TutorialModeIcon.clockRadius,
-        Paint()..color = AppColors.warning,
-      )
+      ..drawCircle(center, TutorialModeIcon.clockRadius, Paint()..color = fill)
       ..drawCircle(center, TutorialModeIcon.clockRadius, edge)
       ..drawPath(
         Path()
