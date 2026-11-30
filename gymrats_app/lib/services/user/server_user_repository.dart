@@ -261,6 +261,10 @@ class ServerUserRepository implements UserRepository, FeedbackStatsSource {
       opponentLeft:
           outcome == MatchOutcome.win &&
           const {'forfeit', 'disconnect_timeout'}.contains(json['reason']),
+      endedEarly: const {
+        'forfeit',
+        'disconnect_timeout',
+      }.contains(json['reason']),
       feedbackSummary: summary == null
           ? null
           : FeedbackSummary.fromJson((summary as Map).cast<String, Object?>()),

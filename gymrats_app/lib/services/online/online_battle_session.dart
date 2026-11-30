@@ -133,6 +133,9 @@ class OnlineBattleSession extends ChangeNotifier {
   PlayerGameScore? _myPreview;
   bool connected = false, opponentConnected = true;
   bool authenticationRejected = false;
+
+  /// The error when the same account connected elsewhere (close code 4001).
+  static const sameAccountError = '같은 계정이 다른 연결에서 사용 중이에요.';
   Set<String> readyPlayers = {};
 
   /// Players whose setup camera is on, as the server reported them
@@ -735,7 +738,7 @@ class OnlineBattleSession extends ChangeNotifier {
     ++_generation;
     if (old?.closeCode == 4001) {
       phase = OnlinePhase.failed;
-      error = '같은 계정이 다른 연결에서 사용 중이에요.';
+      error = sameAccountError;
     } else if (!terminal) {
       _scheduleReconnect();
     }

@@ -785,6 +785,35 @@ void main() {
       expect(rows.map((m) => m.opponentLeft), [true, true, false, false]);
     });
 
+    test('a battle a player left ended early, won, lost or drawn; one by KO '
+        'or time did not (2026-11-29)', () async {
+      answer = (_) => _json({
+        'items': [
+          {..._match, 'id': 5, 'outcome': 'win', 'reason': 'forfeit'},
+          {..._match, 'id': 4, 'outcome': 'loss', 'reason': 'forfeit'},
+          {..._match, 'id': 3, 'outcome': 'draw', 'reason': 'forfeit'},
+          {
+            ..._match,
+            'id': 2,
+            'outcome': 'loss',
+            'reason': 'disconnect_timeout',
+          },
+          {..._match, 'id': 1, 'outcome': 'win', 'reason': 'ko'},
+          {..._match, 'id': 0, 'outcome': 'loss', 'reason': 'time_up'},
+        ],
+        'next_before': null,
+      });
+      final rows = (await repository.fetchHistory()).items;
+      expect(rows.map((m) => m.endedEarly), [
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+      ]);
+    });
+
     test('reads every statistics point with its codes', () async {
       answer = (_) => _json({
         'items': [

@@ -1523,6 +1523,89 @@ void main() {
       (widget) => widget is VictoryOverlay && widget.play,
     );
 
+    MatchRecord online({required bool early, bool feedback = false}) =>
+        MatchRecord(
+          id: 9,
+          exercise: ExerciseType.pushUp,
+          opponentName: '진영',
+          myReps: feedback ? 2 : 0,
+          opponentReps: 3,
+          playedAt: _endedAt,
+          isOnline: true,
+          decidedOutcome: MatchOutcome.lose,
+          endedEarly: early,
+          feedbackSummary: feedback
+              ? const FeedbackSummary(
+                  validReps: 2,
+                  invalidReps: 0,
+                  issueCount: 0,
+                )
+              : null,
+        );
+
+    testWidgets('a past online battle that ended early without a report says '
+        'so where the talk would be (2026-11-29)', (tester) async {
+      await openPast(tester, online(early: true));
+      await tester.pumpAndSettle();
+      expect(find.text(ResultNoReportLine.text), findsOneWidget);
+      expect(find.byType(ResultCoachCard), findsNothing);
+      expect(find.text(ResultFeedbackLink.label), findsNothing);
+    });
+
+    testWidgets('one that ended early with a report shows the talk and the '
+        'detailed report, as one that ran to its end does', (tester) async {
+      final repository = FakeUserRepository()..reports = {9: sampleReport()};
+      await openPast(
+        tester,
+        online(early: true, feedback: true),
+        repository: repository,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ResultCoachCard), findsOneWidget);
+      expect(find.text(ResultFeedbackLink.label), findsOneWidget);
+      expect(find.text(ResultNoReportLine.text), findsNothing);
+    });
+
+    testWidgets('one that ended early with a report never says it has none: '
+        'not while the report loads, not when loading fails', (tester) async {
+      final gate = Completer<void>();
+      final repository = FakeUserRepository()
+        ..reports = {9: sampleReport()}
+        ..feedbackGate = gate;
+      await openPast(
+        tester,
+        online(early: true, feedback: true),
+        repository: repository,
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(ResultNoReportLine.text), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(ResultNoReportLine.text), findsNothing);
+    });
+
+    testWidgets('a failed load of that report does not say it has none', (
+      tester,
+    ) async {
+      final failing = FakeUserRepository()
+        ..feedbackError = Exception('offline');
+      await openPast(
+        tester,
+        online(early: true, feedback: true),
+        repository: failing,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(ResultNoReportLine.text), findsNothing);
+    });
+
+    testWidgets('one that ran to its end without a report says nothing of it', (
+      tester,
+    ) async {
+      await openPast(tester, online(early: false));
+      await tester.pumpAndSettle();
+      expect(find.text(ResultNoReportLine.text), findsNothing);
+    });
+
     for (final (name, record, scene) in [
       (
         'a KO win',
