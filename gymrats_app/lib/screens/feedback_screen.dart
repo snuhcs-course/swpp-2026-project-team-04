@@ -9,6 +9,7 @@ import '../models/reject_reason_korean.dart';
 import '../models/rep_event.dart';
 import '../services/feedback/form_analyzer.dart';
 import '../services/feedback/form_report_store.dart';
+import '../services/feedback/hold_metrics.dart';
 import '../services/feedback/report_metrics.dart';
 import '../services/user/user_repository.dart';
 import '../theme/app_theme.dart';
@@ -787,10 +788,11 @@ class _ExerciseSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final weight = metrics.weightKg.round();
+    // An entered weight shows to one decimal, as the hold report and the
+    // archive show it, since the estimates use it unrounded.
     final estimate = metrics.weightAssumed
-        ? '체중 $weight kg(기본값) 기준 추정'
-        : '체중 $weight kg 기준 추정';
+        ? '체중 ${metrics.weightKg.round()} kg 기준 추정'
+        : '체중 ${HoldMetrics.oneDecimal(metrics.weightKg)} kg 기준';
     _ExerciseRow word(ReportRow row) => switch (row.kind) {
       ReportRowKind.validReps => _ExerciseRow(
         label: '인정 횟수',

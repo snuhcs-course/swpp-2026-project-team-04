@@ -109,6 +109,16 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
+/// Pumps the frames of a screen change (a page transition is 300 ms) and
+/// checks that none of them shows the lobby's old plain page.
+Future<void> expectNoPlainPage(WidgetTester tester) async {
+  for (var i = 0; i < 25; i++) {
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.text('LIVE BATTLE'), findsNothing, reason: 'frame $i');
+    expect(find.textContaining('HTTPS/WSS'), findsNothing, reason: 'frame $i');
+  }
+}
+
 /// Turns on the system's reduced motion for one test. The match-found
 /// screen's characters then stand still instead of moving, so
 /// `pumpAndSettle` can settle while that screen shows.
@@ -453,11 +463,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('연결 오류'), findsOneWidget);
     await tester.tap(find.text('홈으로 돌아가기'));
+    // Not even for a frame while the lobby closes (2026-11-30).
+    await expectNoPlainPage(tester);
     await tester.pumpAndSettle();
     expect(find.text('홈 · 온라인 대결'), findsOneWidget);
     expect(find.byType(OnlineLobbyScreen), findsNothing);
     expect(created, hasLength(1));
     expect(created.single.wasDisposed, isTrue);
+  });
+
+  testWidgets('다시 매칭 while the server is still lost goes from the search '
+      'back to the ended view, never the old plain page (2026-11-30)', (
+    tester,
+  ) async {
+    final auth = await loggedIn();
+    final created = <_Session>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OnlineLobbyScreen(
+          auth: auth,
+          createSession: (u, t, c) {
+            final session = _FailingSession(u, t, c);
+            created.add(session);
+            return session;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AccentButton, '다시 매칭'));
+    await expectNoPlainPage(tester);
+    expect(created, hasLength(2));
+    expect(find.text('연결 오류'), findsOneWidget);
   });
 
   group('the ended search says why in the user\'s words (2026-11-29)', () {
@@ -1229,6 +1266,18 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
     });
+
+    for (final button in ['홈으로 돌아가기', '다시 매칭']) {
+      testWidgets('$button after a cancel never shows the old plain page '
+          'while the screens change (2026-11-30)', (tester) async {
+        final sessions = await openLobby(tester);
+        await cancelInSetup(tester, sessions.single);
+        await tester.tap(find.text(button));
+        await expectNoPlainPage(tester);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+      });
+    }
 
     testWidgets('홈으로 돌아가기 after a cancel closes the battle and the lobby '
         'to home, with no new search', (tester) async {

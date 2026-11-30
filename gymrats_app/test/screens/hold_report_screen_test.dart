@@ -107,7 +107,7 @@ void main() {
         find.bySemanticsLabel(RegExp(r'^예상 소모 칼로리 1\.8kcal')),
         findsOneWidget,
       );
-      expect(find.text('65 kg 기준 추정'), findsOneWidget);
+      expect(find.text('체중 65 kg 기준 추정'), findsOneWidget);
       expect(find.text('근지구력 지수'), findsNothing);
       expect(find.textContaining('= 100'), findsNothing);
       expect(find.textContaining('들어 올린 무게'), findsNothing);
@@ -115,8 +115,9 @@ void main() {
 
     testWidgets('a given body weight is named', (tester) async {
       await open(tester, weightKg: 80);
-      await scrollTo(tester, find.text('체중 80 kg 기준 추정'));
-      expect(find.text('체중 80 kg 기준 추정'), findsOneWidget);
+      await scrollTo(tester, find.text('체중 80 kg 기준'));
+      expect(find.text('체중 80 kg 기준'), findsOneWidget);
+      expect(find.textContaining('기준 추정'), findsNothing);
     });
 
     testWidgets('성과: the clean start and the next star; 변화 says 비교 '
