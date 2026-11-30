@@ -27,15 +27,6 @@ class CharacterSelectViewModel extends ChangeNotifier {
   /// Whether a cell was picked here; then the read no longer moves it.
   bool _picked = false;
 
-  /// The one-line words under the name (spec 7), after the animal.
-  static const _lines = {
-    'mouse': '대표 캐릭터',
-    'kangaroo': '키 큰 점프 선수',
-    'bear': '가장 큰 덩치',
-    'penguin': '지느러미로 때려요',
-    'seal': '가장 통통해요',
-  };
-
   /// The cells, in the rig's order: every character but RepBot.
   List<CharacterArt> get options => _rig.selectable;
 
@@ -43,12 +34,6 @@ class CharacterSelectViewModel extends ChangeNotifier {
   String get selected => _selected;
 
   CharacterArt get selectedArt => _rig.art(_selected);
-
-  /// The line under the name band, e.g. "쥐 · 대표 캐릭터".
-  String captionOf(CharacterArt art) {
-    final line = _lines[art.id];
-    return line == null ? art.species : '${art.species} · $line';
-  }
 
   /// Whether [confirm] is running.
   bool get saving => _saving;

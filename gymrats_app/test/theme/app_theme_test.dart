@@ -848,4 +848,29 @@ void main() {
       }
     });
   });
+
+  test('캐릭터 선택 as a hero select (A16): Oxanium for the tag and the '
+      'number, spaced 3; Do Hyeon for the name, the cell tag and the button; '
+      'all ink', () {
+    final text = AppTheme.light.textTheme;
+    for (final (style, family, size, weight, spacing) in [
+      (text.characterPageTag, AppFonts.number, 12.0, FontWeight.w700, 3.0),
+      (text.characterNumber, AppFonts.number, 13.0, FontWeight.w800, 3.0),
+      (text.characterBigName, AppFonts.display, 50.0, FontWeight.w400, 0.0),
+      (text.characterTagName, AppFonts.display, 13.0, FontWeight.w400, 0.0),
+      (text.characterButton, AppFonts.display, 22.0, FontWeight.w400, 0.0),
+    ]) {
+      expect(
+        (
+          style.fontFamily,
+          style.fontSize,
+          style.fontWeight,
+          style.letterSpacing,
+        ),
+        (family, size, weight, spacing),
+      );
+      expect(style.color, AppColors.ink);
+    }
+    expect(text.characterBigName.height, 1);
+  });
 }

@@ -37,19 +37,6 @@ void main() {
     ]);
   });
 
-  test('says each one as its animal and a few words (spec 7)', () {
-    expect(
-      {for (final art in viewModel.options) art.id: viewModel.captionOf(art)},
-      {
-        'mouse': '쥐 · 대표 캐릭터',
-        'kangaroo': '캥거루 · 키 큰 점프 선수',
-        'bear': '곰 · 가장 큰 덩치',
-        'penguin': '펭귄 · 지느러미로 때려요',
-        'seal': '물범 · 가장 통통해요',
-      },
-    );
-  });
-
   test('picking changes only the preview, not the account', () {
     var notified = 0;
     viewModel.addListener(() => notified++);

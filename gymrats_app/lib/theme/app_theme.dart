@@ -561,6 +561,58 @@ extension CharacterText on TextTheme {
     height: 16 / 13,
     color: AppColors.ink,
   );
+
+  // 캐릭터 선택 as a hero select (A16 spec 3, design Ui12CharFinal).
+
+  /// "02 / CHARACTER" beside the back button: Oxanium 700, 12, spaced 3.
+  TextStyle get characterPageTag => bodySmall!.copyWith(
+    fontFamily: AppFonts.number,
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 3,
+    height: 1.2,
+    color: AppColors.ink,
+  );
+
+  /// "01 / 05" over the name: Oxanium 800, 13, spaced 3.
+  TextStyle get characterNumber => bodySmall!.copyWith(
+    fontFamily: AppFonts.number,
+    fontSize: 13,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 3,
+    height: 1.2,
+    color: AppColors.ink,
+  );
+
+  /// The picked character's name at the top right: Do Hyeon 50, line 1.
+  TextStyle get characterBigName => headlineSmall!.copyWith(
+    fontFamily: AppFonts.display,
+    fontSize: 50,
+    fontWeight: FontWeight.w400,
+    height: 1,
+    letterSpacing: 0,
+    color: AppColors.ink,
+  );
+
+  /// The picked cell's name tag: Do Hyeon 13.
+  TextStyle get characterTagName => bodySmall!.copyWith(
+    fontFamily: AppFonts.display,
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    height: 1,
+    letterSpacing: 0,
+    color: AppColors.ink,
+  );
+
+  /// "이 캐릭터로 하기" on its pill: Do Hyeon 22.
+  TextStyle get characterButton => titleLarge!.copyWith(
+    fontFamily: AppFonts.display,
+    fontSize: 22,
+    fontWeight: FontWeight.w400,
+    height: 1,
+    letterSpacing: 0,
+    color: AppColors.ink,
+  );
 }
 
 /// The text styles of the archive (기록보관소, BArchive) that the theme's

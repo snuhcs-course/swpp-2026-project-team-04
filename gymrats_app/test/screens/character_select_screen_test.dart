@@ -1,19 +1,15 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymrats_app/models/character_idle_motion.dart';
-import 'package:gymrats_app/models/character_rig.dart';
 import 'package:gymrats_app/screens/character_select_screen.dart';
 import 'package:gymrats_app/services/user/character_store.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/viewmodels/character_viewmodel.dart';
 import 'package:gymrats_app/widgets/accent_button.dart';
 import 'package:gymrats_app/widgets/character_figure.dart';
+import 'package:gymrats_app/widgets/character_idle_rig.dart';
 import 'package:provider/provider.dart';
-
-import '../widgets/battle_test_support.dart';
 
 void main() {
   late MemoryCharacterStore store;
@@ -92,50 +88,74 @@ void main() {
     await settle(tester);
   }
 
-  /// A cell's name, not the band's.
-  Finder cellText(String name) =>
-      find.descendant(of: find.byType(GridView), matching: find.text(name));
+  /// A cell, by the name its screen reader label starts with.
+  Finder cell(String name) => find.byWidgetPredicate(
+    (w) =>
+        w is Semantics &&
+        w.properties.button == true &&
+        (w.properties.label?.startsWith('$name, ') ?? false),
+  );
 
   String previewId(WidgetTester tester) => tester
       .widget<CharacterIdleFigure>(find.byType(CharacterIdleFigure))
       .characterId;
 
-  testWidgets('shows the account\'s character large, its name and line, and '
-      'the five characters to pick from', (tester) async {
+  /// The big name at the top right.
+  Finder bigName(WidgetTester tester) => find.byWidgetPredicate(
+    (w) =>
+        w is Text &&
+        w.style ==
+            Theme.of(tester.element(find.byType(CharacterSelectScreen)))
+                .textTheme
+                .characterBigName,
+  );
+
+  testWidgets('shows the account\'s character large, its number and name, '
+      'and the five characters as face cells', (tester) async {
     await open(tester);
-    expect(find.text('캐릭터 선택'), findsOneWidget);
+    expect(find.text('02 / CHARACTER'), findsOneWidget);
     expect(previewId(tester), 'kangaroo');
     final preview = tester.widget<CharacterIdleFigure>(
       find.byType(CharacterIdleFigure),
     );
-    expect(preview.scale, 1.5);
+    expect(preview.scale, 2.45);
     expect(preview.side.name, 'me');
-    // The name is on the band and on its cell.
+    expect(find.text('02 / 05'), findsOneWidget);
+    // The name at the top right and in the picked cell's tag.
+    expect(tester.widget<Text>(bigName(tester)).data, '그루');
     expect(find.text('그루'), findsNWidgets(2));
-    expect(find.text('캥거루 · 키 큰 점프 선수'), findsOneWidget);
+    // No line of words about the character, no other name written.
+    expect(find.text('캥거루 · 키 큰 점프 선수'), findsNothing);
     for (final name in ['GYM마우스', '곰탱이', '펭뚱이', '물렁범']) {
-      expect(find.text(name), findsOneWidget, reason: name);
+      expect(find.text(name), findsNothing, reason: name);
+      expect(cell(name), findsOneWidget, reason: name);
     }
     expect(find.text('RepBot'), findsNothing);
-    // Five small still pictures, one large idling one.
+    // Five still pictures in the cells, one large idling one.
     final cells = tester
-        .widgetList<CharacterFigure>(find.byType(CharacterFigure))
-        .where((figure) => figure.scale == 0.56)
+        .widgetList<CharacterFigure>(
+          find.descendant(
+            of: find.byType(InkWell),
+            matching: find.byType(CharacterFigure),
+          ),
+        )
         .map((figure) => figure.characterId);
     expect(cells, ['mouse', 'kangaroo', 'bear', 'penguin', 'seal']);
-    expect(find.widgetWithText(AccentButton, '이 캐릭터로 하기'), findsOneWidget);
+    expect(find.text('이 캐릭터로 하기'), findsOneWidget);
+    expect(find.byType(AccentButton), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a tapped cell changes the preview, the name and the line, '
+  testWidgets('a tapped cell changes the preview, the number and the name, '
       'and nothing is saved yet', (tester) async {
     await open(tester);
-    await tester.tap(find.text('펭뚱이'));
+    await tester.tap(cell('펭뚱이'));
     await settle(tester);
     expect(previewId(tester), 'penguin');
+    expect(tester.widget<Text>(bigName(tester)).data, '펭뚱이');
     expect(find.text('펭뚱이'), findsNWidgets(2));
-    expect(find.text('펭귄 · 지느러미로 때려요'), findsOneWidget);
-    expect(find.text('그루'), findsOneWidget, reason: 'only its cell now');
+    expect(find.text('04 / 05'), findsOneWidget);
+    expect(find.text('그루'), findsNothing);
     expect(account.characterId, 'kangaroo');
     expect(store.values[7], 'kangaroo');
   });
@@ -144,7 +164,7 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    await tester.tap(find.text('물렁범'));
+    await tester.tap(cell('물렁범'));
     await settle(tester);
     await tester.tap(find.text('이 캐릭터로 하기'));
     await settle(tester);
@@ -171,7 +191,7 @@ void main() {
     ) async {
       await slowAccount();
       await open(tester, characters: characters);
-      await tester.tap(cellText('물렁범'));
+      await tester.tap(cell('물렁범'));
       await tester.pump();
       await tester.tap(find.text('이 캐릭터로 하기'));
       await tester.pump(const Duration(milliseconds: 50));
@@ -188,7 +208,7 @@ void main() {
     testWidgets('back during the save goes back only once', (tester) async {
       await slowAccount();
       await open(tester, characters: characters);
-      await tester.tap(cellText('곰탱이'));
+      await tester.tap(cell('곰탱이'));
       await tester.pump();
       await tester.tap(find.text('이 캐릭터로 하기'));
       await tester.pump(const Duration(milliseconds: 50));
@@ -205,7 +225,7 @@ void main() {
     });
   });
 
-  testWidgets('the layout and type follow the design (ChSelectB)', (
+  testWidgets('the layout and type follow the design (Ui12CharFinal)', (
     tester,
   ) async {
     await open(tester, reducedMotion: true);
@@ -213,89 +233,115 @@ void main() {
         .textTheme;
     TextStyle styleOf(Finder finder) => tester.widget<Text>(finder).style!;
 
-    // Type: Do Hyeon 30 for the title and the name, 13 bold for the rest.
-    expect(styleOf(find.text('캐릭터 선택')), text.characterTitle);
-    expect(text.characterTitle.fontFamily, AppFonts.display);
-    expect(text.characterTitle.fontSize, 30);
-    expect(text.characterTitle.height! * 30, closeTo(36, 1e-9));
-    final bandName = find.byWidgetPredicate(
-      (w) =>
-          w is Text &&
-          w.data == '그루' &&
-          w.maxLines == 1 &&
-          w.style == text.characterName,
+    // Type: Oxanium for the tag and the number, Do Hyeon 50 for the name,
+    // Do Hyeon for the cell's tag and the button.
+    expect(styleOf(find.text('02 / CHARACTER')), text.characterPageTag);
+    expect(text.characterPageTag.fontFamily, AppFonts.number);
+    expect(text.characterPageTag.fontSize, 12);
+    expect(text.characterPageTag.letterSpacing, 3);
+    expect(styleOf(find.text('02 / 05')), text.characterNumber);
+    expect(text.characterNumber.fontWeight, FontWeight.w800);
+    expect(text.characterBigName.fontFamily, AppFonts.display);
+    expect(text.characterBigName.fontSize, 50);
+    expect(styleOf(find.text('이 캐릭터로 하기')), text.characterButton);
+    expect(text.characterButton.fontSize, 22);
+    final tag = find.byWidgetPredicate(
+      (w) => w is Text && w.data == '그루' && w.style == text.characterTagName,
     );
-    expect(bandName, findsOneWidget);
-    expect(text.characterName.fontFamily, AppFonts.display);
-    expect(text.characterName.fontSize, 30);
-    expect(text.characterName.height, 1.25);
-    expect(styleOf(find.text('캥거루 · 키 큰 점프 선수')), text.characterCaption);
-    expect(styleOf(cellText('곰탱이')), text.characterCellName);
-    for (final small in [text.characterCaption, text.characterCellName]) {
-      expect(small.fontSize, 13);
-      expect(small.fontWeight, FontWeight.w700);
-    }
+    expect(tag, findsOneWidget);
+    expect(text.characterTagName.fontFamily, AppFonts.display);
+    expect(text.characterTagName.fontSize, 13);
 
-    // The preview: 300 high under a 3 px ink edge, the feet 246 into it,
-    // the floor 192 x 18 under them, in the middle.
-    final preview = tester.getRect(
-      find
-          .ancestor(
-            of: find.byType(CharacterIdleFigure),
-            matching: find.byType(Container),
-          )
-          .first,
+    // The stage down to the line at 596, the bands on it; the character's
+    // feet in the middle, 30 over the line, on its shadow.
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is CharacterSelectBandsPainter,
+      ),
+      findsOneWidget,
     );
-    expect(preview.height, 300);
-    expect(preview.width, 360);
     final figure = tester.getRect(find.byType(CharacterIdleFigure));
-    expect(figure.top + 150 * 1.5, preview.top + 3 + 246);
-    final floor = find.byWidgetPredicate(
+    expect(figure.left + 70 * 2.45, 180);
+    expect(figure.top + 150 * 2.45, closeTo(596 - 30, 1e-9));
+    final shadow = find.byWidgetPredicate(
       (w) =>
           w is DecoratedBox &&
           w.decoration is ShapeDecoration &&
-          (w.decoration as ShapeDecoration).shape is StadiumBorder,
+          (w.decoration as ShapeDecoration).shape is OvalBorder,
     );
-    expect(
-      tester.getRect(floor),
-      Rect.fromLTWH(84, preview.top + 3 + 244, 192, 18),
-    );
-    expect(
-      (tester.widget<DecoratedBox>(floor).decoration as ShapeDecoration).color,
-      AppColors.accent,
-    );
+    expect(tester.getRect(shadow), Rect.fromLTWH(82, 556, 196, 20));
 
-    // The line: under the floor, 4 below it, on the band's left line (user,
-    // 2026-11-14; the design has it under the band).
-    final line = tester.getRect(find.text('캥거루 · 키 큰 점프 선수'));
-    expect(line.left, 16);
-    expect(line.top, tester.getRect(floor).bottom + 4);
-    expect(line.bottom, lessThanOrEqualTo(preview.bottom - 3));
+    // The name block: its right edge 22 from the screen's, the name's box
+    // ending where its 4 of padding start.
+    expect(tester.getRect(find.text('02 / 05')).right, 360 - 22);
 
-    // The name band leans like the stage's bands.
-    final slant = tester.widget<Transform>(
-      find.descendant(
-        of: find.ancestor(of: bandName, matching: find.byType(Stack)).first,
-        matching: find.byType(Transform),
-      ),
-    );
-    expect(slant.transform, AppHighlight.battleSlant);
-
-    // The cells: card corners, three to a row, 124 high.
-    final cell = tester.widget<Material>(
-      find.ancestor(of: cellText('곰탱이'), matching: find.byType(Material)).first,
-    );
-    expect(
-      (cell.shape! as RoundedRectangleBorder).borderRadius,
-      const BorderRadius.all(Radius.circular(AppRadius.card)),
-    );
-    final first = tester.getRect(
+    // The cells: 56 square, 8 apart, in the middle under the line at 608;
+    // the picked one 4 higher.
+    final mouse = tester.getRect(
       find
-          .ancestor(of: cellText('GYM마우스'), matching: find.byType(Material))
+          .descendant(of: cell('GYM마우스'), matching: find.byType(Material))
           .first,
     );
-    expect(first.height, 124);
-    expect(first.left, 16);
+    expect(mouse.size, const Size(56, 56));
+    expect(mouse.left, 24);
+    expect(mouse.top, 608);
+    final picked = tester.getRect(
+      find.descendant(of: cell('그루'), matching: find.byType(Material)).first,
+    );
+    expect(picked.left, mouse.right + 8);
+    expect(picked.top, 608 - 4);
+
+    // The line's ink tick: 40 x 4 at 24, from 5 to 1 over the line's top.
+    final tick = find.byWidgetPredicate(
+      (w) => w is ColoredBox && w.color == AppColors.ink,
+    );
+    expect(tester.getRect(tick), const Rect.fromLTWH(24, 591, 40, 4));
+    // The grid is the design's: 24 apart at 7%.
+    final grid = find.byWidgetPredicate(
+      (w) => w is CustomPaint && w.painter is CharacterSelectGridPainter,
+    );
+    expect(grid, findsOneWidget);
+    expect(CharacterSelectGridPainter.spacing, 24);
+    expect(CharacterSelectGridPainter.alpha, 0.07);
+    // The tag: 6 under the cells, under the middle of the picked one.
+    final tagRect = tester.getRect(
+      find.ancestor(of: tag, matching: find.byType(Container)).first,
+    );
+    expect(tagRect.top, 608 + 56 + 6);
+    expect(tagRect.height, 20);
+    expect(tagRect.center.dx, closeTo(picked.center.dx, 1e-9));
+
+    // The button: 232 x 52 in the middle, 18 over the bottom.
+    final button = tester.getRect(
+      find
+          .ancestor(of: find.text('이 캐릭터로 하기'), matching: find.byType(Material))
+          .first,
+    );
+    expect(button, const Rect.fromLTWH(64, 710, 232, 52));
+  });
+
+  testWidgets('each cell shows its character\'s face, cropped as the design '
+      'does', (tester) async {
+    await open(tester, reducedMotion: true);
+    for (final MapEntry(key: id, value: (face, crop))
+        in CharacterSelectFaces.faces.entries) {
+      final transform = tester.widget<Transform>(
+        find
+            .ancestor(
+              of: find.byWidgetPredicate(
+                (w) => w is CharacterFigure && w.characterId == id,
+              ),
+              matching: find.byType(Transform),
+            )
+            .first,
+      );
+      expect(transform.origin, face, reason: id);
+      expect(
+        transform.transform.entry(0, 0),
+        closeTo(crop * 0.66, 1e-9),
+        reason: id,
+      );
+    }
   });
 
   testWidgets('opened while the saved character is still read, 이 캐릭터로 '
@@ -326,7 +372,7 @@ void main() {
 
   testWidgets('back goes back without saving', (tester) async {
     await open(tester);
-    await tester.tap(find.text('곰탱이'));
+    await tester.tap(cell('곰탱이'));
     await settle(tester);
     await tester.tap(find.byTooltip('뒤로'));
     await settle(tester);
@@ -359,253 +405,116 @@ void main() {
         hasTapAction: true,
       ),
     );
+    // The page's heading, as the old title was.
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('캐릭터 선택')),
+      matchesSemantics(label: '캐릭터 선택', isHeader: true),
+    );
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     semantics.dispose();
   });
 
-  testWidgets('the picked cell is lime with a thicker ink edge', (
-    tester,
-  ) async {
+  testWidgets('the picked cell is lime with a thicker ink edge and its name '
+      'tag under it', (tester) async {
     await open(tester);
-    ShapeBorder shapeOf(String name) => tester
-        .widget<Material>(
-          find
-              .ancestor(of: cellText(name), matching: find.byType(Material))
-              .first,
-        )
-        .shape!;
-    Color colorOf(String name) => tester
-        .widget<Material>(
-          find
-              .ancestor(of: cellText(name), matching: find.byType(Material))
-              .first,
-        )
-        .color!;
-    expect(colorOf('곰탱이'), AppColors.card);
-    expect((shapeOf('곰탱이') as RoundedRectangleBorder).side.width, 1.5);
-    await tester.tap(find.text('곰탱이'));
+    Material materialOf(String name) => tester.widget<Material>(
+      find.descendant(of: cell(name), matching: find.byType(Material)).first,
+    );
+    double edgeOf(String name) =>
+        (materialOf(name).shape! as RoundedRectangleBorder).side.width;
+    expect(materialOf('곰탱이').color, AppColors.card);
+    expect(edgeOf('곰탱이'), 2);
+    expect(find.text('곰탱이'), findsNothing);
+    await tester.tap(cell('곰탱이'));
     await settle(tester);
-    expect(colorOf('곰탱이'), AppColors.accent);
-    expect((shapeOf('곰탱이') as RoundedRectangleBorder).side.width, 3);
-    expect((shapeOf('GYM마우스') as RoundedRectangleBorder).side.width, 1.5);
+    expect(materialOf('곰탱이').color, AppColors.accent);
+    expect(edgeOf('곰탱이'), 3);
+    expect(edgeOf('GYM마우스'), 2);
+    // The tag under the cell and the name at the top right.
+    expect(find.text('곰탱이'), findsNWidgets(2));
   });
 
-  testWidgets('the preview stands the character on the floor in the middle', (
+  testWidgets('with reduced motion the character stands in its rest pose', (
     tester,
   ) async {
     await open(tester, reducedMotion: true);
-    final figure = tester.getRect(find.byType(CharacterIdleFigure));
-    expect(figure.size, const Size(210, 240));
-    // The feet (70, 150 of the box) at 1.5 times, on the screen's middle.
-    expect(figure.left + 70 * 1.5, 180);
+    final figure = tester.widget<CharacterFigure>(
+      find.descendant(
+        of: find.byType(CharacterIdleFigure),
+        matching: find.byType(CharacterFigure),
+      ),
+    );
+    expect(
+      figure.idle,
+      same(
+        CharacterIdleRig.standard.motionOf('kangaroo', IdleKind.select)!.rest,
+      ),
+    );
   });
 
-  testWidgets('fits a 360 x 640 phone and a large text size, scrolling if '
-      'it must', (tester) async {
-    await open(tester, size: const Size(360, 640));
-    expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(
-      find.text('물렁범'),
-      50,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('이 캐릭터로 하기'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-    await open(tester, textScale: 2);
-    expect(tester.takeException(), isNull);
-  });
-
-  // Found on the phone (user, 2026-11-14): at the top of its hop 그루's ears
-  // covered the line under the name band. The line now sits under the floor.
-  // Placed last: it loads the app's fonts, so the band and the line are as
-  // wide as on a phone, and the tests above keep the test font.
-  group('no picture overlaps the name band or its line', () {
-    setUpAll(loadBattleFonts);
-
-    final rig = CharacterRig.standard;
-
-    /// The preview's character as drawn now, idle motion included.
-    Finder figure() => find.descendant(
-      of: find.byType(CharacterIdleFigure),
-      matching: find.byType(CharacterFigure),
-    );
-
-    /// The name band as drawn: its slanted white box.
-    Path bandArea(WidgetTester tester, String name) {
-      final band = find.ancestor(
-        of: find.byWidgetPredicate(
-          (w) => w is Text && w.data == name && w.maxLines == 1,
-        ),
-        matching: find.byType(Stack),
-      );
-      final box = tester.renderObject<RenderBox>(
-        find.descendant(of: band.first, matching: find.byType(DecoratedBox)),
-      );
-      final size = box.size;
-      return Path()..addPolygon([
-        for (final corner in [
-          Offset.zero,
-          size.topRight(Offset.zero),
-          size.bottomRight(Offset.zero),
-          size.bottomLeft(Offset.zero),
-        ])
-          box.localToGlobal(corner),
-      ], true);
-    }
-
-    /// How many points of the character, drawn as the screen draws it now,
-    /// fall inside [area], counted on a grid 8 times finer than a point.
-    Future<int> paintedInside(WidgetTester tester, Path area) async {
-      const fine = 8.0;
-      final box = tester.renderObject<RenderBox>(figure());
-      final painter =
-          tester
-                  .widget<CustomPaint>(
-                    find.descendant(
-                      of: figure(),
-                      matching: find.byType(CustomPaint),
-                    ),
-                  )
-                  .painter!
-              as CharacterFigurePainter;
-      final bounds = area.getBounds();
-      final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder)
-        ..scale(fine)
-        ..translate(-bounds.left, -bounds.top)
-        ..clipPath(area)
-        ..transform(box.getTransformTo(null).storage);
-      painter.paint(canvas, box.size);
-      final width = (bounds.width * fine).ceil();
-      final height = (bounds.height * fine).ceil();
-      final count = await tester.runAsync(() async {
-        final image = await recorder.endRecording().toImage(width, height);
-        final bytes = (await image.toByteData())!;
-        image.dispose();
-        var inside = 0;
-        for (var i = 3; i < bytes.lengthInBytes; i += 4) {
-          if (bytes.getUint8(i) > 0) inside++;
-        }
-        return inside;
-      });
-      return count!;
-    }
-
-    /// The moments to check: at rest (the feet lowest for a hop), and where
-    /// each part of [motion] is at its most: the top of a hop, the lean to
-    /// either side, the stretch and the squash.
-    List<double> extremesOf(CharacterIdleMotion motion) => [
-      0,
-      if (motion.hopPeriodMs > 0) motion.hopPeriodMs / 2,
-      for (final period in [motion.rockPeriodMs, motion.stretchPeriodMs])
-        if (period > 0) ...[period / 4, period * 3 / 4],
-    ]..sort();
-
-    // The default text size, a larger one, and twice: the name keeps its
-    // size and the line grows under the floor (user, 2026-11-14).
-    for (final textScale in const [1.0, 1.3, 2.0]) {
-      testWidgets('for all five, at every extreme of their idle motion (rig '
-          'pose, idle motion values, 360 x 780, the app\'s fonts, '
-          '$textScale× text)', (tester) async {
-        // The account's 그루 first, so every cell below picks a new one.
-        await open(tester, textScale: textScale);
-        for (final art in rig.selectable) {
-          // A cell picks the character and starts its idle clock at 0.
-          await tester.ensureVisible(cellText(art.name));
-          await tester.pump();
-          await tester.tap(cellText(art.name));
-          await tester.pump();
-          await tester.pump();
-          final rest = tester
-              .renderObject<RenderBox>(figure())
-              .localToGlobal(Offset.zero);
-          final caption = find.textContaining('${art.species} · ');
-          var now = 0.0;
-          for (final moment in extremesOf(art.idleMotion)) {
-            await tester.pump(
-              Duration(microseconds: ((moment - now) * 1000).round()),
-            );
-            now = moment;
-            final sample = art.idleMotion.sampleAt(moment);
-            if (art.idleMotion.hopPeriodMs > 0) {
-              // The clock is the screen's: at the top of the hop the
-              // picture is hopAmp x 1.5 higher than at rest.
-              final at = tester
-                  .renderObject<RenderBox>(figure())
-                  .localToGlobal(Offset.zero);
-              expect(rest.dy - at.dy, closeTo(sample.up * 1.5, 0.01));
-            }
-            final where = '${art.id} at $moment ms ($sample)';
-            expect(
-              await paintedInside(tester, bandArea(tester, art.name)),
-              0,
-              reason: 'name band, $where',
-            );
-            expect(
-              await paintedInside(
-                tester,
-                Path()..addRect(tester.getRect(caption)),
-              ),
-              0,
-              reason: 'line, $where',
-            );
-          }
-        }
-      });
-    }
-
-    testWidgets('the same count finds 그루\'s ears where the line used to be, '
-        'under the band', (tester) async {
-      await open(tester);
-      await tester.tap(cellText('GYM마우스'));
-      await tester.pump();
-      await tester.tap(cellText('그루'));
-      await tester.pump();
-      await tester.pump();
-      final hop = rig.art('kangaroo').idleMotion.hopPeriodMs / 2;
-      await tester.pump(Duration(microseconds: (hop * 1000).round()));
-      final band = bandArea(tester, '그루').getBounds();
-      final line = tester.getRect(find.text('캥거루 · 키 큰 점프 선수'));
-      final designPlace = Rect.fromLTWH(
-        band.left,
-        band.bottom + AppSpacing.s8,
-        line.width,
-        line.height,
-      );
-      expect(
-        await paintedInside(tester, Path()..addRect(designPlace)),
-        greaterThan(0),
-      );
-    });
-
-    testWidgets('at 2× text the name keeps the design\'s 30, and the line, '
-        'grown to 1.5× at most, stays inside the preview', (tester) async {
-      await open(tester, textScale: 2, reducedMotion: true);
-      final text = Theme.of(tester.element(find.byType(CharacterSelectScreen)))
-          .textTheme;
-      final name = find.byWidgetPredicate(
-        (w) => w is Text && w.data == '그루' && w.style == text.characterName,
-      );
-      // One line of 30 x 1.25 (laid out whole: 38); scaled it would be 75.
-      expect(tester.getSize(name).height, closeTo(30 * 1.25, 1));
-      final line = tester.getRect(find.text('캥거루 · 키 큰 점프 선수'));
-      expect(line.height, closeTo(18 * 1.5, 0.01));
-      final preview = tester.getRect(
+  for (final (size, textScale) in [
+    (const Size(320, 640), 1.0),
+    (const Size(320, 640), 1.3),
+    (const Size(360, 780), 1.3),
+    (const Size(360, 780), 2.0),
+  ]) {
+    testWidgets('fits a ${size.width.toInt()} x ${size.height.toInt()} '
+        'phone at $textScale× text: nothing overflows, the cells and the '
+        'button keep to the bottom, the character keeps under the name', (
+      tester,
+    ) async {
+      await open(tester, size: size, textScale: textScale);
+      expect(tester.takeException(), isNull);
+      final button = tester.getRect(
         find
             .ancestor(
-              of: find.byType(CharacterIdleFigure),
-              matching: find.byType(Container),
+              of: find.text('이 캐릭터로 하기'),
+              matching: find.byType(Material),
             )
             .first,
       );
-      expect(line.bottom, lessThanOrEqualTo(preview.bottom - 3));
+      expect(button.bottom, size.height - 18);
+      expect(button.size, const Size(232, 52));
+      for (final name in ['GYM마우스', '물렁범']) {
+        final rect = tester.getRect(cell(name));
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(size.width));
+      }
+      // Every name stays inside the screen on one line, at the top right
+      // and in the tag under its cell.
+      for (final name in ['GYM마우스', '그루', '곰탱이', '펭뚱이', '물렁범']) {
+        await tester.tap(cell(name));
+        await settle(tester);
+        for (final rect in [
+          tester.getRect(bigName(tester)),
+          tester.getRect(
+            find
+                .ancestor(
+                  of: find.byWidgetPredicate(
+                    (w) =>
+                        w is Text &&
+                        w.data == name &&
+                        w.style != tester.widget<Text>(bigName(tester)).style,
+                  ),
+                  matching: find.byType(Container),
+                )
+                .first,
+          ),
+        ]) {
+          expect(rect.left, greaterThanOrEqualTo(0), reason: name);
+          expect(rect.right, lessThanOrEqualTo(size.width), reason: name);
+        }
+        expect(tester.takeException(), isNull, reason: name);
+      }
+      // The character's box starts under the name block.
+      final figure = tester.getRect(find.byType(CharacterIdleFigure));
+      final name = tester.getRect(bigName(tester));
+      expect(figure.top, greaterThan(name.bottom));
     });
-  });
+  }
 }
 
-/// Reads only when told to ([finishRead]), like a slow phone; writes land
-/// at once. A read answers what was saved when it began.
 class _SlowReadStore implements CharacterStore {
   final saved = <int, String>{};
   final _reads = <(Completer<String>, String)>[];
