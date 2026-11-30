@@ -24,6 +24,15 @@ team report. Prompt log: `ishlove77-Prompt-Log.md` (filled by the course Session
 - Not used: where each rehearsal ran and when (the user's decisions). On 11-28 the failover was left as a procedure
   because Claude assumed the console was admin-only; the user owns the account, and it was rehearsed on 11-29.
 
+### TIP `feat/iter5-clothing-tip` (PM approved 2026-12-01, clothing tip before the first online battle, 2026-12-01)
+- Finding the need: the read-only look at the 11-30 production records (new players' first push-up battles rejected
+  as knees down, a hip angle between the knee and plank lines) and the draft tip text: Claude Code.
+- `lib/services/user/clothing_tip_store.dart`, `lib/viewmodels/clothing_tip_viewmodel.dart`,
+  `lib/widgets/clothing_tip_dialog.dart`, the hooks in `lib/screens/play_screen.dart` and `lib/main.dart`, and the
+  four test files: Claude Code.
+- Not used: the decision to add it and where it shows (user, PM approval); changing the knee judgement itself
+  (another member's code, out of this step).
+
 ### P7 `feat/iter5-google-auth` (team plan #1, Google sign-in and sign-up, 2026-11-23 ~ 11-24)
 - Server: `server/accounts/google_auth.py` (whole file: ID token check with Google's keys), the Google login view,
   nickname rule and body info view in `server/accounts/views.py`, `serializers.py`, `models.py`, migration
@@ -128,6 +137,8 @@ team report. Prompt log: `ishlove77-Prompt-Log.md` (filled by the course Session
 [Jinyoung Park, 11-29] "운영 서버 설치도 해야해?"
 [Jinyoung Park, 11-29] "리허설은 오늘"
 [Jinyoung Park, 11-29] "다 진행해"
+[Jinyoung Park, 11-30] "옷이 좀 늘어지면 그거 입지 말라고 말해줘"
+[Jinyoung Park, 12-01] "기능 하나 추가해볼려해 pm도 허락함. 처음 회원가입한 사람이 online배틀을 클릭하면 늘어지는 옷을 입으면 counting이 제대로 안될수도 있으니 늘어지지 않는 옷을 입으라라고 딱 한번만 배너 띄우는 기능 만들고 싶음."
 Full list: `ishlove77-Prompt-Log.md`.
 
 ## 3. Problems and How They Were Caught
@@ -341,8 +352,18 @@ Full list: `ishlove77-Prompt-Log.md`.
   round found a narrower case; all were cheap and fixed, with tests that fail on the commit before.
 - P21 follow-up, Codex review of `507eca3` (P1, P2): a running backup not stopped by the restore, and a failed
   restart request resetting the count. Fixed in `9381a15`, `e0b79a5` (11 Codex findings on PR #118 so far).
+- TIP: Claude tried to add the new step to the local ownership file itself and the permission check refused it;
+  Claude stopped and asked, and the user allowed it ("2번"). Two whole-file coverage runs hung on this Mac (a known
+  issue) and were stopped; coverage was measured one test file at a time instead. The reviewer's Minor: a very fast
+  double tap could stack the exercise sheet over the tip; left as is, since the tip still shows once and the double
+  tap behaves as before this change.
 
 ## 4. Revisions and Decisions
+- TIP: the user first asked to send the tip "to the app" at once; the app has no notice or push channel, so the
+  options were a message outside the app or a feature → the user chose the feature (PM approved). Claude chose a
+  dialog like 무리하지 마세요, the rules screen's "signed up on this phone" test for new accounts, and marking it shown as
+  soon as it opens.
+
 - P21 follow-up: the PM fixed RTO 30 min / RPO 24 h and asked for the health check and a 12 h backup off the
   server; the user chose a Lightsail bucket (the admin creates it), a team chat webhook, and installing on
   production only after merge, then told Claude to decide the rest ("그냥 내가 다 하래 알아서"). Claude chose rclone so
@@ -395,7 +416,7 @@ Full list: `ishlove77-Prompt-Log.md`.
   waiting rooms read it every 2 s, and an accepted invite not paired within 30 s ends the wait.
 
 ## 5. Manual Fixes
-None observed in P7, P9, P10, P11, P20 or P21: every code change was made by Claude Code and checked by the user.
+None observed in P7, P9, P10, P11, P20, P21 or TIP: every code change was made by Claude Code and checked by the user.
 
 ## 6. Reflection
 TODO(Jinyoung Park): what worked and what to change, at the end of the iteration.

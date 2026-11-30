@@ -5,6 +5,36 @@ notes into `docs/testing/Testing-Documentation.md`.
 
 ## Results
 
+#### 2026-12-01 · step TIP `feat/iter5-clothing-tip` (PM approved 2026-12-01): clothing tip before the first online battle
+An account that signed up on this phone sees, once, a dialog before its first 온라인 대결 exercise sheet: "늘어지지 않는
+옷을 입어 주세요" (loose clothes can make reps not count). Follow-up to the 11-30 production check, where new players'
+first push-up battles were rejected as knees down. Commands from `gymrats_app/` on macOS (Flutter 3.47.5). The commit
+is the PR head; see the PR for its hash.
+
+| Component | Frameworks | Target | Actual (TIP files) | Date | Command / Report |
+|---|---|---|---|---|---|
+| Service | flutter_test, `FlutterSecureStorage` mock | 85% | clothing_tip_store 100% (10/10) | 12/1 | `flutter test --coverage` one file at a time (below) |
+| ViewModel | flutter_test, scripted store | 90% | clothing_tip_viewmodel 100% (11/11) | 12/1 | same run |
+| View | flutter_test (widget) | 75% | clothing_tip_dialog 100% (21/21), play_screen 100% (59/59) | 12/1 | same run |
+
+- **Tests:** `flutter analyze` no issues. `flutter test` 5883 passed, 0 failed, 10 skipped (the existing opt-in live
+  server and device checks).
+- **Coverage notes:** measured with `flutter test --coverage` run separately on each of the five test files that touch
+  these files (`clothing_tip_store_test`, `clothing_tip_viewmodel_test`, `clothing_tip_dialog_test`,
+  `play_screen_clothing_tip_test`, `play_screen_test`), merged by line; the whole-suite coverage run hangs on this Mac,
+  so no all-layer numbers this time. `main.dart`'s wiring is exercised by the three `GymRatsApp` tests below; not
+  measured.
+- **Shortfalls:** none against the layer targets.
+- **Manual check:** not done on a phone (no device run in this step).
+
+| Test file | Layer | Cases |
+|---|---|---|
+| `test/services/user/clothing_tip_store_test.dart` | Service | no saved flag means nothing to show, survives a new store and kept per account apart from the rules flag, only a saved "true" counts, memory store |
+| `test/viewmodels/clothing_tip_viewmodel_test.dart` | ViewModel | once for a new account and saved as shown at once, none for a normal login, waits across a restart and not after shown, per account, marking twice saves once and after shown changes nothing, failed save still shows in this run, unreadable flag shows nothing, two taps while reading show it once |
+| `test/widgets/clothing_tip_dialog_test.dart` | View | title, reason, icon and 확인; 확인 closes; a tap outside keeps it, back closes; small phone and text scale 1.6 without overflow |
+| `test/screens/play_screen_clothing_tip_test.dart` | View | new account: tip then exercise sheet then lobby, next tap straight to the sheet; back on the tip still asks for the exercise; not new: no tip; no tip view model: sheet as before; whole app: sign-up gets it once also across a restart, a restart before the first online battle still shows it, a returning login gets none |
+| `test/design_tokens_test.dart` (updated) | View | the new dialog uses only design tokens |
+
 #### 2026-11-29 · step P21 follow-up `feat/iter5-failover` (PR #124): fix for the Codex review of `5132430`
 - **Finding (P2):** a fresh replacement never got the health and backup units, so step 4's timer start would fail and
   leave it unmonitored and without backups → step 4 installs the health script, the units and the `.env` keys on a
