@@ -1346,3 +1346,48 @@ dart format이 다섯 줄로 나누는 건 괜찮아. 인자 순서만 지켜. �
 - a15-sheet.png에서 해당 두 칸을 새 이미지로 바꿔.
 - 임시 테스트 파일은 지우고 git status --short에 남지 않았는지 확인해.
 </pasted_content id=\"2123\">"
+
+## 2026-12-01 · Woohyun Song · feat/iter5-pushup-wording
+<!-- Cut: the client's injected <browser_instruction> notice in front of the first prompt (not the user's text). Redacted by hand: the phone's device id in the first prompt. -->
+<!-- ddfaf214 2026-11-30T18:11:42.343Z -->
+[Woohyun Song, 12-01 03:11] "<pasted_content id=\"0ae7\">
+A17 '푸시업' 표기 통일 작업을 시작한다. PM 보고와 동시에 시작하는 작업이라 승인을 기다리지 않는다(팀 규칙: 선조치 후보고). PM이 작업 ID, 브랜치, 마감을 바꾸면 그대로 따르고 progress.md에 적는다.
+
+이 폴더 C:\dev\swpp-a17 은 git worktree다. 원래 저장소 폴더 C:\dev\swpp-2026-project-team-04 에서는 다른 Claude Code 세션이 A16(feat/iter5-ui-refresh)을 진행 중이다. 이 폴더에는 브랜치 feat/iter5-pushup-wording(origin/main cb78a50에서 만듦)이 이미 체크아웃되어 있다. .claude, CLAUDE.md, AGENTS.md, task.md, progress.md, gymrats_app\CLAUDE.md는 원래 폴더에서 복사한 것이다. 준비할 때 원래 폴더 경로를 이 폴더 경로로 바꾼 파일은 .claude\harness.config, .claude\archive\iteration-3\harness.config, .claude\skills\ai-report\SKILL.md 세 개이고, .claude\settings.json 에는 원래 폴더 경로가 없었다. .codex-harness는 원래 폴더를 가리키는 연결(junction)이라 A16 세션과 같이 쓴다. 그 안의 파일(progress.md, ownership.json, task.md)은 고치기 직전에 항상 다시 읽는다. 원래 폴더에서는 브랜치를 바꾸거나 git 명령을 실행하지 않고, .codex-harness 말고는 원래 폴더의 파일을 고치지 않는다. 이 저장소에는 다른 worktree(C:\dev\gm-check, C:\dev\gm-main, C:\dev\swpp-arcade-art, C:\dev\swpp-rec)도 있는데 건드리지 않는다.
+
+명세는 .claude\design\a17-pushup-wording\SPEC.md 에 있으니 끝까지 읽는다. 목표는 앱의 '푸쉬업' 표기를 모두 '푸시업'으로 바꾸는 것이다. 화면 글자, 주석, 테스트 기대값, README의 화면 설명, 기기에 이미 저장된 미션 제목(읽을 때 바꿔 보여 주기)이 대상이다. docs 아래 기록 문서와 test\ai_eval\cases 의 녹화 메모, 영어 push-up, 코드 식별자, 서버 값은 바꾸지 않는다.
+
+순서:
+1. 코드를 고치기 전에 하네스가 이 worktree를 제대로 알아보는지 확인한다.
+   (a) .claude\settings.json 의 훅 명령, git 공통 폴더의 hooks(git rev-parse --git-common-dir 로 위치 확인, pre-commit·commit-msg·pre-push), .claude\hooks 의 스크립트를 읽고 정리한다. 확인할 것은 저장소 루트, 현재 브랜치, ownership.json, 세션 내보내기(Session Exporter) 대상 폴더를 각각 어떻게 찾는지다. 원래 폴더 경로가 박혀 있어서 이 폴더 대신 원래 폴더(A16 브랜치)를 보게 되는 곳이 있는지 본다.
+   (b) 명세 0절대로 ownership.json에 A17 단계를 더한 뒤(owner [REDACTED:custom_term], due 12/2/2026), 이 폴더에서 python .claude\hooks\ownership_guard.py --status 를 돌린다. A17이 지금 브랜치의 단계로 나오는지 본다.
+   (c) A17 allow 밖인 gymrats_app\lib\zz_hook_test.dart 를 만들어 보고, A17 브랜치 이름으로 막히는지 본다. 만들어지면 바로 지우고 멈춘다.
+   셋 중 하나라도 원래 폴더나 A16 브랜치를 보고 있으면 아무것도 고치지 말고 멈춘 뒤 나에게 알린다. 고칠 방법이 있으면 함께 제안한다.
+2. 1의 결과와 명세 8절의 세 가지를 나에게 보고하고 답을 기다린다.
+3. 내가 확인하면 고치고 커밋한다. 커밋 메시지에 Co-Authored-By 같은 AI 표시 줄은 넣지 않는다.
+4. 명세 4절의 재발 방지 테스트와 저장된 미션 제목 테스트를 더하고, flutter analyze와 flutter test를 모두 통과시킨다. 마지막에 git grep -n \"푸쉬업\" 결과를 보여 준다. lib, test, README에는 없고 docs와 ai_eval에만 남아야 한다.
+5. 명세 7절의 폰 확인 목록을 정리해 준다. 나는 이 폴더의 gymrats_app에서 flutter run --release -d [REDACTED:device_id] 로 직접 확인한다. 폰 확인 절차에 콘솔 로그 확인은 넣지 않는다.
+6. 폰 확인이 끝났다고 내가 말하면, 먼저 pre-push 훅이 이 폴더의 세션 프롬프트를 [REDACTED:custom_term]-Prompt-Log.md에 넣는지 1의 (a) 결과로 확인해 알려 준다. 넣지 않으면 push하지 말고 멈춘다. 문제없으면 push하고 명세 9절대로 PR을 연다. PR 본문은 영어이고 하네스 pull-request 스킬의 팀 형식을 그대로 따르며, 따로 체크리스트 절을 만들지 않는다. 주인이 다른 파일은 Exceptions 절에 표기만 바꿨다고 적는다.
+7. A16이 먼저 머지되어 있으면 main을 merge한 뒤 git grep을 다시 돌려 '푸쉬업'이 없는지 확인한다.
+
+.claude\design 폴더는 커밋하지 않는다.
+</pasted_content id=\"0ae7\">"
+
+<!-- ddfaf214 2026-11-30T18:13:16.317Z -->
+[Woohyun Song, 12-01 03:13] "명세폴더를 추가했어. 다시 아까 지시한 작업 처음부터 다시 해줘"
+
+<!-- ddfaf214 2026-11-30T18:20:41.688Z -->
+[Woohyun Song, 12-01 03:20] "<pasted_content id=\"0ae7\">
+1단계 확인과 8절 보고 확인했어. 둘 다 제안대로 진행해.
+
+1. 계획대로 고치고 커밋해. 커밋은 그 시점에 flutter analyze와 flutter test가 통과하는 단위로 나누고, 커밋 메시지에 Co-Authored-By 같은 AI 표시 줄은 넣지 마. 주인이 다른 파일의 예외 사유는 보고한 문구 그대로 가.
+2. 명세는 원래 폴더에서 읽기만 하는 걸로 충분해. 이 폴더로 복사하지 않아도 돼. 원래 폴더에서 읽기 전용 git 명령을 한 번 실행한 건 괜찮아. 앞으로만 지키면 돼.
+3. 프롬프트 로그는 네 제안대로 해. 폰 확인이 끝났다고 내가 말하면, push 직전에 ai-report 스킬의 내보내기를 --repo \"C:/dev/swpp-a17\"로 실행해. 그다음 [REDACTED:custom_term]-Prompt-Log.md에 새로 붙은 부분을 보여 줘. 그 부분에 이 세션(A17) 프롬프트만 있고 A16 세션 프롬프트가 섞이지 않았는지, 비밀번호·토큰·개인정보가 없는지 확인한 뒤 push하고 PR을 열어.
+4. 다 고친 뒤에는 원래 순서대로 git grep -n \"푸쉬업\" 결과와 명세 7절의 폰 확인 목록을 보여 줘.
+</pasted_content id=\"0ae7\">"
+
+<!-- ddfaf214 2026-11-30T19:32:59.124Z -->
+[Woohyun Song, 12-01 04:32] "판정이 아직 안왔는지 확인해줘"
+
+<!-- ddfaf214 2026-11-30T19:56:11.526Z -->
+[Woohyun Song, 12-01 04:56] "폰 확인 끝났어. 게임 시작 종목 시트, 주간 랭킹 탭, 상대 찾기 알약, 아케이드 판 정보와 보스 소개, 운동일지 칩·개인 최고·경기 줄, 지난 리포트와 상세 리포트 모두 '푸시업'으로 나왔어. 정해 둔 순서대로 진행해."

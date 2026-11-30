@@ -1489,3 +1489,56 @@ These were made from the A5 session at the user's word; their full evidence is i
 ### Takeaway
 - Search `progress.md` "Decisions and notes" for a team rule before choosing a precedent from older code.
 - Format files by name, never by folder.
+
+## A17 `feat/iter5-pushup-wording` – '푸시업' 표기 통일 (an Unexpected task, 선조치 후보고), 2026-12-01
+
+### a. Where AI was used
+- **The hand-off:** `.claude/design/a17-pushup-wording/SPEC.md` v1.0, local and not committed; read from the main folder only, since this step ran in the worktree `C:\dev\swpp-a17` while A16 ran in the main folder. TODO(g1fted13): say who wrote SPEC v1.0 (and with which tool, if AI was used).
+- **Harness check before any code:** Claude Code (Claude Opus 5.5) read the Claude hooks, the shared git hooks (`pre-commit`, `commit-msg`, `pre-push`) and the Session Exporter command. It reported how each finds the repo root, the branch, `ownership.json` and the export folder. None pointed at the main folder. It added the local A17 step (n 26, 49 allowed paths, `only` lines for 15 files of other owners) and checked that a write outside the step is blocked.
+- **The survey:** it sorted the `git grep` hits into screen text (three lines), comments (21 lines in 11 files), tests (131 lines in 34 files), the README line and records left as they are. It checked every store on the phone: only `FeedbackGoal.title` keeps Korean exercise text.
+- **The code and tests:** Claude Code wrote all of it, in four commits.
+  - `e3a1153`: the spelling in 47 files and the new `test/wording/pushup_wording_test.dart`.
+  - `5295538`: `lib/models/feedback_goal.dart` `fromJson`, and two tests in `goal_store_test.dart`.
+  - `7ecc3b7` and `051165b`: the reviewer's two Minors.
+- **Review:** the `reviewer` subagent ran twice (item d).
+- **Not done by AI:** the phone check (Woohyun Song, release build on the Galaxy S26+), and the decisions in item e.
+
+### b. Prompt history (representative; the input prompts are in the Prompt Log)
+- [Woohyun Song, 12-01] "셋 중 하나라도 원래 폴더나 A16 브랜치를 보고 있으면 아무것도 고치지 말고 멈춘 뒤 나에게 알린다. 고칠 방법이 있으면 함께 제안한다."
+- [Woohyun Song, 12-01] "명세폴더를 추가했어. 다시 아까 지시한 작업 처음부터 다시 해줘"
+- [Woohyun Song, 12-01] "3. 프롬프트 로그는 네 제안대로 해. 폰 확인이 끝났다고 내가 말하면, push 직전에 ai-report 스킬의 내보내기를 --repo "C:/dev/swpp-a17"로 실행해."
+- [Woohyun Song, 12-01] "폰 확인 끝났어. 게임 시작 종목 시트, 주간 랭킹 탭, 상대 찾기 알약, 아케이드 판 정보와 보스 소개, 운동일지 칩·개인 최고·경기 줄, 지난 리포트와 상세 리포트 모두 '푸시업'으로 나왔어. 정해 둔 순서대로 진행해."
+
+### c. What AI did well
+- **The harness check found a gap before the push:** the `pre-push` hook never writes the Prompt Log. It only checks the files' scope and AI attribution. So the user's step 6 ("pre-push 훅이 … 넣지 않으면 push하지 말고 멈춘다") would always stop. The report proposed running the export with `--repo "C:/dev/swpp-a17"` before the push, and the user agreed. The export then held this worktree's session only (A16's sessions are under another path).
+- **Shared files edited safely:** `ownership.json` and `progress.md` are shared with the A16 session. Each edit re-read the file, checked that rewriting it changed no other byte (CRLF, indent), and checked it had not changed before writing.
+- **Tests that prove they catch the problem:** the saved-title test failed before the fix. The `lib/` scan and the name test failed when the old spelling was put back for a moment.
+
+### d. Hallucinations / errors
+- **Broke two of the session's rules, then said so:**
+  - It ran one read-only git command (`git -C <main folder> branch --show-current`) in the main folder, which the first prompt forbade. The user accepted it as a one-off.
+  - It started a local `flutter test --coverage` before reading the 11-22 note: ask first, and take coverage from CI. It was stopped within a minute.
+- **The find-and-replace changed line endings:** `sed -i` in Git Bash wrote LF into 47 CRLF working files. git's warning showed it; the files were set back to CRLF before the commit (the stored text was the same).
+- **Reviewer run 1, two Minors:**
+  - The replace made a dated comment wrong (`weekly_rankings_tabs.dart:39-40`, "('푸시업', user 2026-11-28)", a decision made with the old spelling).
+  - The guard test checked only the first and last syllables of its search word.
+  - Both were fixed in `7ecc3b7` and `051165b`.
+- **The reviewer's report did not arrive:** the subagent stopped without handing back its verdict until asked again. Its re-check of the fixes could not be delivered, so a new reviewer ran. Cost: about an hour of waiting.
+
+### e. Prompt revisions
+- **Where the spec was:**
+  - Before: "명세는 .claude\design\a17-pushup-wording\SPEC.md 에 있으니 끝까지 읽는다." The folder was empty, so the session read the hooks but stopped before any change.
+  - After: "명세폴더를 추가했어. 다시 아까 지시한 작업 처음부터 다시 해줘". The file was in the main folder; the next prompt said reading it there was enough.
+  - Why it worked: the work restarted from step 1 with the spec in hand, instead of guessing it.
+- **How the Prompt Log is checked:**
+  - Before: "먼저 pre-push 훅이 이 폴더의 세션 프롬프트를 [REDACTED:custom_term]-Prompt-Log.md에 넣는지 … 확인해 알려 준다. 넣지 않으면 push하지 말고 멈춘다."
+  - After: run the export right before the push, "그다음 [REDACTED:custom_term]-Prompt-Log.md에 새로 붙은 부분을 보여 줘. 그 부분에 이 세션(A17) 프롬프트만 있고 A16 세션 프롬프트가 섞이지 않았는지, 비밀번호·토큰·개인정보가 없는지 확인한 뒤 push".
+  - Why it worked: it checks the real result (which session's prompts went in) instead of a hook that never wrote the log.
+
+### f. Manual fixes and why
+- **Code:** none. No code was edited by hand, so there are no manual-fix markers.
+- **Prompt Log:** as in A15, the client's injected `<browser_instruction>` text in front of the first prompt was cut, and the phone's device id was redacted (both noted in the log). Woohyun Song's part was the decisions in item e and the phone check.
+
+### Takeaway
+- After a bulk find-and-replace, read the replaced comments that carry a date or a decision.
+- Check the local rules in `progress.md` before starting a long command.
