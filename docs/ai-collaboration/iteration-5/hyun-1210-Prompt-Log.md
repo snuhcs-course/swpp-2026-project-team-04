@@ -934,3 +934,63 @@ under P15. Below: the prompts after the P15 log was exported.)
 
 <!-- 9a315516 2026-11-29T16:08:23.002Z -->
 [Hyunwoo Song, 11-30 01:08] "이제 그다음 pr하면되잖아"
+
+## 2026-11-30 · Hyunwoo Song · feat/iter5-online-end-fixes
+<!-- 9a315516 2026-11-29T13:54:35.175Z -->
+[Hyunwoo Song, 11-30 08:15] "빌드다시하고 각각 직접 코덱스 리뷰댓글달아서 확인해봐"
+
+<!-- 9a315516 2026-11-30T02:17:22.978Z -->
+[Hyunwoo Song, 11-30 11:17] "codex review 댓글 다시 달아봐"
+
+<!-- 9a315516 2026-11-30T02:17:29.963Z -->
+[Hyunwoo Song, 11-30 11:17] "멈춰"
+
+<!-- 9a315516 2026-11-30T02:19:32.761Z -->
+[Hyunwoo Song, 11-30 11:19] "codex review 댓글달아봐"
+
+<!-- 9a315516 2026-11-30T02:23:57.743Z -->
+[Hyunwoo Song, 11-30 11:23] "그 동안 자동으로 돌리는건 내 계정이 아니었는데 이번에 댓글달때는 왜 내 계정으로? 그냥 상우가 codex review를 달아줘야하나?"
+
+<!-- 9a315516 2026-11-30T02:27:58.657Z -->
+[Hyunwoo Song, 11-30 11:27] "상우가 앞에꺼 머지해서 뒤에꺼 컨플릭트 났ㄴ다는데 확인해봐 126 머지 된것 같은데. 126이 그 30초 타이머지?"
+
+<!-- 9a315516 2026-11-30T02:33:30.875Z -->
+[Hyunwoo Song, 11-30 11:33] "아니 또 로컬에서 테스트 돌리는거야?"
+
+<!-- 9a315516 2026-11-30T02:34:00.555Z -->
+[Hyunwoo Song, 11-30 11:34] "ㄱㄱㄱ"
+
+<!-- 9a315516 2026-11-30T02:38:56.320Z -->
+[Hyunwoo Song, 11-30 11:38] "<pasted_content id=\"0817\">
+@송현우 Independent Codex review — HEAD e2d61d6 — CHANGES REQUESTED
+
+Reviewed the server setup clock, client setup state, protocol compatibility and CI. All 7 CI checks passed.
+
+P2 — Bound the wait when both setup clocks are paused. In server/lib/battle_server.dart, once setup has started, _expireBeforeStart only handles a non-null setupDeadline. If both clocks are paused and the transition to ready stalls, the match can remain preparing indefinitely while the connections stay open. Preserve the per-player pauses, but add a server-owned upper bound for the preparing phase and a regression test for a stalled ready transition.
+</pasted_content id=\"0817\">
+
+ 라는데 확인해봐"
+
+<!-- 9a315516 2026-11-30T02:42:41.142Z -->
+[Hyunwoo Song, 11-30 11:42] "고치고 로컬에서 또 테스트 리뷰어 다 돌려야돼?"
+
+<!-- 9a315516 2026-11-30T02:44:07.893Z -->
+[Hyunwoo Song, 11-30 11:44] "푸시해"
+
+<!-- 9a315516 2026-11-30T02:45:41.594Z -->
+[Hyunwoo Song, 11-30 11:45] "빌드해놔바 폰에 다운받게"
+
+<!-- 9a315516 2026-11-30T02:46:18.363Z -->
+[Hyunwoo Song, 11-30 11:46] "머지되면 서버 배포하자"
+
+<!-- 9a315516 2026-11-30T02:46:50.181Z -->
+[Hyunwoo Song, 11-30 11:46] "CI 다 되면 알려줘"
+
+<!-- 9a315516 2026-11-30T03:16:32.796Z -->
+[Hyunwoo Song, 11-30 12:16] "아니 근데 너가 고쳤다고 했는데 연결 오류 떴을 때 그 raw 화면 뜨는거. 그거 다시 매칭이나 홈으로 돌아가기 누를 때 잠깐 씩 보이는데? 그거 확인해봐"
+
+<!-- 9a315516 2026-11-30T04:26:59.645Z -->
+[Hyunwoo Song, 11-30 14:11] "그리고 그 운동일지나 리포트에서 몸무게 몇 kg 추정 이거는 입력안했을 때 default 무게 일때는 추정이라고 하거 입력했을 떄는 추정이라는 단어 빼는게 맞지 않나? 그것 까지 같이 한번에 pr 올리띾?"
+
+<!-- 9a315516 2026-11-30T05:28:08.691Z -->
+[Hyunwoo Song, 11-30 14:28] "기본값이랑 단어는 빼고 고쳐서 같이 pr 올리면 될듯"
