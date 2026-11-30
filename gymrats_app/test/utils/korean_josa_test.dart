@@ -28,7 +28,7 @@ void main() {
   group('the particles', () {
     test('each pair after a consonant and after a vowel', () {
       expect(
-        [for (final josa in Josa.values) (josa.of('푸쉬업'), josa.of('스쿼트'))],
+        [for (final josa in Josa.values) (josa.of('푸시업'), josa.of('스쿼트'))],
         const [
           ('이', '가'),
           ('은', '는'),
@@ -41,7 +41,7 @@ void main() {
     });
 
     test('after puts the word and its particle together', () {
-      expect(Josa.eulReul.after('푸쉬업'), '푸쉬업을');
+      expect(Josa.eulReul.after('푸시업'), '푸시업을');
       expect(Josa.eulReul.after('스쿼트'), '스쿼트를');
       expect(Josa.gwaWa.after('물렁범'), '물렁범과');
       expect(Josa.gwaWa.after('곰탱이'), '곰탱이와');

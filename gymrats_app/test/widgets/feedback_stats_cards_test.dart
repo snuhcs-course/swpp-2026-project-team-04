@@ -106,7 +106,7 @@ void main() {
       );
       expect(find.text('–'), findsOneWidget);
       expect(find.text('–회'), findsNothing);
-      expect(find.text('이번 주에는 아직 푸쉬업 경기가 없어요'), findsOneWidget);
+      expect(find.text('이번 주에는 아직 푸시업 경기가 없어요'), findsOneWidget);
       expect(
         find.bySemanticsLabel(RegExp('경기당 평균 인정 없음, 경기 0판, 총 인정 0회')),
         findsOneWidget,

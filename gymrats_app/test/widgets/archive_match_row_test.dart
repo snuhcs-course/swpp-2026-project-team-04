@@ -60,7 +60,7 @@ void main() {
     });
 
     test('the title names the exercise and the opponent', () {
-      expect(ArchiveMatchRow.titleLine(_battle()), '푸쉬업 · vs 러너');
+      expect(ArchiveMatchRow.titleLine(_battle()), '푸시업 · vs 러너');
       expect(
         ArchiveMatchRow.titleLine(_battle(exercise: ExerciseType.squat)),
         '스쿼트 · vs 러너',
@@ -76,7 +76,7 @@ void main() {
       );
       expect(
         ArchiveMatchRow.titleLine(arcade('STAGE 8 · 물렁범', ExerciseType.pushUp)),
-        'STAGE 8 · 푸쉬업',
+        'STAGE 8 · 푸시업',
       );
       expect(
         ArchiveMatchRow.titleLine(
@@ -143,14 +143,14 @@ void main() {
         ArchiveMatchRow(match: _battle(), onTap: () => taps++),
       );
       expect(find.text('승'), findsOneWidget);
-      expect(find.text('푸쉬업 · vs 러너'), findsOneWidget);
+      expect(find.text('푸시업 · vs 러너'), findsOneWidget);
       expect(find.text('16:04 · 아케이드'), findsOneWidget);
       expect(find.text('185 점', findRichText: true), findsOneWidget);
       expect(find.text('인정 18회'), findsOneWidget);
       expect(
         tester.getSemantics(find.byType(ArchiveMatchRow)),
         isSemantics(
-          label: '승\n푸쉬업 · vs 러너\n16:04 · 아케이드\n185점\n인정 18회',
+          label: '승\n푸시업 · vs 러너\n16:04 · 아케이드\n185점\n인정 18회',
           hasTapAction: true,
         ),
       );

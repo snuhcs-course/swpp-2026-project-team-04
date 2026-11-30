@@ -237,7 +237,7 @@ void main() {
     expect(find.text('받은 대결 신청'), findsOneWidget);
     // A11: a card with the exercise on its pill.
     expect(find.byType(FriendInviteCard), findsOneWidget);
-    expect(find.text('푸쉬업 대결'), findsOneWidget);
+    expect(find.text('푸시업 대결'), findsOneWidget);
     await tester.tap(find.text('수락'));
     await tester.pumpAndSettle();
     final battle = opened.single! as FriendBattle;
@@ -396,7 +396,7 @@ void main() {
       repo.receiveInvite(_friend, ExerciseType.pushUp);
       await tester.pump(const Duration(seconds: 5));
       await tester.pump();
-      expect(find.text('푸쉬업 대결을 신청했어요'), findsOneWidget);
+      expect(find.text('푸시업 대결을 신청했어요'), findsOneWidget);
     });
 
     testWidgets('수락 opens the waiting room with the accepted invite', (
@@ -621,7 +621,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
       }
       expect(find.text('헬창님이'), findsOneWidget);
-      expect(find.text('푸쉬업 대결을 신청했어요'), findsOneWidget);
+      expect(find.text('푸시업 대결을 신청했어요'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   });
@@ -878,7 +878,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(ExerciseSheet),
-          matching: find.text('푸쉬업'),
+          matching: find.text('푸시업'),
         ),
       );
       await tester.pumpAndSettle();

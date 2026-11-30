@@ -281,10 +281,10 @@ void main() {
       tester,
     ) async {
       await show(tester, _data());
-      expect(find.text('푸쉬업 · vs '), findsOneWidget);
+      expect(find.text('푸시업 · vs '), findsOneWidget);
       expect(find.text('RepBot 고수'), findsOneWidget);
       expect(find.text(' · 25초'), findsOneWidget);
-      expect(find.bySemanticsLabel('푸쉬업, RepBot 고수 상대, 25초'), findsOneWidget);
+      expect(find.bySemanticsLabel('푸시업, RepBot 고수 상대, 25초'), findsOneWidget);
     });
 
     test('each level by its name; a bot without one plays as 고수', () {
@@ -367,7 +367,7 @@ void main() {
           lessThanOrEqualTo(320 - 20),
         );
         expect(
-          tester.getRect(find.text('푸쉬업 · vs ')).left,
+          tester.getRect(find.text('푸시업 · vs ')).left,
           greaterThanOrEqualTo(20),
         );
       });
@@ -457,7 +457,7 @@ void main() {
     testWidgets('the reason goes on its own line under the sub line, which '
         'keeps its seconds', (tester) async {
       await show(tester, tied(MatchOutcome.win, 11, 10));
-      final line = tester.getRect(find.text('푸쉬업 · vs '));
+      final line = tester.getRect(find.text('푸시업 · vs '));
       expect(find.text(' · 60초'), findsOneWidget);
       final reason = tester.getRect(find.text('점수 같음 · 횟수로 승리'));
       expect(reason.left, line.left);
@@ -467,9 +467,9 @@ void main() {
         lessThan(tester.getRect(find.text('150').first).top),
       );
       final style = tester.widget<Text>(find.text('점수 같음 · 횟수로 승리')).style;
-      expect(style, tester.widget<Text>(find.text('푸쉬업 · vs ')).style);
+      expect(style, tester.widget<Text>(find.text('푸시업 · vs ')).style);
       expect(
-        find.bySemanticsLabel('푸쉬업, RepBot 고수 상대, 60초, 점수 같음, 횟수로 승리'),
+        find.bySemanticsLabel('푸시업, RepBot 고수 상대, 60초, 점수 같음, 횟수로 승리'),
         findsOneWidget,
       );
     });
@@ -488,7 +488,7 @@ void main() {
       );
       expect(find.text('상대가 나갔어요'), findsOneWidget);
       expect(find.textContaining('초'), findsNothing);
-      expect(find.bySemanticsLabel('푸쉬업, 진영 상대, 상대가 나갔어요'), findsOneWidget);
+      expect(find.bySemanticsLabel('푸시업, 진영 상대, 상대가 나갔어요'), findsOneWidget);
     });
 
     testWidgets('no second line without a reason', (tester) async {
@@ -500,7 +500,7 @@ void main() {
       );
       expect(
         tester.getRect(sub).height,
-        tester.getRect(find.text('푸쉬업 · vs ')).height,
+        tester.getRect(find.text('푸시업 · vs ')).height,
       );
     });
 

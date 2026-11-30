@@ -172,7 +172,7 @@ void main() {
       expect(find.text('AI LV 4'), findsOneWidget);
       expect(find.text('ROUND 1'), findsOneWidget);
       expect(find.text('ROUND 2'), findsOneWidget);
-      expect(find.text('푸쉬업'), findsOneWidget);
+      expect(find.text('푸시업'), findsOneWidget);
       expect(find.text('스쿼트'), findsOneWidget);
       expect(find.text('30초'), findsNWidgets(2));
       for (final star in _stage.stars) {

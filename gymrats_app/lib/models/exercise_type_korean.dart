@@ -5,9 +5,9 @@ import 'exercise_type.dart';
 /// [ExerciseType.label] is English, and exercise_type.dart is a shared model,
 /// so the Korean names live here.
 extension ExerciseTypeKorean on ExerciseType {
-  /// Name shown on screen, e.g. "푸쉬업".
+  /// Name shown on screen, e.g. "푸시업".
   String get koreanName => switch (this) {
-    ExerciseType.pushUp => '푸쉬업',
+    ExerciseType.pushUp => '푸시업',
     ExerciseType.squat => '스쿼트',
   };
 }

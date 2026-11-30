@@ -11,7 +11,7 @@ enum Josa {
   /// 스쿼트는 / 팔꿈치는; 깊이 부족은.
   eunNeun('은', '는'),
 
-  /// 푸쉬업을 / 스쿼트를.
+  /// 푸시업을 / 스쿼트를.
   eulReul('을', '를'),
 
   /// 물렁범과 / 곰탱이와.
@@ -35,8 +35,8 @@ enum Josa {
   String of(String word) =>
       hasFinalConsonant(word) ? afterConsonant : afterVowel;
 
-  /// [word] with its particle, e.g. `Josa.eulReul.after('푸쉬업')` is
-  /// '푸쉬업을'.
+  /// [word] with its particle, e.g. `Josa.eulReul.after('푸시업')` is
+  /// '푸시업을'.
   String after(String word) => '$word${of(word)}';
 }
 

@@ -494,7 +494,7 @@ class ResultSeatRows extends StatelessWidget {
   }
 }
 
-/// "푸쉬업 · vs RepBot 고수 · 25초" on one line. A long nickname alone is
+/// "푸시업 · vs RepBot 고수 · 25초" on one line. A long nickname alone is
 /// cut with "…"; the exercise and the seconds stay whole. A [reason] goes
 /// on a line of its own below, so the line keeps clear of the right end of
 /// the headline's rows (the victory scene's seat, W5).

@@ -338,7 +338,7 @@ void main() {
 
     test('the talk\'s pill: exercise, opponent and result in the '
         'headline\'s words (task.md W10 decision 5)', () {
-      expect(ResultScreen.summaryOf(_state()), '푸쉬업 · 진영 · 승리');
+      expect(ResultScreen.summaryOf(_state()), '푸시업 · 진영 · 승리');
       expect(
         ResultScreen.summaryOf(
           _state(
@@ -351,14 +351,14 @@ void main() {
             ),
           ),
         ),
-        '푸쉬업 · RepBot 중수 · KO 패배',
+        '푸시업 · RepBot 중수 · KO 패배',
       );
       // A past battle keeps only the opponent's name.
       expect(
         ResultScreen.summaryOf(
           _state(outcome: MatchOutcome.draw, opponent: null),
         ),
-        '푸쉬업 · 진영 · 무승부',
+        '푸시업 · 진영 · 무승부',
       );
     });
 
@@ -485,7 +485,7 @@ void main() {
             expect(find.byType(ResultReport), findsOneWidget);
             expect(find.text(headline), findsOneWidget);
             expect(
-              find.text(squat ? '스쿼트 · vs ' : '푸쉬업 · vs '),
+              find.text(squat ? '스쿼트 · vs ' : '푸시업 · vs '),
               findsOneWidget,
             );
             expect(
@@ -696,7 +696,7 @@ void main() {
           coach: (form) => made = CoachViewModel(
             report: form,
             characterId: 'seal',
-            summary: '푸쉬업 · RepBot 고수 · 승리',
+            summary: '푸시업 · RepBot 고수 · 승리',
           ),
         );
         expect(find.byType(ResultCoachCard), findsOneWidget);
@@ -733,7 +733,7 @@ void main() {
         final talk = routes.settings.single.arguments! as CoachViewModel;
         expect(talk.state.index, 0);
         expect(talk.state.ended, isFalse);
-        expect(talk.summary, '푸쉬업 · RepBot 초보 · 승리');
+        expect(talk.summary, '푸시업 · RepBot 초보 · 승리');
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.byType(ResultScreen), findsOneWidget);

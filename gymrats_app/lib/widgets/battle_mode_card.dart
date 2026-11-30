@@ -29,7 +29,7 @@ class BattleModeCard extends StatelessWidget {
   /// A short line; may hold a line break.
   final String line;
 
-  /// What it offers, e.g. "푸쉬업 · 스쿼트".
+  /// What it offers, e.g. "푸시업 · 스쿼트".
   final String offer;
 
   /// The band's color, also the arrow's; [shade] is its slanted lower half.

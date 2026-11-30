@@ -1013,7 +1013,7 @@ void main() {
       expect(script.end.text, '오늘 이야기는 여기까지다깡! 자세한 건 상세 리포트에서 볼 수 있어.');
     });
 
-    test('a push-up goal says 을 after 푸쉬업', () {
+    test('a push-up goal says 을 after 푸시업', () {
       final report = coachReport(
         exercise: ExerciseType.pushUp,
         valid: evenly(6),
@@ -1021,7 +1021,7 @@ void main() {
       final script = _build(coachInputOf(report));
       expect(
         script.answer(script.suggestions.first).text,
-        contains('푸쉬업을 고르면'),
+        contains('푸시업을 고르면'),
       );
     });
   });

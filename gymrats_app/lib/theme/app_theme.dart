@@ -261,7 +261,7 @@ extension LobbyText on TextTheme {
     letterSpacing: -1,
   );
 
-  /// A card's or an option's slanted name, e.g. "온라인 1v1", "푸쉬업".
+  /// A card's or an option's slanted name, e.g. "온라인 1v1", "푸시업".
   TextStyle get lobbyCardTitle => headlineSmall!.copyWith(
     fontFamily: AppFonts.body,
     fontWeight: FontWeight.w600,
@@ -1544,7 +1544,7 @@ extension ArcadeText on TextTheme {
     color: AppColors.textMuted,
   );
 
-  /// A round row's "푸쉬업 · 패배".
+  /// A round row's "푸시업 · 패배".
   TextStyle get arcadeRoundText => arcadeSecondary;
 
   /// A round row's score, "88 : 132".
@@ -1647,7 +1647,7 @@ extension ArcadeText on TextTheme {
     color: AppColors.textMuted,
   );
 
-  /// A round's exercise on the boss intro, "푸쉬업": 19, slanted by the
+  /// A round's exercise on the boss intro, "푸시업": 19, slanted by the
   /// screen.
   TextStyle get arcadeRoundName =>
       _arcade(family: AppFonts.body, size: 19, weight: FontWeight.w600);
@@ -1930,7 +1930,7 @@ extension HoldText on TextTheme {
     color: AppColors.textSecondary,
   );
 
-  /// The next stage card's "곰탱이 · 푸쉬업": Do Hyeon 20.
+  /// The next stage card's "곰탱이 · 푸시업": Do Hyeon 20.
   TextStyle get holdNextName => _hold(
     family: AppFonts.display,
     size: 20,

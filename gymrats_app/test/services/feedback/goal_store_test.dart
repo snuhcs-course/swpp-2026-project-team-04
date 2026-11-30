@@ -16,7 +16,7 @@ FeedbackGoal _goal({
   kind: GoalKind.reps,
   target: target,
   baseline: 18,
-  title: '${exercise == ExerciseType.squat ? '스쿼트' : '푸쉬업'} $target회 인정받기',
+  title: '${exercise == ExerciseType.squat ? '스쿼트' : '푸시업'} $target회 인정받기',
   setAt: DateTime(2026, 11, 17, 14, 31),
   characterId: characterId,
   fromMatch: '1795412345678',
