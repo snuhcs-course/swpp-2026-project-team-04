@@ -123,6 +123,10 @@ class _Match {
   /// before both setups are open.
   int? setupDeadline;
 
+  /// From both setups open, the latest the match may still be preparing,
+  /// whatever the paused clocks say ([BattleServer.setupLimitMs]).
+  int? setupLimit;
+
   /// Whether both setups are open, so the setup time, not the ready time,
   /// ends the match before its start.
   bool get setupStarted => setupLeft.isNotEmpty;
@@ -225,6 +229,12 @@ class BattleServer {
   /// `match.found`, still bounds a match whose setup never opens (an older
   /// app, a camera that never starts).
   final int setupTimeoutMs;
+
+  /// The server's own bound on the setup, from both setups open: three
+  /// setup times (90 s). Each player's running time is at most one setup
+  /// time, so only clocks that stay paused without the match starting (a
+  /// green or ready player whose phone never moves on) reach it.
+  int get setupLimitMs => 3 * setupTimeoutMs;
 
   /// How often deadlines are checked; tests make it long to see that a
   /// late request is turned down without waiting for a check.
@@ -832,6 +842,7 @@ class BattleServer {
       m.setupLeft[id] = setupTimeoutMs;
       if (!_setupStopped(m, id)) m.setupRunningSince[id] = now;
     }
+    m.setupLimit = now + setupLimitMs;
     _setupDeadline(m);
   }
 
@@ -870,12 +881,13 @@ class BattleServer {
   /// Cancels [m] before its start once its deadline passed. With both
   /// setups open that is only a player's setup time running out, even when
   /// it ends after the ready deadline from `match.found`; until then it is
-  /// the ready deadline. The ticks and the requests use this one rule.
+  /// the ready deadline. With every clock paused, the setup limit still
+  /// ends it. The ticks and the requests use this one rule.
   void _expireBeforeStart(_Match m) {
     if (m.start != null) return;
     if (m.setupStarted) {
       final setup = m.setupDeadline;
-      if (setup != null && now >= setup) {
+      if ((setup != null && now >= setup) || now >= m.setupLimit!) {
         _cancel(m, battleSetupTimeoutReason);
       }
     } else if (now >= m.readyDeadline) {

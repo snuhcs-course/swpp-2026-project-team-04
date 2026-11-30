@@ -1984,6 +1984,53 @@ void main() {
       expect(count(a, 'match.cancelled'), 0);
     });
 
+    test('with both clocks paused and ready never coming, the server ends '
+        'the setup at three setup times: setup_timeout (2026-11-30)', () async {
+      final (s, _) = await setupServer(setup: 300);
+      expect(s.setupLimitMs, 900);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      final both = await setupState(a, (p) => p['setup_at_ms'] != null);
+      final opened = both['setup_at_ms'] as int;
+      // Both green, then the hold that sends ready stalls on both phones.
+      a.send('match.setup_ok', {'ok': true});
+      b.send('match.setup_ok', {'ok': true});
+      final paused = await setupState(
+        a,
+        (p) => (p['setup_running_ids'] as List?)?.isEmpty ?? false,
+      );
+      expect(paused['setup_deadline_ms'], isNull);
+      // Past every player's own time, the match still waits.
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      expect(count(a, 'match.cancelled'), 0);
+      final cancelled = await a.next('match.cancelled');
+      expect(cancelled['payload']['reason'], battleSetupTimeoutReason);
+      expect(
+        cancelled['payload']['ended_at_ms'],
+        greaterThanOrEqualTo(opened + 900),
+      );
+      expect((await b.next('match.cancelled'))['payload'], cancelled['payload']);
+    });
+
+    test('one player ready and the other green, with ready never coming, '
+        'also ends at the setup limit (2026-11-30)', () async {
+      final (s, _) = await setupServer(setup: 300);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      final both = await setupState(a, (p) => p['setup_at_ms'] != null);
+      final opened = both['setup_at_ms'] as int;
+      a.send('match.ready', {'ready': true});
+      b.send('match.setup_ok', {'ok': true});
+      final cancelled = await b.next('match.cancelled');
+      expect(cancelled['payload']['reason'], battleSetupTimeoutReason);
+      expect(
+        cancelled['payload']['ended_at_ms'],
+        greaterThanOrEqualTo(opened + 900),
+      );
+    });
+
     test('match.setup_ok needs a bool and a match being prepared', () async {
       final (s, _) = await setupServer();
       final (a, _) = await paired(s);
