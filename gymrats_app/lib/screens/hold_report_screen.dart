@@ -775,7 +775,7 @@ class _ExerciseSection extends StatelessWidget {
           unit: 'kcal',
           change: recentKcal == null ? null : metrics.kcal - recentKcal,
           note: metrics.weightAssumed
-              ? '${HoldMetrics.defaultWeightKg.round()} kg 기준 추정'
+              ? '체중 ${HoldMetrics.defaultWeightKg.round()} kg 기준 추정'
               : '체중 ${HoldMetrics.oneDecimal(metrics.weightKg)} kg 기준',
         ),
       ],

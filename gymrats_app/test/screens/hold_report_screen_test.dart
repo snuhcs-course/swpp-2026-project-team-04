@@ -107,7 +107,7 @@ void main() {
         find.bySemanticsLabel(RegExp(r'^예상 소모 칼로리 1\.8kcal')),
         findsOneWidget,
       );
-      expect(find.text('65 kg 기준 추정'), findsOneWidget);
+      expect(find.text('체중 65 kg 기준 추정'), findsOneWidget);
       expect(find.text('근지구력 지수'), findsNothing);
       expect(find.textContaining('= 100'), findsNothing);
       expect(find.textContaining('들어 올린 무게'), findsNothing);

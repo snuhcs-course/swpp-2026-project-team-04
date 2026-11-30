@@ -164,7 +164,7 @@ void main() {
       );
       expect(find.text('${(6 * 65 * 0.64).round()}'), findsOneWidget);
       // Both are estimates on the default weight, and say so.
-      expect(find.text('체중 65 kg(기본값) 기준 추정'), findsNWidgets(2));
+      expect(find.text('체중 65 kg 기준 추정'), findsNWidgets(2));
       expect(find.text('근지구력 지수'), findsNothing);
       expect(find.textContaining('= 100'), findsNothing);
       expect(find.text('+2'), findsWidgets);
