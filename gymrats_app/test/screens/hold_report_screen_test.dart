@@ -115,8 +115,9 @@ void main() {
 
     testWidgets('a given body weight is named', (tester) async {
       await open(tester, weightKg: 80);
-      await scrollTo(tester, find.text('체중 80 kg 기준 추정'));
-      expect(find.text('체중 80 kg 기준 추정'), findsOneWidget);
+      await scrollTo(tester, find.text('체중 80 kg 기준'));
+      expect(find.text('체중 80 kg 기준'), findsOneWidget);
+      expect(find.textContaining('기준 추정'), findsNothing);
     });
 
     testWidgets('성과: the clean start and the next star; 변화 says 비교 '

@@ -548,7 +548,8 @@ void main() {
       );
       expect(find.text('들어 올린 무게'), findsNothing);
       expect(find.text('근지구력 지수'), findsNothing);
-      expect(find.text('체중 80 kg 기준 추정'), findsOneWidget);
+      expect(find.text('체중 80 kg 기준'), findsOneWidget);
+      expect(find.textContaining('기준 추정'), findsNothing);
     });
 
     testWidgets('nothing in the period: one line', (tester) async {

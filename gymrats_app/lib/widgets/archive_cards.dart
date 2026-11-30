@@ -860,7 +860,7 @@ class ArchiveVolumeSection extends StatelessWidget {
     final (lifted, liftedUnit) = weight(now.liftedKg);
     final weightNote = volume.weightAssumed
         ? '${volume.weightKg.round()} kg 기준 추정'
-        : '체중 ${_oneDecimal(volume.weightKg)} kg 기준 추정';
+        : '체중 ${_oneDecimal(volume.weightKg)} kg 기준';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -448,7 +448,8 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('체중 80 kg 기준 추정'), findsNWidgets(2));
+    expect(find.text('체중 80 kg 기준'), findsNWidgets(2));
+    expect(find.textContaining('기준 추정'), findsNothing);
     expect(find.text('${(6 * 80 * 0.64).round()}'), findsOneWidget);
   });
 

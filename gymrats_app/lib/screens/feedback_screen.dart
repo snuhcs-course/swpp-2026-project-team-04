@@ -790,7 +790,7 @@ class _ExerciseSection extends StatelessWidget {
     final weight = metrics.weightKg.round();
     final estimate = metrics.weightAssumed
         ? '체중 $weight kg(기본값) 기준 추정'
-        : '체중 $weight kg 기준 추정';
+        : '체중 $weight kg 기준';
     _ExerciseRow word(ReportRow row) => switch (row.kind) {
       ReportRowKind.validReps => _ExerciseRow(
         label: '인정 횟수',
