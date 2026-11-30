@@ -81,4 +81,121 @@ void main() {
       );
     });
   });
+
+  group('the bar chart (A16 spec 5)', () {
+    test('slots at most 100 wide, centred together; bars at most 48', () {
+      expect(BarChartLayout.centers(2, 316), [108, 208]);
+      expect(BarChartLayout.barWidth(2, 316), 48);
+      // Many bars share the room inside the sides, narrower.
+      final many = BarChartLayout.centers(20, 316);
+      expect(many.first, closeTo(14 + 288 / 40, 1e-9));
+      expect(BarChartLayout.barWidth(20, 316), closeTo(288 / 20 * 0.6, 1e-9));
+      expect(BarChartLayout.centers(0, 316), isEmpty);
+    });
+
+    test('the highest bar is 108 high on the base line at 150; zero and '
+        'below stay on it', () {
+      expect(BarChartLayout.top(620, 620), 150 - 108);
+      expect(
+        BarChartLayout.top(140, 620),
+        closeTo(150 - 140 / 620 * 108, 1e-9),
+      );
+      expect(BarChartLayout.top(0, 620), 150);
+      expect(BarChartLayout.top(-5, 620), 150);
+      expect(BarChartLayout.top(3, 0), 150);
+    });
+
+    ArchiveBarPainter bars(List<num> values) => ArchiveBarPainter(
+      values: values,
+      valueStyle: const TextStyle(color: AppColors.ink),
+      meanStyle: const TextStyle(color: AppColors.textSecondary),
+    );
+
+    testWidgets('the newest bar lime, the others ink; the base line and the '
+        'mean in ink', (tester) async {
+      await tester.pumpWidget(
+        Center(
+          child: SizedBox(
+            width: 316,
+            height: 200,
+            child: CustomPaint(painter: bars([140, 620])),
+          ),
+        ),
+      );
+      final chart = find.byType(CustomPaint).last;
+      expect(
+        chart,
+        paints
+          ..rect(color: AppColors.ink)
+          ..rrect(color: AppColors.ink)
+          ..rrect(color: AppColors.accent),
+      );
+      for (final values in [
+        <num>[],
+        [0, 0],
+        [12.5],
+      ]) {
+        await tester.pumpWidget(
+          Center(
+            child: SizedBox(
+              width: 316,
+              height: 200,
+              child: CustomPaint(painter: bars(values)),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    test('repaints only when the values or styles change', () {
+      expect(bars([1, 2]).shouldRepaint(bars([1, 2])), isFalse);
+      expect(bars([1, 2]).shouldRepaint(bars([1, 3])), isTrue);
+    });
+  });
+
+  group('the pictograms (A16 spec 5)', () {
+    testWidgets('each draws in its 24 box, scaled to its size', (tester) async {
+      for (final pictogram in ArchivePictogram.values) {
+        await tester.pumpWidget(
+          Center(child: ArchivePictogramView(pictogram, size: 28)),
+        );
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(find.byType(CustomPaint).last),
+          const Size(28, 28),
+        );
+      }
+      await tester.pumpWidget(
+        const Center(child: ArchivePictogramView(ArchivePictogram.crown)),
+      );
+      expect(
+        find.byType(CustomPaint).last,
+        paints..path(color: AppColors.warning),
+      );
+    });
+
+    test('repaints only when the picture or its colors change', () {
+      const a = ArchivePictogramPainter(ArchivePictogram.flame);
+      expect(
+        a.shouldRepaint(const ArchivePictogramPainter(ArchivePictogram.flame)),
+        isFalse,
+      );
+      expect(
+        a.shouldRepaint(
+          const ArchivePictogramPainter(ArchivePictogram.dumbbell),
+        ),
+        isTrue,
+      );
+      expect(
+        a.shouldRepaint(
+          const ArchivePictogramPainter(
+            ArchivePictogram.flame,
+            color: AppColors.accent,
+          ),
+        ),
+        isTrue,
+      );
+    });
+  });
 }

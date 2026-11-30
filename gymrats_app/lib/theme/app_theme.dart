@@ -2537,3 +2537,179 @@ extension RankingText on TextTheme {
   TextStyle get rankChipUnit =>
       _ranking(family: AppFonts.body, size: 10, weight: FontWeight.w700);
 }
+
+/// The text styles of 운동일지 (A16 spec 5, designs `Ui12LogA_All` and
+/// `Ui12LogA_Match`) that the theme lacks. Screens change only their color
+/// or weight.
+extension LogText on TextTheme {
+  TextStyle _log({
+    required String family,
+    required double size,
+    FontWeight weight = FontWeight.w400,
+    double? height,
+    double letterSpacing = 0,
+  }) => bodyMedium!.copyWith(
+    fontFamily: family,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: letterSpacing,
+    color: AppColors.ink,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// "03 / LOG" beside the back button: Oxanium 700, 12, spaced 3.
+  TextStyle get logPageTag => _log(
+    family: AppFonts.number,
+    size: 12,
+    weight: FontWeight.w700,
+    height: 1.2,
+    letterSpacing: 3,
+  );
+
+  /// The pale "LOG" behind the title: Oxanium 800, 120.
+  TextStyle get logWatermark => _log(
+    family: AppFonts.number,
+    size: 120,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// "운동일지": Do Hyeon 44.
+  TextStyle get logTitle =>
+      _log(family: AppFonts.display, size: 44, height: 1.05);
+
+  /// The 전체 | 경기 tabs: 15 (bold when chosen).
+  TextStyle get logTab =>
+      _log(family: AppFonts.body, size: 15, weight: FontWeight.w500);
+
+  /// The periods: 14 (bold when chosen).
+  TextStyle get logPeriod =>
+      _log(family: AppFonts.body, size: 14, weight: FontWeight.w500);
+
+  /// The chips: 13 bold.
+  TextStyle get logChip =>
+      _log(family: AppFonts.body, size: 13, weight: FontWeight.w700);
+
+  /// The 점수 | 인정 switch: 12.5 (bold when chosen).
+  TextStyle get logSwitch =>
+      _log(family: AppFonts.body, size: 12.5, weight: FontWeight.w500);
+
+  /// A section's title, e.g. "이번 주 운동량": Do Hyeon 22.
+  TextStyle get logSectionTitle =>
+      _log(family: AppFonts.display, size: 22, height: 1.15);
+
+  /// The summary's names over the numbers: 11.5 bold.
+  TextStyle get logSummaryName =>
+      _log(family: AppFonts.body, size: 11.5, weight: FontWeight.w700);
+
+  /// The summary's numbers: Oxanium 800, 34.
+  TextStyle get logSummaryNumber => _log(
+    family: AppFonts.number,
+    size: 34,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// The units after the summary's and the bests' numbers: 14 bold.
+  TextStyle get logUnit =>
+      _log(family: AppFonts.body, size: 14, weight: FontWeight.w700);
+
+  /// The legend, the chart's days and the small quiet words: 11.5, 600.
+  TextStyle get logSmall =>
+      _log(family: AppFonts.body, size: 11.5, weight: FontWeight.w600);
+
+  /// 운동량's numbers: Oxanium 800, 26.
+  TextStyle get logVolumeNumber => _log(
+    family: AppFonts.number,
+    size: 26,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// The units after 운동량's numbers: 13 bold.
+  TextStyle get logVolumeUnit =>
+      _log(family: AppFonts.body, size: 13, weight: FontWeight.w700);
+
+  /// The change chips, e.g. "▲ 877 kg": Oxanium 700, 12.
+  TextStyle get logChange =>
+      _log(family: AppFonts.number, size: 12, weight: FontWeight.w700);
+
+  /// The weight note under 운동량 and the bests' lines: 12, 500.
+  TextStyle get logNote => _log(
+    family: AppFonts.body,
+    size: 12,
+    weight: FontWeight.w500,
+    height: 16 / 12,
+  );
+
+  /// The value over a bar: Oxanium 800, 15.
+  TextStyle get logBarValue => _log(
+    family: AppFonts.number,
+    size: 15,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// "평균 380" on the chart: Oxanium 700, 11.5.
+  TextStyle get logAverage =>
+      _log(family: AppFonts.number, size: 11.5, weight: FontWeight.w700);
+
+  /// A best's exercise on its ink band: Do Hyeon 17.
+  TextStyle get logBestName =>
+      _log(family: AppFonts.display, size: 17, height: 1);
+
+  /// A best's number: Oxanium 800, 30.
+  TextStyle get logBestNumber => _log(
+    family: AppFonts.number,
+    size: 30,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// A problem's or a battle's title: 14 bold.
+  TextStyle get logRowTitle =>
+      _log(family: AppFonts.body, size: 14, weight: FontWeight.w700);
+
+  /// A problem's count: Oxanium 800, 16.
+  TextStyle get logIssueNumber => _log(
+    family: AppFonts.number,
+    size: 16,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// A day's name, "어제" or "11.29": Do Hyeon 19.
+  TextStyle get logDayName =>
+      _log(family: AppFonts.display, size: 19, height: 1.2);
+
+  /// A day's date beside its name, "11.30 (월)": 13, 600.
+  TextStyle get logDayDate =>
+      _log(family: AppFonts.body, size: 13, weight: FontWeight.w600);
+
+  /// How many on a day, "2경기": 12.5, 600.
+  TextStyle get logDayCount =>
+      _log(family: AppFonts.body, size: 12.5, weight: FontWeight.w600);
+
+  /// A battle's line under its title, "스쿼트 · 온라인 · 13:52": 11.5.
+  TextStyle get logRowDetail => _log(family: AppFonts.body, size: 11.5);
+
+  /// A battle's score: Oxanium 800, 19.
+  TextStyle get logRowScore => _log(
+    family: AppFonts.number,
+    size: 19,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// The unit after a battle's score and its reps: 11 bold.
+  TextStyle get logRowUnit =>
+      _log(family: AppFonts.body, size: 11, weight: FontWeight.w700);
+
+  /// The result's word, "승": Do Hyeon 19; "KO패" and longer words take
+  /// [logResultLong], 16.
+  TextStyle get logResult =>
+      _log(family: AppFonts.display, size: 19, height: 1);
+  TextStyle get logResultLong =>
+      _log(family: AppFonts.display, size: 16, height: 1);
+}

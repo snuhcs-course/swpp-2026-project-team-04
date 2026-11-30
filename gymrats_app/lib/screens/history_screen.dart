@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,7 +13,7 @@ import '../viewmodels/auth_viewmodel.dart';
 import '../viewmodels/history_viewmodel.dart';
 import '../widgets/archive_cards.dart';
 import '../widgets/archive_match_row.dart';
-import '../widgets/auth_form.dart';
+import 'character_select_screen.dart' show CharacterSelectGridPainter;
 import 'hold_report_screen.dart';
 import 'result_screen.dart';
 
@@ -104,40 +106,47 @@ class _HistoryScreenState extends State<HistoryScreen> {
         length: 2,
         child: Scaffold(
           backgroundColor: AppColors.background,
-          body: SafeArea(
-            child: Consumer<HistoryViewModel>(
-              builder: (context, vm, _) {
-                final state = vm.state;
-                final source = _statsSource;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const _Top(),
-                    Expanded(
-                      child: switch (state.phase) {
-                        HistoryPhase.loading => const Center(
-                          child: CircularProgressIndicator(),
-                        ),
-                        HistoryPhase.failed => CenteredMessage(
-                          title: '기록을 불러오지 못했어요',
-                          detail: state.errorMessage,
-                          onRetry: vm.load,
-                        ),
-                        HistoryPhase.empty => const CenteredMessage(
-                          title: '아직 경기 기록이 없어요',
-                          detail: '첫 대결을 마치면 여기에 기록돼요.',
-                        ),
-                        HistoryPhase.ready => TabBarView(
-                          children: [
-                            _OverviewTab(hasSource: source != null),
-                            _MatchesTab(now: _now),
-                          ],
-                        ),
-                      },
-                    ),
-                  ],
-                );
-              },
+          body: CustomPaint(
+            painter: const CharacterSelectGridPainter(),
+            child: SafeArea(
+              child: Consumer<HistoryViewModel>(
+                builder: (context, vm, _) {
+                  final state = vm.state;
+                  final source = _statsSource;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const _Top(),
+                      Expanded(
+                        child: switch (state.phase) {
+                          HistoryPhase.loading => const _PageState(
+                            ArchiveLogMessage(busy: true),
+                          ),
+                          HistoryPhase.failed => _PageState(
+                            ArchiveLogMessage(
+                              title: '기록을 불러오지 못했어요',
+                              detail: state.errorMessage,
+                              onRetry: vm.load,
+                            ),
+                          ),
+                          HistoryPhase.empty => const _PageState(
+                            ArchiveLogMessage(
+                              title: '아직 경기 기록이 없어요',
+                              detail: '첫 대결을 마치면 여기에 기록돼요.',
+                            ),
+                          ),
+                          HistoryPhase.ready => TabBarView(
+                            children: [
+                              _OverviewTab(hasSource: source != null),
+                              _MatchesTab(now: _now),
+                            ],
+                          ),
+                        },
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -146,60 +155,112 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 }
 
-/// The back button and "운동일지" on white, then the 전체 | 경기 tabs with an
-/// ink line under the chosen one.
+/// The page's sides (the design's 20).
+const _side = AppSpacing.s20;
+
+/// A state of the whole page in its card, under the tabs at the page's
+/// sides (A16 spec 5: the states the design does not draw).
+class _PageState extends StatelessWidget {
+  const _PageState(this.message);
+
+  final ArchiveLogMessage message;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.fromLTRB(_side, _top, _side, AppSpacing.s24),
+    child: message,
+  );
+
+  static const _top = 14.0;
+}
+
+/// The back button and "03 / LOG", "운동일지" leaning large with a pale
+/// "LOG" behind it, then the 전체 | 경기 tabs in an ink-edged pill, the
+/// chosen one lime (A16 spec 5).
 class _Top extends StatelessWidget {
   const _Top();
 
-  static const _indicator = 3.0;
+  static const _buttonSize = 44.0;
+  static const _arrowSize = 24.0;
+  static const _titleGap = 18.0;
+  static const _tabsGap = 14.0;
+  static const _tabsHeight = 40.0;
+
+  /// The pale "LOG": 168 from the screen's left, 30 under the header's top.
+  static const _watermark = Offset(168 - _side, 30);
+  static const _lean = -10.0;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.card,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(_side, AppSpacing.s8, _side, 0),
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s8,
-              AppSpacing.s4,
-              AppSpacing.s20,
-              0,
-            ),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: '뒤로',
-                  onPressed: () => Navigator.maybePop(context),
-                  icon: const Icon(Icons.chevron_left_rounded),
-                  color: AppColors.ink,
+          Positioned(
+            left: _watermark.dx,
+            top: _watermark.dy,
+            child: ExcludeSemantics(
+              child: Transform(
+                transform: Matrix4.skewX(_lean * math.pi / 180),
+                child: Text(
+                  'LOG',
+                  maxLines: 1,
+                  softWrap: false,
+                  textScaler: TextScaler.noScaling,
+                  style: text.logWatermark.copyWith(color: AppColors.facetDark),
                 ),
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text('운동일지', style: text.lobbyCardTitle),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-          TabBar(
-            labelStyle: text.reportCardTitle,
-            unselectedLabelStyle: text.feedbackMeta,
-            labelColor: AppColors.ink,
-            unselectedLabelColor: AppColors.textMuted,
-            indicatorColor: AppColors.ink,
-            indicatorWeight: _indicator,
-            indicatorSize: TabBarIndicatorSize.tab,
-            dividerColor: AppColors.card,
-            tabs: const [
-              Tab(text: '전체'),
-              Tab(text: '경기'),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: '뒤로',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(
+                      Icons.chevron_left_rounded,
+                      size: _arrowSize,
+                    ),
+                    style: IconButton.styleFrom(
+                      fixedSize: const Size.square(_buttonSize),
+                      minimumSize: const Size.square(_buttonSize),
+                      padding: EdgeInsets.zero,
+                      backgroundColor: AppColors.card,
+                      foregroundColor: AppColors.ink,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(AppRadius.small),
+                        ),
+                        side: BorderSide(color: AppColors.border),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s12),
+                  Expanded(
+                    child: ExcludeSemantics(
+                      child: Text(
+                        '03 / LOG',
+                        maxLines: 1,
+                        style: text.logPageTag,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: _titleGap),
+              Semantics(
+                header: true,
+                child: ArchiveLean(
+                  child: Text('운동일지', maxLines: 1, style: text.logTitle),
+                ),
+              ),
+              const SizedBox(height: _tabsGap),
+              const _Tabs(height: _tabsHeight),
             ],
           ),
         ],
@@ -208,7 +269,39 @@ class _Top extends StatelessWidget {
   }
 }
 
-const _gap = SizedBox(height: AppSpacing.s8);
+/// 전체 | 경기 as two segments, the chosen one lime; it drives the screen's
+/// tab controller.
+class _Tabs extends StatelessWidget {
+  const _Tabs({required this.height});
+
+  final double height;
+
+  static const _labels = ['전체', '경기'];
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = DefaultTabController.of(context);
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) => ArchiveSegments<int>(
+        values: const [0, 1],
+        labelOf: (i) => _labels[i],
+        selected: controller.index,
+        onSelected: controller.animateTo,
+        height: height,
+        style: Theme.of(context).textTheme.logTab,
+        chosenFill: AppColors.accent,
+        chosenText: AppColors.ink,
+        tabs: true,
+      ),
+    );
+  }
+}
+
+/// The design's gaps: 22 over a section's title, 10 under it.
+const _sectionSpace = 22.0;
+const _sectionGap = SizedBox(height: _sectionSpace);
+const _titleGap = SizedBox(height: archiveTitleGap);
 
 /// The 전체 tab: the period and the scope (전체, 푸쉬업, 스쿼트, 버티기), then
 /// what they hold. 전체 sums every exercise and the holds; an exercise shows
@@ -219,94 +312,66 @@ class _OverviewTab extends StatelessWidget {
 
   final bool hasSource;
 
+  /// Over the periods (the design's 12) and between the chips' tap room
+  /// and the summary (its 14).
+  static const _top = 12.0;
+
+  /// The design's 8 from the periods to the chips' pill, less the chips'
+  /// tap room over it.
+  static const _chipsGap =
+      8.0 - (ArchiveChips.tapHeight - ArchiveChips.pillHeight) / 2;
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<HistoryViewModel>();
     final state = vm.state;
-    final text = Theme.of(context).textTheme;
     final hold = state.scope == ArchiveScope.hold;
     return ListView(
-      padding: const EdgeInsets.only(
-        top: AppSpacing.s8,
-        bottom: AppSpacing.s24,
-      ),
+      padding: const EdgeInsets.fromLTRB(_side, _top, _side, AppSpacing.s24),
       children: [
-        ArchiveSection(
-          padding: const EdgeInsets.all(AppSpacing.s16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ArchivePeriodPicker(value: state.period, onChanged: vm.setPeriod),
-              const SizedBox(height: AppSpacing.s12),
-              ArchiveScopeChips(selected: state.scope, onSelected: vm.setScope),
-            ],
-          ),
-        ),
-        _gap,
-        ...hold ? _holds(vm, text) : _battles(vm, text),
+        ArchivePeriodPicker(value: state.period, onChanged: vm.setPeriod),
+        const SizedBox(height: _chipsGap),
+        ArchiveScopeChips(selected: state.scope, onSelected: vm.setScope),
+        const SizedBox(height: AppSpacing.s8),
+        ...hold ? _holds(vm) : _battles(vm),
       ],
     );
   }
 
-  /// 버티기: the holds' summary, bests and trend, their calories and their
-  /// warnings.
-  List<Widget> _holds(HistoryViewModel vm, TextTheme text) {
+  /// 버티기: the holds' summary, their calories, each hold in time, the bests
+  /// and the warnings.
+  List<Widget> _holds(HistoryViewModel vm) {
     final holds = vm.holdSummary;
     if (holds == null) {
-      return [
-        ArchiveSection(
-          child: Text(
-            '버티기 기록이 아직 없어요. 아케이드의 버티기 스테이지를 하면 여기에 모여요.',
-            style: text.feedbackMeta,
-          ),
-        ),
+      return const [
+        ArchiveLogNote('버티기 기록이 아직 없어요. 아케이드의 버티기 스테이지를 하면 여기에 모여요.'),
       ];
     }
     final period = vm.state.period;
     // The same order as an exercise's: the summary, the volume, each play
     // in time, the bests and what went wrong most (user, 2026-11-26).
     return [
-      ArchiveSection(child: ArchiveHoldFigures(holds: holds)),
+      ArchiveHoldFigures(holds: holds),
       if (vm.volume case final volume?) ...[
-        _gap,
-        ArchiveSection(
-          child: ArchiveVolumeSection(
-            volume: volume,
-            period: period,
-            holdsOnly: true,
-          ),
-        ),
+        _sectionGap,
+        ArchiveVolumeSection(volume: volume, period: period, holdsOnly: true),
       ],
-      _gap,
-      ArchiveSection(child: ArchiveHoldChart(holds: holds.points)),
-      _gap,
-      ArchiveSection(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const ArchiveSectionTitle('개인 최고'),
-            const SizedBox(height: AppSpacing.s12),
-            ArchiveBests(holds: holds.bests),
-          ],
-        ),
-      ),
-      _gap,
-      ArchiveSection(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const ArchiveSectionTitle('자주 받은 경고'),
-            const SizedBox(height: AppSpacing.s12),
-            ArchiveHoldWarnings(warnings: holds.warnings),
-          ],
-        ),
-      ),
+      _sectionGap,
+      ArchiveHoldChart(holds: holds.points),
+      _sectionGap,
+      const ArchiveLogTitle('개인 최고'),
+      _titleGap,
+      ArchiveBests(holds: holds.bests),
+      _sectionGap,
+      const ArchiveLogTitle('자주 받은 경고'),
+      _titleGap,
+      ArchiveHoldWarnings(warnings: holds.warnings),
     ];
   }
 
   /// 전체 or one exercise: the summary, the volume, the scores in time, the
   /// bests and the reject reasons.
-  List<Widget> _battles(HistoryViewModel vm, TextTheme text) {
+  List<Widget> _battles(HistoryViewModel vm) {
     final state = vm.state;
     final growth = vm.growth;
     if (growth == null) {
@@ -314,52 +379,30 @@ class _OverviewTab extends StatelessWidget {
         if (state.statsFailed)
           ArchiveStatsRetry(onRetry: vm.load)
         else if (!hasSource)
-          ArchiveSection(
-            child: Text(
-              '기간별 기록은 서버에 연결되어 있을 때 볼 수 있어요.',
-              style: text.feedbackMeta,
-            ),
-          )
+          const ArchiveLogNote('기간별 기록은 서버에 연결되어 있을 때 볼 수 있어요.')
         else
-          const ArchiveSection(
+          const ArchiveLogCard(
+            padding: EdgeInsets.all(AppSpacing.s16),
             child: Center(child: CircularProgressIndicator()),
           ),
       ];
     }
     return [
-      ArchiveSection(
-        child: ArchiveSummary(growth: growth, holds: vm.summaryHolds),
-      ),
-      _gap,
+      ArchiveSummary(growth: growth, holds: vm.summaryHolds),
       if (vm.volume case final volume?) ...[
-        ArchiveSection(
-          child: ArchiveVolumeSection(volume: volume, period: state.period),
-        ),
-        _gap,
+        _sectionGap,
+        ArchiveVolumeSection(volume: volume, period: state.period),
       ],
-      ArchiveSection(child: ArchiveScoreChart(points: growth.points)),
-      _gap,
-      ArchiveSection(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const ArchiveSectionTitle('개인 최고'),
-            const SizedBox(height: AppSpacing.s12),
-            ArchiveBests(bests: vm.scopeBests, holds: vm.scopeHoldBests),
-          ],
-        ),
-      ),
-      _gap,
-      ArchiveSection(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const ArchiveSectionTitle('자주 나온 자세 문제'),
-            const SizedBox(height: AppSpacing.s12),
-            ArchiveIssues(issues: growth.issues),
-          ],
-        ),
-      ),
+      _sectionGap,
+      ArchiveScoreChart(points: growth.points),
+      _sectionGap,
+      const ArchiveLogTitle('개인 최고'),
+      _titleGap,
+      ArchiveBests(bests: vm.scopeBests, holds: vm.scopeHoldBests),
+      _sectionGap,
+      const ArchiveLogTitle('자주 나온 자세 문제'),
+      _titleGap,
+      ArchiveIssues(issues: growth.issues),
     ];
   }
 }
@@ -371,6 +414,9 @@ class _MatchesTab extends StatelessWidget {
 
   final DateTime Function() now;
 
+  static const _top =
+      12.0 - (ArchiveChips.tapHeight - ArchiveChips.pillHeight) / 2;
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<HistoryViewModel>();
@@ -379,47 +425,41 @@ class _MatchesTab extends StatelessWidget {
     final showFooter =
         state.hasMore || state.loadingMore || state.loadMoreFailed;
     final today = now();
-    final text = Theme.of(context).textTheme;
     // The chips, the days (or a note when the chip leaves none), the footer.
     final count =
         1 +
         (days.isEmpty && !showFooter ? 1 : days.length) +
         (showFooter ? 1 : 0);
     return ListView.builder(
-      padding: const EdgeInsets.only(
-        top: AppSpacing.s8,
-        bottom: AppSpacing.s24,
-      ),
+      padding: const EdgeInsets.fromLTRB(_side, _top, _side, AppSpacing.s24),
       itemCount: count,
       itemBuilder: (context, index) {
         if (index == 0) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-            child: ArchiveSection(
-              padding: const EdgeInsets.all(AppSpacing.s16),
-              child: ArchiveChips<ArchiveFilter>(
-                values: ArchiveFilter.values,
-                labelOf: (f) => f.label,
-                selected: state.filter,
-                onSelected: vm.setFilter,
-              ),
-            ),
+          return ArchiveChips<ArchiveFilter>(
+            values: ArchiveFilter.values,
+            labelOf: (f) => f.label,
+            selected: state.filter,
+            onSelected: vm.setFilter,
           );
         }
         final at = index - 1;
         if (days.isEmpty && !showFooter && at == 0) {
-          return ArchiveSection(
-            child: Text('이 조건에 맞는 기록이 없어요.', style: text.feedbackMeta),
+          return const Padding(
+            padding: EdgeInsets.only(top: AppSpacing.s8),
+            child: ArchiveLogNote('이 조건에 맞는 기록이 없어요.'),
           );
         }
         if (at < days.length) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-            child: _Day(day: days[at], now: today, state: state),
-          );
+          return _Day(day: days[at], now: today, state: state);
         }
         if (state.loadMoreFailed) {
-          return CenteredMessage(title: '더 불러오지 못했어요', onRetry: vm.loadMore);
+          return Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.s12),
+            child: ArchiveLogMessage(
+              title: '더 불러오지 못했어요',
+              onRetry: vm.loadMore,
+            ),
+          );
         }
         if (state.loadingMore) return const _FooterSpinner();
         return _LoadMoreTrigger(onBuilt: vm.loadMore);
@@ -428,7 +468,7 @@ class _MatchesTab extends StatelessWidget {
   }
 }
 
-/// One day on white: its head, then its battles with a line between them.
+/// One day: its head, then its battles and holds as cards 6 apart.
 class _Day extends StatelessWidget {
   const _Day({required this.day, required this.now, required this.state});
 
@@ -436,41 +476,34 @@ class _Day extends StatelessWidget {
   final DateTime now;
   final HistoryState state;
 
+  static const _gap = 6.0;
+
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.card,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ArchiveDayHeader(
-            date: day.date,
-            count: day.entries.length,
-            now: now,
-            unit: day.holds.isEmpty ? '경기' : '기록',
-          ),
-          for (final (index, entry) in day.entries.indexed) ...[
-            if (index > 0)
-              const Divider(
-                height: 1,
-                indent: AppSpacing.s20,
-                endIndent: AppSpacing.s20,
-                color: AppColors.facetLight,
-              ),
-            switch (entry) {
-              ArchiveMatchEntry(:final match) => ArchiveMatchRow(
-                match: match,
-                bestGain: state.bestGainOf(match),
-                onTap: reportTap(context, match),
-              ),
-              ArchiveHoldEntry(:final hold) => ArchiveHoldRow(
-                hold: hold,
-                onTap: () => _openHold(context, hold),
-              ),
-            },
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ArchiveDayHeader(
+          date: day.date,
+          count: day.entries.length,
+          now: now,
+          unit: day.holds.isEmpty ? '경기' : '기록',
+        ),
+        for (final (index, entry) in day.entries.indexed) ...[
+          if (index > 0) const SizedBox(height: _gap),
+          switch (entry) {
+            ArchiveMatchEntry(:final match) => ArchiveMatchRow(
+              match: match,
+              bestGain: state.bestGainOf(match),
+              onTap: reportTap(context, match),
+            ),
+            ArchiveHoldEntry(:final hold) => ArchiveHoldRow(
+              hold: hold,
+              onTap: () => _openHold(context, hold),
+            ),
+          },
         ],
-      ),
+      ],
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../models/arcade_stage.dart';
@@ -33,8 +35,8 @@ class ArchiveCard extends StatelessWidget {
   );
 }
 
-/// One full-width white section of the journal (P13, draft C), on the grey
-/// page as the post-game report's sections are.
+/// One full-width white section on a grey page, as the post-game report's
+/// sections are; a played hold's report uses it.
 class ArchiveSection extends StatelessWidget {
   const ArchiveSection({
     super.key,
@@ -60,7 +62,7 @@ class ArchiveSection extends StatelessWidget {
 }
 
 /// A section's title, with a quiet [detail] or a [trailing] control at the
-/// right end.
+/// right end; a played hold's report uses it.
 class ArchiveSectionTitle extends StatelessWidget {
   const ArchiveSectionTitle(
     this.title, {
@@ -108,6 +110,183 @@ class ArchiveSectionTitle extends StatelessWidget {
   }
 }
 
+/// The design's lean of 운동일지's titles and numbers (skewX(-8deg)).
+const archiveLean = -8.0;
+
+/// [child] leaning like 운동일지's titles, about its bottom left.
+class ArchiveLean extends StatelessWidget {
+  const ArchiveLean({
+    super.key,
+    required this.child,
+    this.alignment = Alignment.bottomLeft,
+  });
+
+  final Widget child;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) => Transform(
+    alignment: alignment,
+    transform: Matrix4.skewX(archiveLean * math.pi / 180),
+    child: child,
+  );
+}
+
+/// A title of 운동일지 (A16 spec 5): Do Hyeon 22 leaning, with a [trailing]
+/// control or legend at the right.
+class ArchiveLogTitle extends StatelessWidget {
+  const ArchiveLogTitle(this.title, {super.key, this.trailing});
+
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final trailing = this.trailing;
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: ArchiveLean(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.logSectionTitle,
+              ),
+            ),
+          ),
+        ),
+        if (trailing != null) ...[
+          const SizedBox(width: AppSpacing.s8),
+          trailing,
+        ],
+      ],
+    );
+  }
+}
+
+/// A card of 운동일지: white with a 2 px ink edge and 16 corners.
+class ArchiveLogCard extends StatelessWidget {
+  const ArchiveLogCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.fromLTRB(_side, _top, _side, _top),
+  });
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  static const _side = 14.0;
+  static const _top = 2.0;
+  static const edge = 2.0;
+  static const corner = 16.0;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      border: Border.all(color: AppColors.ink, width: edge),
+      borderRadius: const BorderRadius.all(Radius.circular(corner)),
+    ),
+    child: Padding(padding: padding, child: child),
+  );
+}
+
+/// A line of quiet words in a card, for a state the design does not draw
+/// (an empty period, a failed load): in its own card, as the cards are.
+class ArchiveLogNote extends StatelessWidget {
+  const ArchiveLogNote(this.words, {super.key, this.trailing});
+
+  final String words;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final trailing = this.trailing;
+    return ArchiveLogCard(
+      padding: const EdgeInsets.all(AppSpacing.s16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              words,
+              style: Theme.of(context).textTheme.feedbackMeta
+                  .copyWith(color: AppColors.textSecondary),
+            ),
+          ),
+          if (trailing != null) ...[
+            const SizedBox(width: AppSpacing.s12),
+            trailing,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The gap under a title of 운동일지 (the design's margin-top 10).
+const archiveTitleGap = 10.0;
+
+/// A state of the whole page the design does not draw (loading, a failed
+/// load, no battles yet, a page that did not load), as 운동일지's cards are:
+/// a white card with the ink edge, its words and a "다시 시도" when it can
+/// be tried again.
+class ArchiveLogMessage extends StatelessWidget {
+  const ArchiveLogMessage({
+    super.key,
+    this.title,
+    this.detail,
+    this.onRetry,
+    this.busy = false,
+  });
+
+  final String? title;
+  final String? detail;
+  final VoidCallback? onRetry;
+
+  /// A spinner in place of the words.
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final title = this.title;
+    final detail = this.detail;
+    final onRetry = this.onRetry;
+    return ArchiveLogCard(
+      padding: const EdgeInsets.all(AppSpacing.s20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (busy) const Center(child: CircularProgressIndicator()),
+          if (title != null)
+            Text(title, textAlign: TextAlign.center, style: text.logRowTitle),
+          if (detail != null) ...[
+            const SizedBox(height: AppSpacing.s8),
+            Text(
+              detail,
+              textAlign: TextAlign.center,
+              style: text.logNote.copyWith(color: AppColors.textSecondary),
+            ),
+          ],
+          if (onRetry != null) ...[
+            const SizedBox(height: AppSpacing.s16),
+            Center(
+              child: FilledButton(
+                onPressed: onRetry,
+                child: const Text('다시 시도'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// The period's words: 이번 주, 이번 달, 전체 기간.
 String archivePeriodLabel(StatsPeriod period) => switch (period) {
   StatsPeriod.week => '이번 주',
@@ -115,8 +294,109 @@ String archivePeriodLabel(StatsPeriod period) => switch (period) {
   StatsPeriod.all => '전체 기간',
 };
 
-/// 이번 주 · 이번 달 · 전체 기간 as a segmented control on a grey track, the
-/// chosen one white and bold.
+/// A row of equal segments in an ink-edged pill (the design's tablist): the
+/// chosen one [chosenFill] with [chosenText] words in bold, the others white
+/// with quieter words; ink lines between them.
+class ArchiveSegments<T> extends StatelessWidget {
+  const ArchiveSegments({
+    super.key,
+    required this.values,
+    required this.labelOf,
+    required this.selected,
+    required this.onSelected,
+    required this.height,
+    required this.style,
+    this.chosenFill = AppColors.ink,
+    this.chosenText = AppColors.onInk,
+    this.tabs = false,
+  });
+
+  final List<T> values;
+  final String Function(T) labelOf;
+  final T selected;
+  final ValueChanged<T> onSelected;
+  final double height;
+  final TextStyle style;
+  final Color chosenFill;
+  final Color chosenText;
+
+  /// Whether they are the page's tabs: each word is a [Tab].
+  final bool tabs;
+
+  static const edge = 2.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = StadiumBorder(
+      side: const BorderSide(color: AppColors.ink, width: edge),
+    );
+    return Container(
+      height: height,
+      decoration: ShapeDecoration(color: AppColors.card, shape: shape),
+      foregroundDecoration: ShapeDecoration(shape: shape),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          for (final (index, value) in values.indexed) ...[
+            if (index > 0) const SizedBox(width: edge, child: _InkLine()),
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: value == selected,
+                child: Material(
+                  color: value == selected ? chosenFill : AppColors.card,
+                  child: InkWell(
+                    onTap: () => onSelected(value),
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.s4,
+                          ),
+                          child: _wrap(
+                            Text(
+                              labelOf(value),
+                              maxLines: 1,
+                              style: value == selected
+                                  ? style.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: chosenText,
+                                    )
+                                  : style.copyWith(
+                                      color: AppColors.textSecondary,
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+extension on ArchiveSegments<Object?> {
+  Widget _wrap(Widget label) => tabs
+      ? Tab(height: height - 2 * ArchiveSegments.edge, child: label)
+      : label;
+}
+
+class _InkLine extends StatelessWidget {
+  const _InkLine();
+
+  @override
+  Widget build(BuildContext context) =>
+      const ColoredBox(color: AppColors.ink, child: SizedBox.expand());
+}
+
+/// 이번 주 · 이번 달 · 전체 기간 in an ink-edged pill, the chosen one in ink.
 class ArchivePeriodPicker extends StatelessWidget {
   const ArchivePeriodPicker({
     super.key,
@@ -128,63 +408,22 @@ class ArchivePeriodPicker extends StatelessWidget {
   final ValueChanged<StatsPeriod> onChanged;
 
   static const order = [StatsPeriod.week, StatsPeriod.month, StatsPeriod.all];
-  static const _height = 44.0;
-  static const _inset = AppSpacing.s4;
+  static const height = 38.0;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.facetLight,
-        borderRadius: BorderRadius.all(Radius.circular(AppRadius.small)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(_inset),
-        child: Row(
-          children: [
-            for (final period in order)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: period == value,
-                  child: Material(
-                    color: period == value
-                        ? AppColors.card
-                        : AppColors.facetLight,
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(AppRadius.small),
-                    ),
-                    child: InkWell(
-                      borderRadius: const BorderRadius.all(
-                        Radius.circular(AppRadius.small),
-                      ),
-                      onTap: () => onChanged(period),
-                      child: SizedBox(
-                        height: _height - 2 * _inset,
-                        child: Center(
-                          child: Text(
-                            archivePeriodLabel(period),
-                            maxLines: 1,
-                            style: period == value
-                                ? text.reportCardTitle
-                                : text.feedbackMeta,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ArchiveSegments<StatsPeriod>(
+    values: order,
+    labelOf: archivePeriodLabel,
+    selected: value,
+    onSelected: onChanged,
+    height: height,
+    style: Theme.of(context).textTheme.logPeriod,
+  );
 }
 
-/// A row of pill chips, the chosen one in ink; it scrolls sideways when it
-/// does not fit.
+/// A row of pill chips, the chosen one lime with an ink edge; it scrolls
+/// sideways when it does not fit. Each chip takes taps a little above and
+/// under its pill.
 class ArchiveChips<T> extends StatelessWidget {
   const ArchiveChips({
     super.key,
@@ -192,7 +431,6 @@ class ArchiveChips<T> extends StatelessWidget {
     required this.labelOf,
     required this.selected,
     required this.onSelected,
-    this.scrolls = true,
   });
 
   final List<T> values;
@@ -200,11 +438,12 @@ class ArchiveChips<T> extends StatelessWidget {
   final T selected;
   final ValueChanged<T> onSelected;
 
-  /// Whether the row scrolls sideways; off where it sits in another row.
-  final bool scrolls;
-
-  static const _height = 44.0;
+  /// The pill (the design's 32) and the room that takes taps around it.
+  static const pillHeight = 32.0;
+  static const tapHeight = 44.0;
+  static const gap = 6.0;
   static const _edge = 1.5;
+  static const _side = 13.0;
 
   @override
   Widget build(BuildContext context) {
@@ -213,37 +452,37 @@ class ArchiveChips<T> extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final (index, value) in values.indexed) ...[
-          if (index > 0) const SizedBox(width: AppSpacing.s8),
+          if (index > 0) const SizedBox(width: gap),
           Semantics(
             button: true,
             selected: value == selected,
-            child: Material(
-              color: value == selected ? AppColors.ink : AppColors.card,
-              shape: StadiumBorder(
-                side: value == selected
-                    ? BorderSide.none
-                    : const BorderSide(color: AppColors.border, width: _edge),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => onSelected(value),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: _height),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s16,
-                    ),
-                    child: Center(
-                      widthFactor: 1,
-                      child: Text(
-                        labelOf(value),
-                        maxLines: 1,
-                        style: text.archiveLabel.copyWith(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelected(value),
+              child: SizedBox(
+                height: tapHeight,
+                child: Center(
+                  child: Container(
+                    height: pillHeight,
+                    padding: const EdgeInsets.symmetric(horizontal: _side),
+                    alignment: Alignment.center,
+                    decoration: ShapeDecoration(
+                      color: value == selected
+                          ? AppColors.accent
+                          : AppColors.card,
+                      shape: StadiumBorder(
+                        side: BorderSide(
                           color: value == selected
-                              ? AppColors.onInk
-                              : AppColors.ink,
+                              ? AppColors.ink
+                              : AppColors.border,
+                          width: _edge,
                         ),
                       ),
+                    ),
+                    child: Text(
+                      labelOf(value),
+                      maxLines: 1,
+                      style: text.logChip,
                     ),
                   ),
                 ),
@@ -253,48 +492,134 @@ class ArchiveChips<T> extends StatelessWidget {
         ],
       ],
     );
-    if (!scrolls) return row;
     return SingleChildScrollView(scrollDirection: Axis.horizontal, child: row);
   }
 }
 
-/// A big number with its unit, and its name under it.
+/// A number with its unit in 운동일지's summary: the name over it, quiet;
+/// the number in Oxanium leaning. A screen reader hears "name value unit".
 class _Figure extends StatelessWidget {
-  const _Figure({required this.value, required this.unit, required this.name});
+  const _Figure({
+    required this.value,
+    required this.unit,
+    required this.name,
+    this.lime = false,
+  });
 
   final String value;
   final String unit;
   final String name;
 
+  /// The first figure's number is lime.
+  final bool lime;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final color = lime ? AppColors.accent : AppColors.onInk;
     return Semantics(
       container: true,
       label: '$name $value$unit',
       child: ExcludeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: value, style: text.feedbackStat),
-                  if (unit.isNotEmpty)
-                    TextSpan(text: ' $unit', style: text.archiveLabel),
-                ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s4,
+            AppSpacing.s12,
+            AppSpacing.s4,
+            _ArchiveSummaryCard.bottom,
+          ),
+          child: Column(
+            children: [
+              Text(
+                name,
+                maxLines: 1,
+                style: text.logSummaryName.copyWith(
+                  color: AppColors.pictogramFloor,
+                ),
               ),
-              maxLines: 1,
-            ),
-            Text(name, style: text.feedbackMeta),
-          ],
+              const SizedBox(height: _ArchiveSummaryCard.gap),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    ArchiveLean(
+                      child: Text(
+                        value,
+                        maxLines: 1,
+                        style: text.logSummaryNumber.copyWith(color: color),
+                      ),
+                    ),
+                    if (unit.isNotEmpty) ...[
+                      const SizedBox(width: _ArchiveSummaryCard.unitGap),
+                      Text(unit, style: text.logUnit.copyWith(color: color)),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// The period's battles, counted reps per battle and best score.
+/// The ink summary card: three figures, the middle one wider, thin light
+/// lines between them (the design's grid 1 : 1.2 : 1).
+class _ArchiveSummaryCard extends StatelessWidget {
+  const _ArchiveSummaryCard({required this.figures, this.said});
+
+  final List<_Figure> figures;
+
+  /// Heard by a screen reader on the card: what is no longer written under
+  /// the numbers.
+  final String? said;
+
+  static const corner = 16.0;
+  static const bottom = 14.0;
+  static const gap = 6.0;
+  static const unitGap = 2.0;
+  static const _divider = 1.0;
+  static const _dividerAlpha = 0.16;
+  static const _flex = [10, 12, 10];
+
+  @override
+  Widget build(BuildContext context) {
+    final card = DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.ink,
+        borderRadius: BorderRadius.all(Radius.circular(corner)),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (index, figure) in figures.indexed) ...[
+              if (index > 0)
+                SizedBox(
+                  width: _divider,
+                  child: ColoredBox(
+                    color: AppColors.onInk.withValues(alpha: _dividerAlpha),
+                  ),
+                ),
+              Expanded(flex: _flex[index], child: figure),
+            ],
+          ],
+        ),
+      ),
+    );
+    final said = this.said;
+    if (said == null) return card;
+    return Semantics(container: true, label: said, child: card);
+  }
+}
+
+/// The period's battles, counted reps per battle and, for 전체, the holds;
+/// for one exercise its best score. On an ink card, no words under the
+/// numbers (A16 spec 5).
 class ArchiveSummary extends StatelessWidget {
   const ArchiveSummary({super.key, required this.growth, this.holds = 0});
 
@@ -322,79 +647,157 @@ class ArchiveSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final best = growth.bestScore;
     final every = growth.exercise == null;
-    final figures = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: _Figure(value: '${growth.matches}', unit: '판', name: '경기'),
-        ),
-        Expanded(
-          child: _Figure(
-            value: perMatch(growth.repsPerMatch),
-            unit: '회',
-            name: '경기당 인정',
-          ),
-        ),
-        Expanded(
-          child: every
-              ? _Figure(value: '$holds', unit: '회', name: '버티기')
-              : _Figure(
-                  value: best == null ? '–' : '$best',
-                  unit: best == null ? '' : '점',
-                  name: '최고 점수',
-                ),
-        ),
-      ],
-    );
-    if (!every) return figures;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        figures,
-        const SizedBox(height: AppSpacing.s8),
-        Text(
-          split(growth, holds),
-          style: Theme.of(context).textTheme.feedbackMeta,
-        ),
+    return _ArchiveSummaryCard(
+      // The split by exercise, once the line under the numbers, is heard.
+      said: every ? split(growth, holds) : null,
+      figures: [
+        _Figure(value: '${growth.matches}', unit: '판', name: '경기', lime: true),
+        _Figure(value: perMatch(growth.repsPerMatch), unit: '회', name: '평균'),
+        every
+            ? _Figure(value: '$holds', unit: '회', name: '버티기')
+            : _Figure(
+                value: best == null ? '–' : '$best',
+                unit: best == null ? '' : '점',
+                name: '최고 점수',
+              ),
       ],
     );
   }
 }
 
-/// What the chart shows of each battle.
+/// What the chart shows of each battle; [short] on its switch.
 enum ArchiveMeasure {
-  score('점수'),
-  reps('인정 횟수');
+  score('점수', '점수'),
+  reps('인정 횟수', '인정');
 
-  const ArchiveMeasure(this.label);
+  const ArchiveMeasure(this.label, this.short);
 
   final String label;
+  final String short;
 }
 
-/// "경기별 점수": the period's battles in time, by score or by counted reps,
-/// with their mean as a dashed line and the newest in green; the days under
-/// it. Battles without a kept score are left out of the score view.
+/// The chart's card: its height, and a pictogram and the day under each bar.
+class _BarChartCard extends StatelessWidget {
+  const _BarChartCard({
+    required this.values,
+    required this.format,
+    required this.pictograms,
+    required this.days,
+    required this.label,
+  });
+
+  final List<num> values;
+  final String Function(num) format;
+  final List<ArchivePictogram> pictograms;
+  final List<String> days;
+  final String label;
+
+  static const height = 204.0;
+  static const _under = 158.0;
+  static const _picture = 20.0;
+  static const _slotText = 60.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      label: label,
+      child: ExcludeSemantics(
+        child: ArchiveLogCard(
+          padding: EdgeInsets.zero,
+          child: SizedBox(
+            height: height - 2 * ArchiveLogCard.edge,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final centers = BarChartLayout.centers(values.length, width);
+                final slot = BarChartLayout.slot(values.length, width);
+                final room = math.min(_slotText, slot);
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: ArchiveBarPainter(
+                          values: values,
+                          valueStyle: text.logBarValue,
+                          meanStyle: text.logAverage.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                          format: format,
+                        ),
+                      ),
+                    ),
+                    for (var i = 0; i < values.length; i++)
+                      Positioned(
+                        left: centers[i] - room / 2,
+                        width: room,
+                        top: _under,
+                        child: Column(
+                          children: [
+                            ArchivePictogramView(
+                              pictograms[i],
+                              size: math.min(_picture, room),
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                days[i],
+                                maxLines: 1,
+                                textScaler: TextScaler.noScaling,
+                                style: text.logSmall.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An exercise's pictogram.
+ArchivePictogram exercisePictogram(ExerciseType exercise) => switch (exercise) {
+  ExerciseType.pushUp => ArchivePictogram.pushUp,
+  ExerciseType.squat => ArchivePictogram.squat,
+};
+
+/// A hold pose's pictogram: the high plank as a push-up's body, the chair
+/// pose as a squat's.
+ArchivePictogram holdPictogram(HoldPose pose) => switch (pose) {
+  HoldPose.plank => ArchivePictogram.pushUp,
+  HoldPose.chair => ArchivePictogram.squat,
+};
+
+/// "경기별 점수": the period's battles in time as bars, by score or by
+/// counted reps, the newest lime, with their mean as a dashed line; each
+/// bar's exercise and day under it. Battles without a kept score are left
+/// out of the score view.
 class ArchiveScoreChart extends StatefulWidget {
   const ArchiveScoreChart({super.key, required this.points});
 
   final List<ArchivePoint> points;
 
+  /// The old trend chart's height, which a played hold's report keeps.
   static const height = 150.0;
 
   @override
   State<ArchiveScoreChart> createState() => _ArchiveScoreChartState();
 }
 
-/// A battle's dot on 전체's chart: push-ups in green, squats in ink.
-Color exerciseColor(ExerciseType exercise) => switch (exercise) {
-  ExerciseType.pushUp => AppColors.statusGood,
-  ExerciseType.squat => AppColors.ink,
-};
-
 class _ArchiveScoreChartState extends State<ArchiveScoreChart> {
   ArchiveMeasure _measure = ArchiveMeasure.score;
 
-  static const _legendDot = 10.0;
+  static const _switchWidth = 112.0;
+  static const _switchHeight = 30.0;
 
   @override
   Widget build(BuildContext context) {
@@ -408,89 +811,36 @@ class _ArchiveScoreChartState extends State<ArchiveScoreChart> {
         _measure == ArchiveMeasure.score ? p.score! : p.reps,
     ];
     final unit = _measure == ArchiveMeasure.score ? '점' : '회';
-    final mixed = shown.map((p) => p.exercise).toSet().length > 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ArchiveSectionTitle(
+        ArchiveLogTitle(
           '경기별 ${_measure.label}',
-          trailing: ArchiveChips<ArchiveMeasure>(
-            values: ArchiveMeasure.values,
-            labelOf: (m) => m.label,
-            selected: _measure,
-            onSelected: (m) => setState(() => _measure = m),
-            scrolls: false,
+          trailing: SizedBox(
+            width: _switchWidth,
+            child: ArchiveSegments<ArchiveMeasure>(
+              values: ArchiveMeasure.values,
+              labelOf: (m) => m.short,
+              selected: _measure,
+              onSelected: (m) => setState(() => _measure = m),
+              height: _switchHeight,
+              style: text.logSwitch,
+            ),
           ),
         ),
-        const SizedBox(height: AppSpacing.s12),
+        const SizedBox(height: archiveTitleGap),
         if (values.isEmpty)
-          Text('이 기간에 기록된 경기가 없어요.', style: text.feedbackMeta)
-        else ...[
-          Semantics(
-            container: true,
+          const ArchiveLogNote('이 기간에 기록된 경기가 없어요.')
+        else
+          _BarChartCard(
+            values: values,
+            format: ArchiveTrendPainter.whole,
+            pictograms: [for (final p in shown) exercisePictogram(p.exercise)],
+            days: [for (final p in shown) archiveDay(p.playedAt)],
             label:
                 '경기별 ${_measure.label}: '
                 '${[for (final v in values) '$v$unit'].join(', ')}',
-            child: ExcludeSemantics(
-              child: SizedBox(
-                height: ArchiveScoreChart.height,
-                child: CustomPaint(
-                  painter: ArchiveTrendPainter(
-                    values: values,
-                    labelStyle: text.coachChipNumber,
-                    meanStyle: text.statsAxis,
-                    colors: mixed
-                        ? [for (final p in shown) exerciseColor(p.exercise)]
-                        : null,
-                  ),
-                ),
-              ),
-            ),
           ),
-          const SizedBox(height: AppSpacing.s8),
-          if (mixed) ...[
-            ExcludeSemantics(
-              child: Wrap(
-                spacing: AppSpacing.s12,
-                children: [
-                  for (final e in ExerciseType.values)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox.square(
-                          dimension: _legendDot,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: exerciseColor(e),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.s4),
-                        Text(e.koreanName, style: text.feedbackMeta),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s8),
-          ],
-          ExcludeSemantics(
-            child: Row(
-              children: [
-                for (final p in shown)
-                  Expanded(
-                    child: Text(
-                      archiveDay(p.playedAt),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      style: text.statsAxis,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -516,7 +866,8 @@ String archiveHoldTime(Duration d) {
 }
 
 /// "개인 최고": each exercise's best score with its reps and day, and each
-/// hold pose's longest hold with its day, on grey tiles two to a row.
+/// hold pose's longest hold with its day, two cards to a row; each card
+/// has an ink band with its pictogram, its name and a crown.
 class ArchiveBests extends StatelessWidget {
   const ArchiveBests({super.key, this.bests = const [], this.holds = const []});
 
@@ -525,77 +876,45 @@ class ArchiveBests extends StatelessWidget {
   /// Each pose's longest hold.
   final List<HoldRecord> holds;
 
+  static const _gap = 10.0;
+
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final tiles = <({String name, String value, String unit, String line})>[
+    final tiles = <_BestTile>[
       for (final b in bests)
-        (
+        _BestTile(
+          pictogram: exercisePictogram(b.exercise),
           name: b.exercise.koreanName,
           value: '${b.score}',
           unit: '점',
-          line: '인정 ${b.reps}회 · ${archiveDay(b.playedAt)}',
+          line: '${b.reps}회 · ${archiveDay(b.playedAt)}',
+          said: '인정 ${b.reps}회 · ${archiveDay(b.playedAt)}',
         ),
       for (final h in holds)
-        (
+        _BestTile(
+          pictogram: holdPictogram(h.pose),
           name: h.pose.label,
           value: archiveHoldTime(h.held),
           unit: '',
           line: '버티기 · ${archiveDay(h.endedAt)}',
+          said: '버티기 · ${archiveDay(h.endedAt)}',
         ),
     ];
-    if (tiles.isEmpty) {
-      return Text('기록된 최고 기록이 아직 없어요.', style: text.feedbackMeta);
-    }
-    Widget tile(({String name, String value, String unit, String line}) t) =>
-        DecoratedBox(
-          decoration: const BoxDecoration(
-            color: AppColors.cardHigh,
-            borderRadius: BorderRadius.all(Radius.circular(AppRadius.small)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s12),
-            child: Semantics(
-              container: true,
-              label: '${t.name} 최고 ${t.value}${t.unit}, ${t.line}',
-              child: ExcludeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(t.name, style: text.feedbackMeta),
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(text: t.value, style: text.feedbackStat),
-                          if (t.unit.isNotEmpty)
-                            TextSpan(
-                              text: ' ${t.unit}',
-                              style: text.archiveLabel,
-                            ),
-                        ],
-                      ),
-                    ),
-                    Text(t.line, style: text.feedbackMeta),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
+    if (tiles.isEmpty) return const ArchiveLogNote('기록된 최고 기록이 아직 없어요.');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < tiles.length; i += 2) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.s8),
+          if (i > 0) const SizedBox(height: _gap),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: tile(tiles[i])),
-                const SizedBox(width: AppSpacing.s8),
+                Expanded(child: tiles[i]),
+                const SizedBox(width: _gap),
                 Expanded(
                   child: i + 1 < tiles.length
-                      ? tile(tiles[i + 1])
+                      ? tiles[i + 1]
                       : const SizedBox.shrink(),
                 ),
               ],
@@ -607,68 +926,239 @@ class ArchiveBests extends StatelessWidget {
   }
 }
 
-/// "자주 나온 자세 문제": the period's reject reasons as warning bars against
+class _BestTile extends StatelessWidget {
+  const _BestTile({
+    required this.pictogram,
+    required this.name,
+    required this.value,
+    required this.unit,
+    required this.line,
+    required this.said,
+  });
+
+  final ArchivePictogram pictogram;
+  final String name;
+  final String value;
+  final String unit;
+  final String line;
+
+  /// [line] as a screen reader hears it.
+  final String said;
+
+  static const _corner = 14.0;
+  static const _band = 34.0;
+  static const _bandSide = 10.0;
+  static const _bandGap = 6.0;
+  static const _crown = 16.0;
+  static const _bodyTop = 10.0;
+  static const _bodySide = 12.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      label: '$name 최고 $value$unit, $said',
+      child: ExcludeSemantics(
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            border: Border.all(
+              color: AppColors.ink,
+              width: ArchiveLogCard.edge,
+            ),
+            borderRadius: const BorderRadius.all(Radius.circular(_corner)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                height: _band,
+                color: AppColors.ink,
+                padding: const EdgeInsets.symmetric(horizontal: _bandSide),
+                child: Row(
+                  children: [
+                    ArchivePictogramView(pictogram, color: AppColors.accent),
+                    const SizedBox(width: _bandGap),
+                    Expanded(
+                      child: ArchiveLean(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.logBestName.copyWith(
+                            color: AppColors.accent,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const ArchivePictogramView(
+                      ArchivePictogram.crown,
+                      size: _crown,
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  _bodySide,
+                  _bodyTop,
+                  _bodySide,
+                  AppSpacing.s12,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(value, style: text.logBestNumber),
+                          if (unit.isNotEmpty) ...[
+                            const SizedBox(width: _ArchiveSummaryCard.unitGap),
+                            Text(unit, style: text.logUnit),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s4),
+                    Text(
+                      line,
+                      style: text.logNote.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rows of words and counts on amber bars against the most frequent, most
+/// first, in one card with lines between them: the reject reasons and a
+/// hold's warnings.
+class _CountBars extends StatelessWidget {
+  const _CountBars({required this.rows});
+
+  final List<({String words, int count})> rows;
+
+  static const _bar = 8.0;
+  static const _barEdge = 1.5;
+  static const _barCorner = 4.0;
+  static const _rowPad = 11.0;
+  static const _line = 1.5;
+  static const _barGap = 6.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final most = rows.first.count;
+    return ArchiveLogCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, row) in rows.indexed)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: index == 0
+                    ? null
+                    : const Border(
+                        top: BorderSide(color: AppColors.border, width: _line),
+                      ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: _rowPad),
+                child: MergeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              row.words,
+                              maxLines: 2,
+                              style: text.logRowTitle,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.s8),
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: '${row.count}',
+                                  style: text.logIssueNumber,
+                                ),
+                                TextSpan(
+                                  text: '회',
+                                  style: text.logNote.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            semanticsLabel: '${row.count}회',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: _barGap),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: (row.count / most).clamp(0.0, 1.0),
+                          child: Container(
+                            height: _bar,
+                            decoration: BoxDecoration(
+                              color: AppColors.warning,
+                              border: Border.all(
+                                color: AppColors.ink,
+                                width: _barEdge,
+                              ),
+                              borderRadius: const BorderRadius.all(
+                                Radius.circular(_barCorner),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "자주 나온 자세 문제": the period's reject reasons as amber bars against
 /// the most frequent, most first.
 class ArchiveIssues extends StatelessWidget {
   const ArchiveIssues({super.key, required this.issues});
 
   final List<ArchiveIssue> issues;
 
-  static const _barHeight = 10.0;
-
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     if (issues.isEmpty) {
-      return Text('이 기간에 무효 처리된 횟수가 없어요.', style: text.feedbackMeta);
+      return const ArchiveLogNote('이 기간에 무효 처리된 횟수가 없어요.');
     }
-    final most = issues.first.count;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (index, issue) in issues.indexed) ...[
-          if (index > 0) const SizedBox(height: AppSpacing.s12),
-          MergeSemantics(
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    issue.reason.koreanMessage,
-                    maxLines: 2,
-                    style: text.reportCardTitle,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.s8),
-                Expanded(
-                  flex: 2,
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(AppRadius.small),
-                    ),
-                    child: SizedBox(
-                      height: _barHeight,
-                      child: Stack(
-                        children: [
-                          const Positioned.fill(
-                            child: ColoredBox(color: AppColors.facetLight),
-                          ),
-                          FractionallySizedBox(
-                            widthFactor: issue.count / most,
-                            heightFactor: 1,
-                            child: const ColoredBox(color: AppColors.warning),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.s8),
-                Text('${issue.count}회', style: text.coachChipNumber),
-              ],
-            ),
-          ),
-        ],
+    return _CountBars(
+      rows: [
+        for (final issue in issues)
+          (words: issue.reason.koreanMessage, count: issue.count),
       ],
     );
   }
@@ -684,46 +1174,27 @@ class ArchiveHoldFigures extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final best = holds.bestHeld;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: _Figure(value: '${holds.count}', unit: '회', name: '횟수'),
-        ),
-        Expanded(
-          child: _Figure(
-            value: archiveHoldTime(holds.held),
-            unit: '',
-            name: '버틴 시간',
-          ),
-        ),
-        Expanded(
-          child: _Figure(
-            value: best == null ? '–' : archiveHoldTime(best),
-            unit: '',
-            name: '최고 버틴 시간',
-          ),
+    return _ArchiveSummaryCard(
+      figures: [
+        _Figure(value: '${holds.count}', unit: '회', name: '횟수', lime: true),
+        _Figure(value: archiveHoldTime(holds.held), unit: '', name: '버틴 시간'),
+        _Figure(
+          value: best == null ? '–' : archiveHoldTime(best),
+          unit: '',
+          name: '최고 버틴 시간',
         ),
       ],
     );
   }
 }
 
-/// A hold's dot: a high plank in green, a chair pose in ink.
-Color holdPoseColor(HoldPose pose) => switch (pose) {
-  HoldPose.plank => AppColors.statusGood,
-  HoldPose.chair => AppColors.ink,
-};
-
-/// "경기별 버틴 시간": the period's holds in time, as 경기별 점수 is for the
-/// battles; the poses told apart by colour when both are there.
+/// "경기별 버틴 시간": the period's holds in time as bars, as 경기별 점수 is
+/// for the battles; each bar's pose and day under it.
 class ArchiveHoldChart extends StatelessWidget {
   const ArchiveHoldChart({super.key, required this.holds});
 
   /// Oldest first.
   final List<HoldRecord> holds;
-
-  static const _legendDot = 10.0;
 
   static String _oneDecimal(num v) {
     final rounded = (v * 10).round() / 10;
@@ -734,92 +1205,33 @@ class ArchiveHoldChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final mixed = holds.map((h) => h.pose).toSet().length > 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ArchiveSectionTitle('경기별 버틴 시간'),
-        const SizedBox(height: AppSpacing.s12),
+        const ArchiveLogTitle('경기별 버틴 시간'),
+        const SizedBox(height: archiveTitleGap),
         if (holds.isEmpty)
-          Text('이 기간에 기록된 버티기가 없어요.', style: text.feedbackMeta)
-        else ...[
-          Semantics(
-            container: true,
+          const ArchiveLogNote('이 기간에 기록된 버티기가 없어요.')
+        else
+          _BarChartCard(
+            values: [for (final h in holds) h.held.inMilliseconds / 1000],
+            format: _oneDecimal,
+            pictograms: [for (final h in holds) holdPictogram(h.pose)],
+            days: [for (final h in holds) archiveDay(h.endedAt)],
             label:
                 '경기별 버틴 시간: '
                 '${[for (final h in holds) archiveHoldTime(h.held)].join(', ')}',
-            child: ExcludeSemantics(
-              child: SizedBox(
-                height: ArchiveScoreChart.height,
-                child: CustomPaint(
-                  painter: ArchiveTrendPainter(
-                    values: [
-                      for (final h in holds) h.held.inMilliseconds / 1000,
-                    ],
-                    labelStyle: text.coachChipNumber,
-                    meanStyle: text.statsAxis,
-                    format: _oneDecimal,
-                    colors: mixed
-                        ? [for (final h in holds) holdPoseColor(h.pose)]
-                        : null,
-                  ),
-                ),
-              ),
-            ),
           ),
-          const SizedBox(height: AppSpacing.s8),
-          if (mixed) ...[
-            ExcludeSemantics(
-              child: Wrap(
-                spacing: AppSpacing.s12,
-                children: [
-                  for (final pose in HoldPose.values)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox.square(
-                          dimension: _legendDot,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: holdPoseColor(pose),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.s4),
-                        Text(pose.label, style: text.feedbackMeta),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s8),
-          ],
-          ExcludeSemantics(
-            child: Row(
-              children: [
-                for (final h in holds)
-                  Expanded(
-                    child: Text(
-                      archiveDay(h.endedAt),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      style: text.statsAxis,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
       ],
     );
   }
 }
 
-/// "이번 주 운동량" on the 전체 tab (P13, draft C): estimated calories and
-/// lifted weight of the period's battles kept on this phone, each against the period before with two bars (this one in
-/// green, the one before in grey); 전체 기간 has no period before.
+/// "이번 주 운동량" on the 전체 tab (A16 spec 5): estimated calories and
+/// lifted weight of the period's battles kept on this phone, each with its
+/// picture, its number, the change against the period before and two bars
+/// (this one lime, the one before grey); 전체 기간 has no period before.
+/// Under the card, the body weight it is reckoned with.
 class ArchiveVolumeSection extends StatelessWidget {
   const ArchiveVolumeSection({
     super.key,
@@ -861,10 +1273,11 @@ class ArchiveVolumeSection extends StatelessWidget {
     final weightNote = volume.weightAssumed
         ? '체중 ${volume.weightKg.round()} kg 기준 추정'
         : '체중 ${_oneDecimal(volume.weightKg)} kg 기준';
+    final empty = now.battles == 0 && now.holds == 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ArchiveSectionTitle(
+        ArchiveLogTitle(
           '${archivePeriodLabel(period)} 운동량',
           trailing: before == null
               ? null
@@ -873,49 +1286,70 @@ class ArchiveVolumeSection extends StatelessWidget {
                   before: previousLabel(period),
                 ),
         ),
-        if (now.battles == 0 && now.holds == 0) ...[
-          const SizedBox(height: AppSpacing.s12),
-          Text(
+        const SizedBox(height: archiveTitleGap),
+        if (empty)
+          ArchiveLogNote(
             holdsOnly ? '이 기간에 버티기 기록이 없어요.' : '이 기간에 이 폰에 남은 기록이 없어요.',
-            style: text.feedbackMeta,
+          )
+        else
+          ArchiveLogCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _VolumeRow(
+                  pictogram: ArchivePictogram.flame,
+                  name: '예상 소모 칼로리',
+                  value: _oneDecimal(now.kcal),
+                  unit: 'kcal',
+                  now: now.kcal,
+                  before: before?.kcal,
+                  change: before == null
+                      ? null
+                      : _oneDecimal((now.kcal - before.kcal).abs()),
+                  changeUnit: ' kcal',
+                  down: before != null && now.kcal < before.kcal,
+                  note: !holdsOnly && now.holds > 0
+                      ? '버티기 ${now.holds}회 포함'
+                      : null,
+                ),
+                if (!holdsOnly)
+                  _VolumeRow(
+                    pictogram: ArchivePictogram.dumbbell,
+                    name: '들어 올린 무게',
+                    value: lifted,
+                    unit: liftedUnit,
+                    now: now.liftedKg,
+                    before: before?.liftedKg,
+                    change: before == null
+                        ? null
+                        : () {
+                            final (v, u) = weight(
+                              (now.liftedKg - before.liftedKg).abs(),
+                            );
+                            return '$v $u';
+                          }(),
+                    down: before != null && now.liftedKg < before.liftedKg,
+                    divided: true,
+                  ),
+              ],
+            ),
           ),
-        ] else ...[
-          _VolumeRow(
-            name: '예상 소모 칼로리',
-            value: _oneDecimal(now.kcal),
-            unit: 'kcal',
-            now: now.kcal,
-            before: before?.kcal,
-            change: before == null ? null : _oneDecimal(now.kcal - before.kcal),
-            note: !holdsOnly && now.holds > 0 ? '버티기 ${now.holds}회 포함' : null,
+        const SizedBox(height: _noteGap),
+        Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.s4),
+          child: Text(
+            weightNote,
+            style: text.logNote.copyWith(color: AppColors.textSecondary),
           ),
-        ],
-        if (!holdsOnly && (now.battles > 0 || now.holds > 0)) ...[
-          const Divider(height: 1, color: AppColors.facetLight),
-          _VolumeRow(
-            name: '들어 올린 무게',
-            value: lifted,
-            unit: liftedUnit,
-            now: now.liftedKg,
-            before: before?.liftedKg,
-            change: before == null
-                ? null
-                : () {
-                    final (v, u) = weight(
-                      (now.liftedKg - before.liftedKg).abs(),
-                    );
-                    return '$v $u';
-                  }(),
-            down: before != null && now.liftedKg < before.liftedKg,
-          ),
-        ],
-        const SizedBox(height: AppSpacing.s8),
-        Text(weightNote, style: text.feedbackMeta),
+        ),
       ],
     );
   }
+
+  static const _noteGap = 6.0;
 }
 
+/// This period's swatch (lime, ink edged) and the one before's (grey).
 class _Legend extends StatelessWidget {
   const _Legend({required this.now, required this.before});
 
@@ -923,16 +1357,27 @@ class _Legend extends StatelessWidget {
   final String before;
 
   static const _box = 10.0;
+  static const _corner = 3.0;
+  static const _edge = 1.5;
+  static const _gap = 10.0;
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.feedbackMeta;
-    Widget item(Color color, String label) => Row(
+    final style = Theme.of(context).textTheme.logSmall
+        .copyWith(color: AppColors.textSecondary);
+    Widget item(Color color, String label, {bool edged = false}) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox.square(
-          dimension: _box,
-          child: ColoredBox(color: color),
+        Container(
+          width: _box,
+          height: _box,
+          decoration: BoxDecoration(
+            color: color,
+            border: edged
+                ? Border.all(color: AppColors.ink, width: _edge)
+                : null,
+            borderRadius: const BorderRadius.all(Radius.circular(_corner)),
+          ),
         ),
         const SizedBox(width: AppSpacing.s4),
         Text(label, style: style),
@@ -940,9 +1385,9 @@ class _Legend extends StatelessWidget {
     );
     return ExcludeSemantics(
       child: Wrap(
-        spacing: AppSpacing.s8,
+        spacing: _gap,
         children: [
-          item(AppColors.statusGood, now),
+          item(AppColors.accent, now, edged: true),
           item(AppColors.inactive, before),
         ],
       ),
@@ -952,16 +1397,22 @@ class _Legend extends StatelessWidget {
 
 class _VolumeRow extends StatelessWidget {
   const _VolumeRow({
+    required this.pictogram,
     required this.name,
     required this.value,
     required this.unit,
     required this.now,
     this.before,
     this.change,
-    this.down,
+    this.down = false,
+    this.changeUnit = '',
     this.note,
+    this.divided = false,
   });
 
+  final ArchivePictogram pictogram;
+
+  /// What a screen reader hears it as; the picture stands for it.
   final String name;
   final String value;
   final String unit;
@@ -970,12 +1421,30 @@ class _VolumeRow extends StatelessWidget {
 
   /// The change's words without its sign; null without a period before.
   final String? change;
+  final bool down;
 
-  /// Whether the change is down; by default when [change] starts with "-".
-  final bool? down;
+  /// Written after [change] on its chip only.
+  final String changeUnit;
+
+  /// Heard by a screen reader only: no words under the numbers.
   final String? note;
 
-  static const _bar = 12.0;
+  /// A line over it: the second row.
+  final bool divided;
+
+  static const _pad = 12.0;
+  static const _rowGap = 6.0;
+  static const _icon = 34.0;
+  static const _iconGap = 10.0;
+  static const _iconPicture = 20.0;
+  static const _iconCorner = 10.0;
+  static const _edge = 1.5;
+  static const _bar = 10.0;
+  static const _barCorner = 5.0;
+  static const _chip = 24.0;
+  static const _chipSide = 8.0;
+  static const _chipCorner = 12.0;
+  static const _line = 1.5;
 
   @override
   Widget build(BuildContext context) {
@@ -983,78 +1452,115 @@ class _VolumeRow extends StatelessWidget {
     final before = this.before;
     final change = this.change;
     final note = this.note;
-    final isDown = down ?? (change?.startsWith('-') ?? false);
-    final shown = change?.replaceFirst('-', '');
     final most = [now, ?before, 1e-9].reduce((a, b) => a > b ? a : b);
-    Widget bar(double value, Color color) => ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(AppRadius.small)),
-      child: SizedBox(
-        height: _bar,
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: (value / most).clamp(0.0, 1.0),
-            heightFactor: 1,
-            child: ColoredBox(color: color),
+    Widget bar(double value, {required bool current}) => Align(
+      alignment: Alignment.centerLeft,
+      child: FractionallySizedBox(
+        widthFactor: (value / most).clamp(0.0, 1.0),
+        child: Container(
+          height: _bar,
+          decoration: BoxDecoration(
+            color: current ? AppColors.accent : AppColors.inactive,
+            border: current
+                ? Border.all(color: AppColors.ink, width: _edge)
+                : null,
+            borderRadius: const BorderRadius.all(Radius.circular(_barCorner)),
           ),
         ),
       ),
     );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 5,
-            child: Semantics(
-              container: true,
-              label: [
-                '$name $value$unit',
-                if (shown != null) '${isDown ? '감소' : '증가'} $shown',
-                ?note,
-              ].join(', '),
-              child: ExcludeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: divided
+            ? const Border(
+                top: BorderSide(color: AppColors.border, width: _line),
+              )
+            : null,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: _pad),
+        child: Semantics(
+          container: true,
+          label: [
+            '$name $value$unit',
+            if (change != null) '${down ? '감소' : '증가'} $change',
+            ?note,
+          ].join(', '),
+          child: ExcludeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Text(name, style: text.feedbackMeta),
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(text: value, style: text.feedbackStat),
-                          if (unit.isNotEmpty)
-                            TextSpan(text: ' $unit', style: text.archiveLabel),
-                        ],
+                    Container(
+                      width: _icon,
+                      height: _icon,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.cardHigh,
+                        border: Border.all(color: AppColors.ink, width: _edge),
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(_iconCorner),
+                        ),
+                      ),
+                      child: ArchivePictogramView(
+                        pictogram,
+                        size: _iconPicture,
                       ),
                     ),
-                    if (shown != null)
-                      Text(
-                        '${isDown ? '-' : '+'}$shown',
-                        style: text.coachChipNumber,
+                    const SizedBox(width: _iconGap),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(value, style: text.logVolumeNumber),
+                            const SizedBox(width: _ArchiveSummaryCard.unitGap),
+                            Text(unit, style: text.logVolumeUnit),
+                          ],
+                        ),
                       ),
-                    if (note != null) Text(note, style: text.feedbackMeta),
+                    ),
+                    const Spacer(),
+                    if (change != null)
+                      Container(
+                        height: _chip,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: _chipSide,
+                        ),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: down ? AppColors.cardHigh : AppColors.accent,
+                          border: Border.all(
+                            color: AppColors.ink,
+                            width: _edge,
+                          ),
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(_chipCorner),
+                          ),
+                        ),
+                        child: Text(
+                          '${down ? '▼' : '▲'} $change$changeUnit',
+                          maxLines: 1,
+                          style: text.logChange,
+                        ),
+                      ),
                   ],
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.s12),
-          Expanded(
-            flex: 6,
-            child: ExcludeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  bar(now, AppColors.statusGood),
-                  if (before != null) ...[
-                    const SizedBox(height: AppSpacing.s4),
-                    bar(before, AppColors.inactive),
-                  ],
+                const SizedBox(height: AppSpacing.s4 + _rowGap),
+                bar(now, current: true),
+                if (before != null) ...[
+                  const SizedBox(height: _rowGap),
+                  bar(before, current: false),
                 ],
-              ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1086,80 +1592,23 @@ class ArchiveHoldWarnings extends StatelessWidget {
 
   final List<({String words, int count})> warnings;
 
-  static const _barHeight = 10.0;
-
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    if (warnings.isEmpty) {
-      return Text('이 기간에 받은 경고가 없어요.', style: text.feedbackMeta);
-    }
-    final most = warnings.first.count;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (index, w) in warnings.indexed) ...[
-          if (index > 0) const SizedBox(height: AppSpacing.s12),
-          MergeSemantics(
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: Text(w.words, style: text.reportCardTitle),
-                ),
-                const SizedBox(width: AppSpacing.s8),
-                Expanded(
-                  flex: 2,
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(AppRadius.small),
-                    ),
-                    child: SizedBox(
-                      height: _barHeight,
-                      child: Stack(
-                        children: [
-                          const Positioned.fill(
-                            child: ColoredBox(color: AppColors.facetLight),
-                          ),
-                          FractionallySizedBox(
-                            widthFactor: w.count / most,
-                            heightFactor: 1,
-                            child: const ColoredBox(color: AppColors.warning),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.s8),
-                Text('${w.count}회', style: text.coachChipNumber),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
+    if (warnings.isEmpty) return const ArchiveLogNote('이 기간에 받은 경고가 없어요.');
+    return _CountBars(rows: warnings);
   }
 }
 
 /// In the 전체 tab's place when the battles of the period failed to load:
-/// one line and "다시 시도".
+/// one line and "다시 시도", in a card.
 class ArchiveStatsRetry extends StatelessWidget {
   const ArchiveStatsRetry({super.key, required this.onRetry});
 
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return ArchiveSection(
-      child: Row(
-        children: [
-          Expanded(child: Text('기간별 기록을 불러오지 못했어요', style: text.feedbackMeta)),
-          const SizedBox(width: AppSpacing.s12),
-          OutlinedButton(onPressed: onRetry, child: const Text('다시 시도')),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ArchiveLogNote(
+    '기간별 기록을 불러오지 못했어요',
+    trailing: OutlinedButton(onPressed: onRetry, child: const Text('다시 시도')),
+  );
 }

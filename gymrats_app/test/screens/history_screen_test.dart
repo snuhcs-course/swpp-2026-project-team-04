@@ -230,7 +230,9 @@ void main() {
       // squat.
       expect(find.bySemanticsLabel('경기 4판'), findsOneWidget);
       expect(find.bySemanticsLabel('버티기 0회'), findsOneWidget);
-      expect(find.text('푸쉬업 3판 · 스쿼트 1판 · 버티기 0회'), findsOneWidget);
+      // No words under the numbers (A16 spec 5): the split is heard only.
+      expect(find.text('푸쉬업 3판 · 스쿼트 1판 · 버티기 0회'), findsNothing);
+      expect(find.bySemanticsLabel('푸쉬업 3판 · 스쿼트 1판 · 버티기 0회'), findsOneWidget);
     });
 
     testWidgets("this week's push-ups: battles, reps per battle, best "
@@ -240,7 +242,7 @@ void main() {
       await tester.pumpAndSettle();
       await scope(tester, '푸쉬업');
       expect(find.bySemanticsLabel('경기 3판'), findsOneWidget);
-      expect(find.bySemanticsLabel('경기당 인정 19회'), findsOneWidget);
+      expect(find.bySemanticsLabel('평균 19회'), findsOneWidget);
       expect(find.bySemanticsLabel('최고 점수 240점'), findsOneWidget);
       expect(chartLabel(tester), '경기별 점수: 150점, 185점, 240점');
     });
@@ -253,7 +255,7 @@ void main() {
       await tester.tap(find.text('전체 기간'));
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('경기 4판'), findsOneWidget);
-      expect(find.bySemanticsLabel('경기당 인정 16.3회'), findsOneWidget);
+      expect(find.bySemanticsLabel('평균 16.3회'), findsOneWidget);
       await scope(tester, '스쿼트');
       expect(find.bySemanticsLabel('경기 1판'), findsOneWidget);
       expect(find.bySemanticsLabel('최고 점수 490점'), findsOneWidget);
@@ -264,7 +266,13 @@ void main() {
       await open(tester);
       await tester.pumpAndSettle();
       await scope(tester, '푸쉬업');
-      await tester.tap(find.text('인정 횟수'));
+      // The switch says 인정 (A16 spec 5); the title still 인정 횟수.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ArchiveSegments<ArchiveMeasure>),
+          matching: find.text('인정'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(chartLabel(tester), '경기별 인정 횟수: 15회, 18회, 24회');
       expect(find.text('경기별 인정 횟수'), findsOneWidget);
@@ -393,8 +401,13 @@ void main() {
       await open(tester);
       await tester.pumpAndSettle();
       await toMatches(tester);
-      expect(find.text('오늘 · 11.14 (토)'), findsOneWidget);
-      expect(find.text('어제 · 11.13 (금)'), findsOneWidget);
+      // The day's name and its date apart (A16 spec 5); a screen reader
+      // hears them as one line.
+      expect(find.text('오늘'), findsOneWidget);
+      expect(find.text('11.14 (토)'), findsOneWidget);
+      expect(find.text('어제'), findsOneWidget);
+      expect(find.text('11.13 (금)'), findsOneWidget);
+      expect(find.bySemanticsLabel('오늘 · 11.14 (토)\n2경기'), findsOneWidget);
       expect(find.text('2경기'), findsOneWidget);
       expect(shownIds(tester).take(3), [5, 4, 3]);
     });
@@ -405,12 +418,20 @@ void main() {
       await open(tester);
       await tester.pumpAndSettle();
       await toMatches(tester);
+      // A16 spec 5: 'vs 닉네임', then '종목 · 종류 · 시각'; the reps under
+      // the score without 인정, which a screen reader still hears.
       expect(find.text('KO승'), findsOneWidget);
-      expect(find.text('푸쉬업 · vs RepBot 고수'), findsOneWidget);
-      expect(find.text('14:30 · 아케이드'), findsOneWidget);
-      expect(find.text('13:42 · 온라인'), findsOneWidget);
+      expect(find.text('vs RepBot 고수'), findsOneWidget);
+      expect(find.text('푸쉬업 · 아케이드 · 14:30'), findsOneWidget);
+      expect(find.text('스쿼트 · 온라인 · 13:42'), findsOneWidget);
       expect(find.text('240 점', findRichText: true), findsOneWidget);
-      expect(find.text('인정 24회'), findsOneWidget);
+      expect(find.text('24회'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          RegExp('^KO승\nvs RepBot 고수\n푸쉬업 · 아케이드 · 14:30\n240점\n인정 24회'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the chips: an exercise, 온라인 or 아케이드; 전체 shows all '
