@@ -146,8 +146,25 @@ class OnlineBattleSession extends ChangeNotifier {
   /// setups are open; null before, and with an older server.
   int? setupDeadlineMs;
 
+  /// Each player's setup time left as of [setupAtMs] (server time), and
+  /// whose time runs (2026-11-29: a ready player's time stops). Empty from
+  /// an older server.
+  Map<String, int> setupLeftMs = {};
+  Set<String> setupRunning = {};
+  int? setupAtMs;
+
   /// The `match.setup` request sent, so the server's answer to it is known.
   String? _setupRequest;
+
+  /// What the server was last told about the user's pose (`match.setup_ok`,
+  /// green or not); null before anything was sent.
+  bool? _setupOkSent;
+
+  /// The `match.setup_ok` requests sent, so their answers are known.
+  final _setupOkRequests = <String>{};
+
+  /// An older server does not know `match.setup_ok`: it is not sent again.
+  bool _setupOkUnsupported = false;
 
   /// Errors to `match.setup` after which it is not sent again.
   /// How long after a turned-down `match.setup` it may be sent again; the
@@ -190,13 +207,32 @@ class OnlineBattleSession extends ChangeNotifier {
       !terminal;
   bool get canReady => connected && phase == OnlinePhase.preparing;
 
-  /// Whole seconds left of the setup time while preparing; null when it is
-  /// not counting (one setup not open yet, an older server, or after it).
-  int? get setupSecondsLeft {
+  /// Whole seconds left of the user's own setup time while preparing; it
+  /// stands still while the user is ready. Null when it is not counting
+  /// (one setup not open yet, or after it). From an older server, the one
+  /// deadline for both.
+  int? get setupSecondsLeft => _setupSecondsOf(playerId);
+
+  /// The opponent's setup time left in whole seconds, as [setupSecondsLeft]
+  /// is the user's: while the user is ready, the match ends when it runs out.
+  int? get opponentSetupSecondsLeft => _setupSecondsOf(opponent?.id);
+
+  int? _setupSecondsOf(String? id) {
+    if (phase != OnlinePhase.preparing) return null;
+    final left = setupLeftMs[id];
+    final at = setupAtMs;
+    if (left != null && at != null) {
+      final now = setupRunning.contains(id) ? left - (serverNow - at) : left;
+      return (now / 1000).ceil().clamp(0, 60);
+    }
     final deadline = setupDeadlineMs;
-    if (deadline == null || phase != OnlinePhase.preparing) return null;
+    if (deadline == null) return null;
     return ((deadline - serverNow) / 1000).ceil().clamp(0, 60);
   }
+
+  /// The user's setup time stands still: they are ready (green).
+  bool get setupPaused =>
+      setupLeftMs.containsKey(playerId) && !setupRunning.contains(playerId);
 
   /// Cancelled because the setup time ran out: nobody won or lost.
   bool get setupTimedOut =>
@@ -455,7 +491,16 @@ class OnlineBattleSession extends ChangeNotifier {
       }
       if (type == 'error') {
         final code = p['code'];
-        if (_setupRequest != null && m['request_id'] == _setupRequest) {
+        if (_setupOkRequests.remove(m['request_id'])) {
+          // An older server without it: the time stops at ready, as
+          // before. Anything else (the match ended, too many requests):
+          // the next change sends it again.
+          if (code == 'UNKNOWN_TYPE') {
+            _setupOkUnsupported = true;
+          } else {
+            _setupOkSent = null;
+          }
+        } else if (_setupRequest != null && m['request_id'] == _setupRequest) {
           // An older server, which has no setup time, or a match that ended
           // meanwhile: nothing to tell. Anything else (too many requests):
           // the next setupOpened sends it again.
@@ -622,6 +667,20 @@ class OnlineBattleSession extends ChangeNotifier {
     setupDeadlineMs = deadline == null
         ? null
         : integer(deadline, 0, 0x1fffffffffffff);
+    if (p['setup_left_ms'] case final Map left) {
+      setupLeftMs = {
+        for (final MapEntry(:key, :value) in left.entries)
+          key as String: integer(value, 0, 3600000),
+      };
+      setupRunning = switch (p['setup_running_ids']) {
+        final List ids => ids.cast<String>().toSet(),
+        _ => {},
+      };
+      setupAtMs = switch (p['setup_at_ms']) {
+        final int at => at,
+        _ => serverNow,
+      };
+    }
   }
 
   /// Tells the server the setup camera is on, once per match: the setup
@@ -637,6 +696,17 @@ class OnlineBattleSession extends ChangeNotifier {
 
   void ready(bool value) {
     if (canReady) _send(_message('match.ready', {'ready': value}));
+  }
+
+  /// Tells the server whether the user's pose is seen right (green), so
+  /// their setup time stops from that moment, before the hold that sends
+  /// [ready] (2026-11-29). Sent only when it changes.
+  void setupOk(bool ok) {
+    if (!canReady || _setupOkUnsupported || _setupOkSent == ok) return;
+    _setupOkSent = ok;
+    final request = _rid();
+    _setupOkRequests.add(request);
+    _send(_message('match.setup_ok', {'ok': ok}, requestId: request));
   }
 
   void publishPose(PoseFrame? frame) {

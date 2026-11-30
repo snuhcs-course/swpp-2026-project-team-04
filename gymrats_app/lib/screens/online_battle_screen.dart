@@ -180,10 +180,54 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
   /// server cancels the match when they are over (P12).
   static const _setupWarningSeconds = 5;
 
-  /// Seconds of the setup time left, once few enough to warn about.
+  /// Seconds of the setup time left, once few enough to warn about: the
+  /// user's own, or while the user is ready and their time stands still,
+  /// the opponent's, which then ends the match (2026-11-29).
   int? get _setupWarning {
-    final left = session.setupSecondsLeft;
+    final left = session.setupPaused
+        ? session.opponentSetupSecondsLeft
+        : session.setupSecondsLeft;
     return left != null && left <= _setupWarningSeconds ? left : null;
+  }
+
+  /// The setup tip comes every [setupTipEvery] for [setupTipFor] (PM,
+  /// 2026-11-29), whatever the setup reports.
+  static const setupTipEvery = Duration(seconds: 5);
+  static const setupTipFor = Duration(seconds: 2);
+  static const setupTip = 'Tip: 폰을 더 세워보세요!';
+
+  /// When the setup was first shown, by [_setupClock]; null before.
+  Duration? _setupShownAt;
+
+  /// Redraws the screen when the tip comes or goes.
+  Timer? _tipTicker;
+
+  /// Whether the tip shows now: from [setupTipEvery] after the setup began,
+  /// for [setupTipFor] each time.
+  bool _tipShowing(bool setup) {
+    if (!setup) {
+      _tipTicker?.cancel();
+      _tipTicker = null;
+      return false;
+    }
+    final now = _setupClock();
+    final since = (now - (_setupShownAt ??= now)).inMilliseconds;
+    final every = setupTipEvery.inMilliseconds;
+    final shown = setupTipFor.inMilliseconds;
+    final phase = since % every;
+    final showing = since >= every && phase < shown;
+    if (!(_tipTicker?.isActive ?? false)) {
+      // To the next moment the tip comes or goes.
+      final next = since < every
+          ? every - since
+          : showing
+          ? shown - phase
+          : every - phase;
+      _tipTicker = Timer(Duration(milliseconds: next), () {
+        if (mounted) setState(() {});
+      });
+    }
+    return showing;
   }
 
   /// Whole seconds left before the local hold ends.
@@ -458,6 +502,7 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
 
   void _invalidateSetupPose() {
     _resetSetupPose();
+    session.setupOk(false);
     _syncReady();
     _tellSetup();
     if (mounted) setState(() {});
@@ -511,6 +556,9 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
             readyProgress: 0,
             missingParts: status.missingParts,
           );
+    // Green on the guide: the server stops the user's setup time now,
+    // before the hold that sends ready (2026-11-29).
+    session.setupOk(_setupReady && _setupStatus.isReady);
     if (!_setupReady || !session.canReady) {
       _readyHoldComplete = false;
       _setupHoldSince = null;
@@ -696,6 +744,7 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
       ?..follow(session)
       ..cancelled();
     _setupFrameWatchdog?.cancel();
+    _tipTicker?.cancel();
     unawaited(keepScreenOn(false));
     WidgetsBinding.instance.removeObserver(this);
     session.removeListener(_onSession);
@@ -740,6 +789,7 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
     // The setup's guide stays up to the start, as in the bot battle, and
     // the round's height lines come with the round.
     final settingUp = setup || stage.phase == BattleStagePhase.countdown;
+    final tip = _tipShowing(setup && !session.terminal);
     final pushUp = session.exercise == ExerciseType.pushUp;
     final guide = settingUp && running
         ? BattleCameraView.setupGuide(
@@ -800,9 +850,17 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
                           top: AppSpacing.s12,
                           child: _SetupTimeLeft(
                             seconds: left,
-                            urgent: left <= _setupWarningSeconds,
+                            paused: session.setupPaused,
+                            urgent:
+                                !session.setupPaused &&
+                                left <= _setupWarningSeconds,
                           ),
                         ),
+                    if (tip)
+                      const Positioned(
+                        top: AppSpacing.s48 + AppSpacing.s12,
+                        child: _SetupTip(),
+                      ),
                   ],
                 ),
           onLeave: () => unawaited(_exit()),
@@ -824,19 +882,25 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
 
 /// The setup time left, on top of the camera once both setups are open
 /// (P12): "남은 시간: 8초", the number large, on white, on the warning
-/// color in the last seconds before the server cancels the match.
+/// color in the last seconds before the server cancels the match. While the
+/// user is ready it stands still and says 멈춤 (2026-11-29).
 class _SetupTimeLeft extends StatelessWidget {
-  const _SetupTimeLeft({required this.seconds, required this.urgent});
+  const _SetupTimeLeft({
+    required this.seconds,
+    required this.urgent,
+    this.paused = false,
+  });
 
   final int seconds;
   final bool urgent;
+  final bool paused;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Semantics(
       liveRegion: true,
-      label: '자세 세팅 남은 시간 $seconds초',
+      label: paused ? '자세 세팅 남은 시간 $seconds초, 멈춤' : '자세 세팅 남은 시간 $seconds초',
       child: ExcludeSemantics(
         child: DecoratedBox(
           decoration: BoxDecoration(
@@ -861,9 +925,40 @@ class _SetupTimeLeft extends StatelessWidget {
                     ),
                   ),
                   const TextSpan(text: '초'),
+                  if (paused) const TextSpan(text: ' · 멈춤'),
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The setup tip under the time left (PM, 2026-11-29): one line on a white
+/// card with an ink edge, every few seconds.
+class _SetupTip extends StatelessWidget {
+  const _SetupTip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(AppRadius.small),
+          border: Border.all(color: AppColors.ink),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s12,
+            vertical: AppSpacing.s4,
+          ),
+          child: Text(
+            _OnlineBattleScreenState.setupTip,
+            style: Theme.of(context).textTheme.stageName,
           ),
         ),
       ),
