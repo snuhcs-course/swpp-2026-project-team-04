@@ -28,14 +28,13 @@ import '../theme/app_theme.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import '../viewmodels/ranking_ladder_viewmodel.dart';
 import '../viewmodels/rep_counter_viewmodel.dart';
-import '../widgets/accent_button.dart';
 import '../widgets/battle_arena.dart';
+import '../widgets/battle_ended_view.dart';
 import '../widgets/battle_camera_view.dart';
 import '../widgets/battle_online_events.dart';
 import '../widgets/battle_stage_model.dart';
 import '../widgets/character_figure.dart';
 import '../widgets/exit_dialog.dart';
-import '../widgets/grid_background.dart';
 import '../widgets/sound_battle.dart';
 import 'battle_screen.dart'
     show BattleScreen, BattleSetupListener, PersonTrackingPauseNotice;
@@ -342,6 +341,13 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
         : event;
   }
 
+  /// A battle a player left (forfeit) or whose player stayed away
+  /// (disconnect): it keeps a form report when the round ran and the user
+  /// had at least one counted rep (2026-11-29), so its result, then and
+  /// from the archive, has the talk and the detailed report as a battle
+  /// that ran to its end has.
+  static const endedEarlyReasons = {'forfeit', 'disconnect_timeout'};
+
   void _syncRound() {
     if (session.roundRunning && !_roundStarted) {
       _roundStarted = true;
@@ -357,7 +363,10 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
     if (!_reportCreated &&
         _roundStarted &&
         session.phase == OnlinePhase.finished &&
-        (reason == 'time_up' || reason == 'ko')) {
+        (reason == 'time_up' ||
+            reason == 'ko' ||
+            (endedEarlyReasons.contains(reason) &&
+                _counter.repRecords.any((rep) => rep.valid)))) {
       _reportCreated = true;
       final endedAt =
           (session.result?['ended_at_ms'] as int?) ?? session.serverNow;
@@ -366,7 +375,8 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
         endedAt: DateTime.fromMillisecondsSinceEpoch(endedAt),
         opponentName: session.opponent!.name,
         exercise: session.exercise,
-        roundLength: reason == 'ko'
+        // A battle a player left keeps the time played, as a KO does.
+        roundLength: reason != 'time_up'
             ? BattleRules.koRoundLength(
                 Duration(milliseconds: endedAt - session.startAtMs!),
                 fullRound,
@@ -1029,7 +1039,6 @@ class _Ended extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final title = session.matchUnconfirmed
         ? '경기를 확인할 수 없어요'
         : switch (session.phase) {
@@ -1037,45 +1046,11 @@ class _Ended extends StatelessWidget {
             OnlinePhase.cancelled => '경기 취소',
             _ => '연결 오류',
           };
-    final message = messageFor(session);
-    return Scaffold(
-      body: GridBackground(
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.s24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: text.headlineMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.s12),
-                  Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: text.bodyLarge?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s24),
-                  if (onRematch case final rematch?) ...[
-                    AccentButton(title: '다시 매칭', onPressed: rematch),
-                    const SizedBox(height: AppSpacing.s8),
-                    TextButton(
-                      onPressed: onHome,
-                      child: const Text('홈으로 돌아가기'),
-                    ),
-                  ] else
-                    AccentButton(title: '홈으로 돌아가기', onPressed: onHome),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+    return BattleEndedView(
+      title: title,
+      message: messageFor(session),
+      onHome: onHome,
+      onRematch: onRematch,
     );
   }
 }

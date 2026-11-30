@@ -30,6 +30,7 @@ class MatchRecord {
     this.feedbackSummary,
     this.isOnline,
     this.opponentLeft = false,
+    this.endedEarly = false,
   });
 
   final ExerciseType exercise;
@@ -73,6 +74,10 @@ class MatchRecord {
   /// An online battle won because the opponent forfeited or dropped out; the
   /// result screen then says so instead of the score gap.
   final bool opponentLeft;
+
+  /// An online battle ended because a player forfeited or dropped out, won
+  /// or lost: a battle with no form report then says why (2026-11-29).
+  final bool endedEarly;
 
   /// The battle's one-line form feedback; null when none was stored, e.g.
   /// for a battle saved before feedback was kept.

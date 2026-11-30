@@ -1259,8 +1259,64 @@ void main() {
       final result = await showResult(tester);
       expect(result.departure, BattleDeparture.opponentLeft);
       expect(result.outcome, MatchOutcome.win);
-      // No form report: the round did not end by time or KO.
+      // No form report: the user had no counted rep (2026-11-29).
       expect(result.form, isNull);
+      expect(await reports.list(), isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    for (final (reason, outcome) in [
+      ('forfeit', 'win'),
+      ('disconnect_timeout', 'loss'),
+    ]) {
+      testWidgets('$reason ($outcome) after my counted rep keeps the form '
+          'report, with the time played, and sends it, so the result has the '
+          'talk and the detailed report (2026-11-29)', (tester) async {
+        final judge = FakeRepJudge();
+        await open(tester, judge: judge);
+        await play(tester);
+        judge.closeRep();
+        await pose(tester);
+        expect(counter.state.validReps, 1);
+        session.phase = OnlinePhase.finished;
+        session.result = {
+          ..._result(reason, outcome: outcome),
+          'ended_at_ms': session.startAtMs! + 12300,
+        };
+        session.notifyListeners();
+        await tester.pump();
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pump();
+        final report = (await reports.list()).single;
+        expect(report.roundLength, const Duration(seconds: 13));
+        expect(report.reps.where((rep) => rep.valid), hasLength(1));
+        expect(repository.savedFeedback.single.$2, same(report));
+        await wait(tester, 600);
+        final result = await showResult(tester);
+        expect(result.form, same(report));
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('a forfeit after only rejected reps keeps no form report '
+        '(2026-11-29)', (tester) async {
+      final judge = FakeRepJudge();
+      await open(tester, judge: judge);
+      await play(tester);
+      judge.closeRep(reason: RejectReason.insufficientDepth);
+      await pose(tester);
+      expect(counter.state.validReps, 0);
+      session.phase = OnlinePhase.finished;
+      session.result = {
+        ..._result('forfeit'),
+        'ended_at_ms': session.startAtMs! + 12300,
+      };
+      session.notifyListeners();
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      expect(await reports.list(), isEmpty);
+      expect(repository.savedFeedback, isEmpty);
       await tester.pumpWidget(const SizedBox());
     });
 

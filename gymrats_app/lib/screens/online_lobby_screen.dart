@@ -14,6 +14,7 @@ import '../services/friends/friend_repository.dart';
 import '../services/user/user_repository.dart';
 import '../services/online/online_battle_session.dart';
 import '../theme/app_theme.dart';
+import '../widgets/battle_ended_view.dart';
 import '../widgets/battle_stage_model.dart';
 import '../widgets/character_figure.dart';
 import '../widgets/exit_dialog.dart';
@@ -76,6 +77,44 @@ class OnlineLobbyScreen extends StatefulWidget {
   /// (W3).
   final String myCharacter;
   final bool autoJoin;
+
+  /// What an ended search says (2026-11-29): one sentence in the user's
+  /// words, never the server's code or its address.
+  static const searchClosed = '매칭이 종료됐어요. 다시 상대를 찾아주세요.';
+  static const connectionLost = '서버와 연결이 끊겼어요. 인터넷 연결을 확인하고 다시 시도해주세요.';
+
+  /// The ended search's title: 로그인이 필요해요 for the lobby's own [error]
+  /// (no login, or an expired one), 연결 오류 when the connection failed it,
+  /// else 매칭 종료.
+  static String searchEndedTitle(OnlineBattleSession? session, String? error) =>
+      error != null
+      ? '로그인이 필요해요'
+      : session?.phase == OnlinePhase.failed
+      ? '연결 오류'
+      : '매칭 종료';
+
+  /// Why the search ended, in the user's words: the lobby's own [error]
+  /// (a login to make or renew, a friend who did not come), a refused or
+  /// doubled login, or a lost connection; else that it closed.
+  static String searchEndedMessage(
+    OnlineBattleSession? session,
+    String? error,
+  ) {
+    if (error != null) return error;
+    // As the battle's cancel says them.
+    if (session?.serverRestarted ?? false) {
+      return '서버가 다시 시작되어 매칭이 종료됐어요. 다시 상대를 찾아주세요.';
+    }
+    if (session?.matchNotFound ?? false) return '서버에서 이 경기를 찾을 수 없어요.';
+    if (session == null || session.phase != OnlinePhase.failed) {
+      return searchClosed;
+    }
+    if (session.authenticationRejected) return '로그인이 만료됐어요. 다시 로그인해주세요.';
+    if (session.error == OnlineBattleSession.sameAccountError) {
+      return OnlineBattleSession.sameAccountError;
+    }
+    return connectionLost;
+  }
 
   // AI-generated with Claude Code (Opus 5.5), 2026-10-21, reviewed by Jinyoung Park
   /// Where the battle's form feedback is uploaded; null keeps it on the
@@ -489,6 +528,22 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
         ),
       );
     }
+    // A search that ended (the server lost, the login refused, the match
+    // gone before the battle) looks like the battle's cancel: one sentence,
+    // 다시 매칭 and 홈으로 돌아가기 (2026-11-29).
+    if (session?.terminal == true || _error != null) {
+      return BattleEndedView(
+        title: OnlineLobbyScreen.searchEndedTitle(session, _error),
+        message: OnlineLobbyScreen.searchEndedMessage(session, _error),
+        onHome: () => unawaited(_cancelSearch()),
+        onRematch: login == null
+            ? null
+            : () {
+                if (_session != null) _release();
+                unawaited(_join());
+              },
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('실시간 배틀')),
       body: GridBackground(
@@ -516,36 +571,10 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
             Text('캐릭터 · ${CharacterRig.standard.art(widget.myCharacter).name}'),
             const Text('캐릭터는 게임 시작의 캐릭터 줄에서 바꿀 수 있어요.'),
             const SizedBox(height: 24),
-            // Ink words on an amber band (palette B: amber only fills).
-            if (_error ?? session?.error case final text?)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: DecoratedBox(
-                  decoration: AppHighlight.band(AppColors.warning),
-                  child: Padding(
-                    padding: AppHighlight.bandPadding,
-                    child: Text(
-                      text,
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(color: AppColors.ink),
-                    ),
-                  ),
-                ),
-              ),
-            if (session?.terminal == true && session?.error == null)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: Text('매칭이 종료됐어요. 다시 상대를 찾아주세요.'),
-              ),
             // An invite I accepted cannot be sent again from here.
             if (widget.friendBattle?.inviting ?? true)
               FilledButton(
-                onPressed: login == null
-                    ? null
-                    : () {
-                        if (_session != null) _release();
-                        unawaited(_join());
-                      },
+                onPressed: login == null ? null : () => unawaited(_join()),
                 child: Text(switch (widget.friendBattle) {
                   null => '온라인 상대 찾기',
                   final battle => '${battle.friend.nickname}님에게 다시 신청',
