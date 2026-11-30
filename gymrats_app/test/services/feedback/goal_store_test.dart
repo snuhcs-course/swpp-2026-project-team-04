@@ -85,6 +85,30 @@ void main() {
       expect(await SecureGoalStore().read(7, ExerciseType.pushUp), isNull);
     });
 
+    test('a push-up goal saved with the earlier spelling reads as 푸시업 '
+        '(A17)', () async {
+      // The earlier spelling, from its code points: test/ holds only 푸시업.
+      final earlier = String.fromCharCodes(const [0xD478, 0xC26C, 0xC5C5]);
+      final saved = _goal(exercise: ExerciseType.pushUp, target: 6);
+      FlutterSecureStorage.setMockInitialValues({
+        'gymrats.goal.7.pushUp': jsonEncode({
+          ...saved.toJson(),
+          'title': '$earlier 6회 인정받기',
+        }),
+      });
+      final goal = await SecureGoalStore().read(7, ExerciseType.pushUp);
+      expect(goal!.title, '푸시업 6회 인정받기');
+      expect(goal, saved);
+    });
+
+    test('other saved titles read as they were saved', () async {
+      FlutterSecureStorage.setMockInitialValues({
+        'gymrats.goal.7.squat': jsonEncode(_goal().toJson()),
+      });
+      final goal = await SecureGoalStore().read(7, ExerciseType.squat);
+      expect(goal!.title, '스쿼트 20회 인정받기');
+    });
+
     test('a store that fails to read is no goal', () async {
       expect(
         await SecureGoalStore(_BrokenStorage()).read(7, ExerciseType.squat),
