@@ -6,8 +6,11 @@ import 'package:provider/provider.dart';
 import '../main.dart';
 import '../services/friends/friend_repository.dart';
 import '../theme/app_theme.dart';
+import '../viewmodels/auth_viewmodel.dart';
+import '../viewmodels/clothing_tip_viewmodel.dart';
 import '../viewmodels/home_viewmodel.dart';
 import '../widgets/arcade_play_card.dart';
+import '../widgets/clothing_tip_dialog.dart';
 import '../widgets/exercise_sheet.dart';
 import '../widgets/friend_battle_card.dart';
 import '../widgets/lobby_parts.dart';
@@ -22,8 +25,22 @@ class PlayScreen extends StatelessWidget {
   const PlayScreen({super.key});
 
   /// Asks for the exercise, then opens the online lobby. Closing the sheet
-  /// stays here.
+  /// stays here. A new account's first tap shows the clothing tip first.
   Future<void> _startOnline(BuildContext context) async {
+    final tip = context.read<ClothingTipViewModel?>();
+    final accountId = tip == null
+        ? null
+        : context.read<AuthViewModel>().account?.id;
+    if (tip != null && accountId != null && await tip.take(accountId)) {
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const ClothingTipDialog(),
+      );
+      if (!context.mounted) return;
+    }
+    if (!context.mounted) return; // The account read above may have waited.
     // P11: no "온라인 1v1 · 30초" line; the weekly rankings under the cards.
     final exercise = await showExerciseSheet(
       context,

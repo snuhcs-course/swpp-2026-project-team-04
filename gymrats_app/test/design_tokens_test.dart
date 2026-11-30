@@ -63,6 +63,7 @@ const _checked = [
   'lib/widgets/character_figure.dart',
   'lib/widgets/character_motion.dart',
   'lib/widgets/character_motion_data.dart',
+  'lib/widgets/clothing_tip_dialog.dart',
   'lib/widgets/coach_graphics.dart',
   'lib/widgets/coach_parts.dart',
   'lib/widgets/coach_stage.dart',
