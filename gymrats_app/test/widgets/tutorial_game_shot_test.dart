@@ -12,6 +12,7 @@ import 'package:gymrats_app/widgets/battle_fx_motion.dart';
 import 'package:gymrats_app/widgets/battle_reject_sign.dart';
 import 'package:gymrats_app/widgets/battle_stage.dart';
 import 'package:gymrats_app/widgets/character_figure.dart';
+import 'package:gymrats_app/widgets/character_idle_rig.dart';
 import 'package:gymrats_app/widgets/chest_height_overlay.dart';
 import 'package:gymrats_app/widgets/squat_height_overlay.dart';
 import 'package:gymrats_app/widgets/tutorial_game_shot.dart';
@@ -385,6 +386,38 @@ void main() {
         expect(frame.star!.rotation, 8, reason: '$step');
       }
     }
+  });
+
+  testWidgets('a fighter in the idle pose stands in the rest pose of '
+      'its stage motion (A16); 물렁범 and a blow draw the rig poses', (
+    tester,
+  ) async {
+    final parts = CharacterIdleRig.standard;
+    // GYM마우스 against 물렁범 for push-ups.
+    await show(tester, TutorialGameScene.of(pushUp, TutorialStep.fail));
+    var frame = stage(tester).frame;
+    expect(frame.me.pose, BattlePose.idle);
+    expect(frame.me.idle, same(parts.motionOf('mouse', IdleKind.stage)!.rest));
+    expect(frame.opponent.idle, isNull);
+    await show(tester, TutorialGameScene.of(pushUp, TutorialStep.battle));
+    frame = stage(tester).frame;
+    expect(frame.me.idle, isNull);
+    expect(frame.opponent.idle, isNull);
+    // 펭뚱이 against 그루 for squats.
+    await show(
+      tester,
+      TutorialGameScene.of(ExerciseType.squat, TutorialStep.fail),
+    );
+    frame = stage(tester).frame;
+    expect(
+      frame.me.idle,
+      same(parts.motionOf('penguin', IdleKind.stage)!.rest),
+    );
+    expect(frame.opponent.pose, BattlePose.idle);
+    expect(
+      frame.opponent.idle,
+      same(parts.motionOf('kangaroo', IdleKind.stage)!.rest),
+    );
   });
 
   group('the welcome clip (TutShotOnline, 3 s a loop)', () {

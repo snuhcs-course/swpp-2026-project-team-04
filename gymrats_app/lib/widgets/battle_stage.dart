@@ -393,6 +393,7 @@ class _FighterView extends StatelessWidget {
               pose: fighter.pose,
               side: side,
               flash: fighter.flash,
+              idle: fighter.idle,
             ),
     );
     final Widget lit;

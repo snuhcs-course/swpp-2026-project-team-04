@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import 'battle_fx_motion.dart';
 import 'battle_stage_model.dart';
 import 'character_draw_patch.dart';
+import 'character_idle_rig.dart';
 import 'character_motion.dart';
 
 /// One character in one pose, in a team's color (W3 spec 3 and 6).
@@ -20,6 +21,9 @@ import 'character_motion.dart';
 /// [characterId] draws the default character (`mouse`). It does not move:
 /// the stage and the selection preview move it. 그루 has the inner tail fur
 /// of home's motion here too (user, 2026-11-14, W4 spec 10.1).
+///
+/// In the idle pose, [idle] (a frame of the character's idle motion of its
+/// parts, A16 spec 2) is drawn in place of the rig's idle pose.
 class CharacterFigure extends StatelessWidget {
   const CharacterFigure({
     super.key,
@@ -28,6 +32,7 @@ class CharacterFigure extends StatelessWidget {
     this.side = BattleSide.me,
     this.flash = false,
     this.scale = 1,
+    this.idle,
   });
 
   final String characterId;
@@ -41,10 +46,15 @@ class CharacterFigure extends StatelessWidget {
 
   final double scale;
 
+  /// The idle motion's frame to draw in the idle pose; null draws the rig's
+  /// idle pose. Other poses ignore it.
+  final CharacterIdlePose? idle;
+
   @override
   Widget build(BuildContext context) {
     final rig = CharacterRig.standard;
     final art = rig.art(characterId);
+    final frame = pose == BattlePose.idle ? idle : null;
     return CustomPaint(
       size: Size(rig.boxWidth * scale, rig.boxHeight * scale),
       painter: CharacterFigurePainter(
@@ -56,15 +66,24 @@ class CharacterFigure extends StatelessWidget {
             : AppColors.opponent,
         flash: flash,
         patches: CharacterMotionRig.standard.stagePatchOf(art.id),
+        values: frame?.pose,
+        tags: frame == null
+            ? null
+            : CharacterMotionRig.standard.tagsOf(frame.expression, art.id),
+        flags: frame?.flags ?? const {},
       ),
     );
   }
 }
 
-/// A [CharacterFigure] standing idle and moving as its character does
-/// (spec 6 "대기 움직임"): hopping, rocking or stretching about its feet,
-/// on its own clock. Off when the device asks for reduced motion. For the
-/// selection screen's preview, and anywhere a character stands alone.
+/// A [CharacterFigure] standing idle and moving as its character does, on
+/// its own clock, for anywhere a character stands alone (캐릭터 선택, 친구
+/// 대기, 친구 초대, 아케이드 지도, 매칭 대기). A character with an idle
+/// motion of its parts makes its `select` motion (A16 spec 2: knees,
+/// arms, gloves, head and tail); 물렁범 and RepBot keep the W3 motion of the
+/// whole picture (spec 6 "대기 움직임": hopping, rocking or stretching about
+/// its feet). When the device asks for reduced motion it holds still: the
+/// motion's rest pose, or the rig's idle pose.
 class CharacterIdleFigure extends StatefulWidget {
   const CharacterIdleFigure({
     super.key,
@@ -112,6 +131,21 @@ class _CharacterIdleFigureState extends State<CharacterIdleFigure>
 
   @override
   Widget build(BuildContext context) {
+    final parts = CharacterIdleRig.standard.motionFor(
+      widget.characterId,
+      IdleKind.select,
+    );
+    if (parts != null) {
+      return ValueListenableBuilder<double>(
+        valueListenable: _now,
+        builder: (context, now, _) => CharacterFigure(
+          characterId: widget.characterId,
+          side: widget.side,
+          scale: widget.scale,
+          idle: _still ? parts.rest : parts.frameAt(now),
+        ),
+      );
+    }
     final rig = CharacterRig.standard;
     final motion = rig.art(widget.characterId).idleMotion;
     final scale = widget.scale;
@@ -148,13 +182,17 @@ class BattleCharacters {
   String of(BattleSide side) => side == BattleSide.me ? me : opponent;
 
   /// What these characters change in the stage's effects (spec 6): their
-  /// own idle motions, the opponent's running 230 ms later, and the hit
-  /// star where the blows land.
+  /// own idle motions (A16: the `stage` motion of the parts where the
+  /// character has one, else the W3 motion of the whole picture), the
+  /// opponent's running 230 ms later, and the hit star where the blows land.
   BattleFxCast get cast {
     final rig = CharacterRig.standard;
+    final parts = CharacterIdleRig.standard;
     return BattleFxCast(
       meIdle: rig.art(me).idleMotion,
       opponentIdle: rig.art(opponent).idleMotion,
+      meIdleParts: parts.motionFor(me, IdleKind.stage),
+      opponentIdleParts: parts.motionFor(opponent, IdleKind.stage),
       opponentIdleOffsetMs: rig.idleOpponentOffsetMs,
       hitStarDx: rig.hitStarDx,
       hitStarUp: rig.hitStarUp,

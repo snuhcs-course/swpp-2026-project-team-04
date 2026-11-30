@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -11,6 +10,7 @@ import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/widgets/battle_fx_motion.dart';
 import 'package:gymrats_app/widgets/battle_stage_model.dart';
 import 'package:gymrats_app/widgets/character_figure.dart';
+import 'package:gymrats_app/widgets/character_idle_rig.dart';
 import 'package:gymrats_app/widgets/character_motion.dart';
 
 /// The design's shots (W3 spec 0): 2x, the box's (0, 0) at pixel (60, 24),
@@ -162,9 +162,22 @@ void main() {
         )
         .transform;
 
-    testWidgets('moves as its character idles, about its feet, at its scale', (
+    /// The torso's numbers in [pose]: enough to tell two frames apart.
+    List<double> torso(CharacterIdlePose pose) => [
+      for (final move in pose.pose.transform('torso')) ...move.values,
+    ];
+
+    CharacterIdlePose? drawn(WidgetTester tester) =>
+        tester.widget<CharacterFigure>(find.byType(CharacterFigure)).idle;
+
+    testWidgets('a character with an idle motion of its parts makes its '
+        'select motion, at its scale, without moving the whole picture', (
       tester,
     ) async {
+      final motion = CharacterIdleRig.standard.motionOf(
+        'kangaroo',
+        IdleKind.select,
+      )!;
       await pump(
         tester,
         const CharacterIdleFigure(characterId: 'kangaroo', scale: 1.5),
@@ -173,11 +186,72 @@ void main() {
         tester.getSize(find.byType(CharacterFigure)),
         const Size(210, 240),
       );
-      await tester.pump(const Duration(milliseconds: 230));
-      // The top of the hop: 6 px times the scale, straight up.
-      final hop = transform(tester).getTranslation();
-      expect(hop.y, closeTo(-6 * 1.5, 1e-6));
-      expect(hop.x, closeTo(0, 1e-6));
+      expect(
+        find.descendant(
+          of: find.byType(CharacterIdleFigure),
+          matching: find.byType(Transform),
+        ),
+        findsNothing,
+      );
+      expect(torso(drawn(tester)!), torso(motion.frameAt(0)));
+      await tester.pump(const Duration(milliseconds: 920));
+      // In the one-two (A16 spec 2) at 920 ms.
+      final now = torso(drawn(tester)!);
+      final want = torso(motion.frameAt(920));
+      for (var i = 0; i < want.length; i++) {
+        expect(now[i], closeTo(want[i], 1e-6));
+      }
+      expect(now, isNot(torso(motion.frameAt(0))));
+    });
+
+    testWidgets('every character with parts makes its select motion, and '
+        '물렁범 and RepBot keep the W3 one', (tester) async {
+      for (final id in ['mouse', 'kangaroo', 'bear', 'penguin']) {
+        final motion = CharacterIdleRig.standard.motionOf(id, IdleKind.select)!;
+        await pump(
+          tester,
+          CharacterIdleFigure(key: ValueKey(id), characterId: id),
+        );
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(torso(drawn(tester)!), torso(motion.frameAt(600)), reason: id);
+        expect(
+          find.descendant(
+            of: find.byType(CharacterIdleFigure),
+            matching: find.byType(Transform),
+          ),
+          findsNothing,
+          reason: id,
+        );
+      }
+      for (final id in ['seal', CharacterRig.botId]) {
+        await pump(
+          tester,
+          CharacterIdleFigure(key: ValueKey(id), characterId: id),
+        );
+        expect(drawn(tester), isNull, reason: id);
+        expect(
+          find.descendant(
+            of: find.byType(CharacterIdleFigure),
+            matching: find.byType(Transform),
+          ),
+          findsOneWidget,
+          reason: id,
+        );
+      }
+    });
+
+    testWidgets('물렁범 keeps the W3 motion: stretching about its feet, at '
+        'its scale', (tester) async {
+      await pump(
+        tester,
+        const CharacterIdleFigure(characterId: 'seal', scale: 1.5),
+      );
+      expect(drawn(tester), isNull);
+      await tester.pump(const Duration(milliseconds: 275));
+      // A quarter of the seal's 1100 ms: tallest and narrowest.
+      final m = transform(tester);
+      expect(m.entry(0, 0), closeTo(0.97, 1e-6));
+      expect(m.entry(1, 1), closeTo(1.03, 1e-6));
       final paint = tester.widget<Transform>(
         find.descendant(
           of: find.byType(CharacterIdleFigure),
@@ -185,48 +259,35 @@ void main() {
         ),
       );
       expect(paint.origin, const Offset(70 * 1.5, 150 * 1.5));
-      await tester.pump(const Duration(milliseconds: 230));
-      expect(transform(tester).getTranslation().y, closeTo(0, 1e-6));
     });
 
-    testWidgets('rocks and stretches as the rig says', (tester) async {
-      await pump(tester, const CharacterIdleFigure(characterId: 'seal'));
-      await tester.pump(const Duration(milliseconds: 275));
-      // A quarter of the seal's 1100 ms: tallest and narrowest.
-      final m = transform(tester);
-      expect(m.entry(0, 0), closeTo(0.97, 1e-6));
-      expect(m.entry(1, 1), closeTo(1.03, 1e-6));
-      // A new figure, on its own clock.
-      await pump(
-        tester,
-        const CharacterIdleFigure(
-          key: ValueKey('penguin'),
-          characterId: 'penguin',
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 325));
-      // A quarter of the penguin's 1300 ms: leaning the full 4 degrees.
-      final lean = transform(tester);
-      expect(
-        math.atan2(lean.entry(1, 0), lean.entry(0, 0)) * 180 / math.pi,
-        closeTo(4, 0.05),
-      );
-    });
-
-    testWidgets('holds still when the device asks for less motion', (
-      tester,
-    ) async {
+    testWidgets('holds still when the device asks for less motion: the rest '
+        'pose of the parts, or no move of the whole picture', (tester) async {
+      final motion = CharacterIdleRig.standard.motionOf(
+        'kangaroo',
+        IdleKind.select,
+      )!;
       await pump(
         tester,
         const CharacterIdleFigure(characterId: 'kangaroo'),
         still: true,
       );
-      await tester.pump(const Duration(milliseconds: 230));
+      await tester.pump(const Duration(milliseconds: 920));
+      expect(drawn(tester), same(motion.rest));
+      await pump(
+        tester,
+        const CharacterIdleFigure(key: ValueKey('seal'), characterId: 'seal'),
+        still: true,
+      );
+      await tester.pump(const Duration(milliseconds: 275));
       expect(transform(tester), Matrix4.identity());
       // And moves again once it may.
-      await pump(tester, const CharacterIdleFigure(characterId: 'kangaroo'));
-      await tester.pump(const Duration(milliseconds: 230));
-      expect(transform(tester).getTranslation().y, lessThan(0));
+      await pump(
+        tester,
+        const CharacterIdleFigure(key: ValueKey('seal'), characterId: 'seal'),
+      );
+      await tester.pump(const Duration(milliseconds: 275));
+      expect(transform(tester), isNot(Matrix4.identity()));
     });
 
     testWidgets('wears the side\'s color and draws the character asked for', (
@@ -263,12 +324,30 @@ void main() {
       expect(cast.opponentIdle, same(rig.art('bear').idleMotion));
       expect(cast.opponentIdleOffsetMs, 230);
       expect((cast.hitStarDx, cast.hitStarUp), (48, 58));
+      // A16: the stage motions of their parts.
+      final parts = CharacterIdleRig.standard;
+      expect(cast.meIdleParts, same(parts.motionOf('penguin', IdleKind.stage)));
+      expect(
+        cast.opponentIdleParts,
+        same(parts.motionOf('bear', IdleKind.stage)),
+      );
+    });
+
+    test('물렁범 and RepBot have no motion of their parts on the stage', () {
+      final cast = const BattleCharacters(me: 'seal', opponent: 'bot').cast;
+      expect(cast.meIdleParts, isNull);
+      expect(cast.opponentIdleParts, isNull);
+      expect(cast.meIdle, same(rig.art('seal').idleMotion));
     });
 
     test('an unknown id idles as the default mouse', () {
       final cast = const BattleCharacters(me: 'rabbit', opponent: '').cast;
       expect(cast.meIdle, same(rig.art('mouse').idleMotion));
       expect(cast.opponentIdle, same(rig.art('mouse').idleMotion));
+      expect(
+        cast.meIdleParts,
+        same(CharacterIdleRig.standard.motionOf('mouse', IdleKind.stage)),
+      );
     });
 
     test('two with the same characters are equal', () {

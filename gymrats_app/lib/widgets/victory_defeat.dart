@@ -6,6 +6,7 @@ import '../models/character_rig.dart';
 import '../theme/app_theme.dart';
 import 'battle_fx_motion.dart' show BattlePose;
 import 'battle_stage_model.dart' show BattleSide;
+import 'character_idle_rig.dart';
 import 'character_motion.dart' show MotionEase;
 import 'victory_motion.dart';
 import 'victory_scene.dart';
@@ -592,18 +593,28 @@ extension VictoryDefeatScene on VictoryScene {
     bool mirrored = false,
     double opacity = 1,
     double? idleMs,
-  }) => VictoryFighter(
-    characterId: characterId,
-    side: side,
-    foot: foot,
-    scale: scale,
-    mirrored: mirrored,
-    opacity: opacity,
-    pose: pose,
-    idle: idleMs == null
-        ? IdleSample.rest
-        : CharacterRig.standard.art(characterId).idleMotion.sampleAt(idleMs),
-  );
+  }) {
+    // A character with an idle motion of its parts moves them (A16, the
+    // stage motion; its rest pose outside the guard), not the whole picture.
+    final parts = pose == BattlePose.idle
+        ? CharacterIdleRig.standard.motionFor(characterId, IdleKind.stage)
+        : null;
+    return VictoryFighter(
+      characterId: characterId,
+      side: side,
+      foot: foot,
+      scale: scale,
+      mirrored: mirrored,
+      opacity: opacity,
+      pose: pose,
+      idle: idleMs == null || parts != null
+          ? IdleSample.rest
+          : CharacterRig.standard.art(characterId).idleMotion.sampleAt(idleMs),
+      parts: parts == null
+          ? null
+          : (idleMs == null ? parts.rest : parts.frameAt(idleMs)),
+    );
+  }
 
   VictorySpark? _spark(double t) {
     if (t < VictoryDefeat.punchMs || t >= VictoryDefeat.sparkGoneMs) {

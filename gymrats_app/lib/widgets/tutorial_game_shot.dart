@@ -432,11 +432,21 @@ class TutorialGameShot extends StatelessWidget {
     final meet = BattleFx.meetX(s.share);
     final fightAt = s.knockout ? _knockoutMeet : meet;
     final struck = s.hit >= 1;
+    // A still: a character with an idle motion of its parts stands in that
+    // motion's rest pose (A16, the stage motion).
+    final cast = _characters().cast;
     BattleFxFighter fighter({
       required BattlePose pose,
       required double footX,
       required bool mine,
     }) => BattleFxFighter(
+      idle: pose == BattlePose.idle
+          ? cast.idlePoseAt(
+              mine ? BattleSide.me : BattleSide.opponent,
+              0,
+              still: true,
+            )
+          : null,
       pose: pose,
       footX: footX,
       footY: BattleFx.groundY,
