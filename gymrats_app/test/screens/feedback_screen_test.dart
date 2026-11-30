@@ -453,6 +453,24 @@ void main() {
     expect(find.text('${(6 * 80 * 0.64).round()}'), findsOneWidget);
   });
 
+  testWidgets('an entered weight with a decimal is named as entered, as the '
+      'hold report and the archive name it (2026-11-30)', (tester) async {
+    phone(tester, height: 4000);
+    final report = feedbackReport(depths: List.filled(6, 1.2));
+    await tester.pumpWidget(
+      app(
+        FeedbackScreen(
+          report: report,
+          form: FeedbackViewModel.fromReport(report).state.form,
+          metrics: ReportMetrics.of(report, weightKg: 72.5),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('체중 72.5 kg 기준'), findsNWidgets(2));
+    expect(find.text('체중 73 kg 기준'), findsNothing);
+  });
+
   group('자세 분석 자세히 보기 (D-3 detail)', () {
     testWidgets('opens from the report and goes back', (tester) async {
       await show(tester, feedbackReport());
