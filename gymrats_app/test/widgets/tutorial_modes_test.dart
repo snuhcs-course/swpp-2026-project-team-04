@@ -337,13 +337,24 @@ void main() {
       );
       // The near arm's edge is the tile's color: amber on a hold's tile,
       // white on a rep's (the design's stroke of the tile's background).
+      PaintPattern edge(Color color) => paints
+        ..something((method, arguments) {
+          if (method != #drawPath) return false;
+          final paint = arguments[1] as Paint;
+          return paint.style == PaintingStyle.stroke &&
+              paint.color.toARGB32() == color.toARGB32();
+        });
       expect(
         find.byWidget(tiles.evaluate().last.widget),
-        paints..path(style: PaintingStyle.stroke, color: AppColors.warning),
+        edge(AppColors.warning),
       );
       expect(
         find.byWidget(tiles.evaluate().first.widget),
-        paints..path(style: PaintingStyle.stroke, color: AppColors.card),
+        edge(AppColors.card),
+      );
+      expect(
+        find.byWidget(tiles.evaluate().last.widget),
+        isNot(edge(AppColors.card)),
       );
     });
 
