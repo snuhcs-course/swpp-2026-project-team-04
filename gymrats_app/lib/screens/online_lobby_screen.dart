@@ -153,6 +153,12 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
   bool _opened = false;
   bool _authFailureHandled = false;
   String? _error;
+
+  /// The page last built, and whether the lobby is closing: while its route
+  /// goes, the lobby keeps showing that page instead of the plain one the
+  /// released search would leave (2026-11-30).
+  Widget? _shown;
+  bool _closing = false;
   late final AnimationController _radar;
   Timer? _elapsedTimer;
   final _searchClock = Stopwatch();
@@ -269,7 +275,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
   }
 
   Future<void> _join() async {
-    if (_session != null) return;
+    if (_session != null || _closing) return;
     final session = _start()?..addListener(_changed);
     setState(() {});
     await session?.connect();
@@ -358,8 +364,9 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
     // rather than exposing the old manual-entry screen after leaving a match.
     // The battle may have handed over to the result screen, which then sits
     // on top: only the lobby's own route goes.
-    _release();
     final route = ModalRoute.of(context);
+    _closing = route != null && route.isActive;
+    _release();
     if (route == null || !route.isActive) return;
     if (route.isCurrent) {
       Navigator.pop(context);
@@ -369,10 +376,13 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
   }
 
   Future<void> _cancelSearch() async {
+    if (_closing) return;
+    final close = mounted && Navigator.of(context).canPop();
+    _closing = close;
     _release();
     if (!mounted) return;
     setState(() {});
-    if (Navigator.of(context).canPop()) Navigator.pop(context);
+    if (close) Navigator.pop(context);
   }
 
   Future<void> _askToLeave() async {
@@ -473,6 +483,11 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (_closing && _shown != null) return _shown!;
+    return _shown = _page(context);
+  }
+
+  Widget _page(BuildContext context) {
     final session = _session, login = widget.auth.session;
     final busy = session != null && !session.terminal;
     if (busy && session.opponent != null) {
