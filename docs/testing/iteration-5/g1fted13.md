@@ -2998,3 +2998,62 @@ flutter test test/widgets/report_parts_test.dart test/widgets/report_charts_test
 - 6.13 Arcade hold result → hold_stage_screen_test 'a clear links to its report; the report opens on top with …' (tap and report kept), 'a fail links to its report too, under its reasons' (full width, white)
 - 6.14 Sizes → result_report_test 'at 1.3x on a 320x640 phone nothing overflows', feedback_screen_test '… at 1.3x text on a 320 x 780 phone: …', report_parts_test "at 320 wide with text at 1.3x, in the app's fonts (SPEC 1)" group
 - 6.15 → design_tokens_test 'lib/widgets/report_parts.dart uses only design tokens', '… report_charts.dart …'; `flutter analyze` and `flutter test` above
+
+#### 2026-12-02 · code at commits `ec67316` to `eec2806` (eight commits and a merge of PR 1's branch at `38d9b34`) · step A20 PR 2 `feat/iter5-report-redesign-2` (리포트 다시 그리기: 자세 분석 화면, 버티기 리포트; the same Unexpected task, local step A20.2)
+The form analysis screen (SPEC 4) and the hold report (SPEC 5) are redrawn from the confirmed designs (`RpF2`, `Rp9A`–`Rp12E`, `RpPA`, `RpH`). PR 1 (#132) did the game report and the detailed report. Calculations, the server, the storage, the scoring rules and the features are unchanged; the new values only read what the report already keeps (each counted rep's bottom hip or elbow angle from the stored samples, each rep's depth in time order).
+
+Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule):
+
+```sh
+cd gymrats_app
+flutter pub get
+flutter analyze
+flutter test
+flutter test test/services/feedback/rep_bottom_angles_test.dart test/widgets/report_figures_test.dart \
+  test/widgets/report_charts_test.dart test/screens/feedback_screen_test.dart \
+  test/viewmodels/feedback_viewmodel_test.dart test/services/feedback/report_coach_line_test.dart \
+  test/services/feedback/hold_metrics_test.dart test/screens/hold_report_screen_test.dart \
+  test/design_tokens_test.dart
+```
+
+- **Tests on `eec2806`:**
+  - `flutter analyze` found no issues.
+  - The full `flutter test`: 6083 passed, 0 failed, 10 skipped (the suite's usual skips; none in this change).
+  - Each commit was run in full before it was made: `ec67316` 6066, `088c14f` 6065, `d26992e` 6076, `93e4e60` 6080, `8d7efe4` 6082, `0696a67` 6082, `eec2806` 6083 passed (0 failed, 10 skipped each). `4339e02`'s run had 6070 passed and 1 failed: the online battle timer test, which passed 3 of 3 when run alone; no online file is in this change.
+  - No fake was added. The tests use the existing `InMemoryHoldRecordStore`, `MemoryCharacterStore` and the report fixtures in `test/widgets/feedback_test_reports.dart`; no network, server, camera or ML Kit.
+- **Coverage:** not measured on this PC. TODO(Woohyun Song): copy PR 2's CI comment "Tests and coverage (GitHub Actions)" on the pushed HEAD (Model, ViewModel, Service, View, server; date, run link). The reviewers' per-file runs on the changed files: `rep_bottom_angles.dart` 100%, `report_coach_line.dart` 100%, `feedback_viewmodel.dart` 100%, `hold_metrics.dart` 98.9%, `hold_report_screen.dart` 100% (99.7% before `8d7efe4`), `feedback_screen.dart` 99.8%, `report_parts.dart` 99.6%, `report_charts.dart` 97.0%, `report_figures.dart` 94.6% (its misses are `shouldRepaint` bodies).
+- **Review:** the `reviewer` subagent reviewed the four phases in two runs and a re-review.
+  - Phases 5–6 (`ec67316`, `088c14f`, the bottom angles and the form analysis screen): CHANGES_REQUESTED. Major: no PR 2 Design doc changes entry; the left-arm sentence and the elbow's uneven sentence had no test (SPEC 6.11). Minor: the elbow figure's head rose above its box from about 125°; three radii repeated tokens; the note changed a line height; small differences from the boards (fill ends, gaps, baseline); two places ordered the reps. Fixed in `93e4e60`, except Oxanium 400, which the app does not bundle (700 and 800 only), so it would draw the same.
+  - Phases 7–8 (`4339e02`, `d26992e`, the hold coach line and the hold report) with the 5–6 fixes: CHANGES_REQUESTED. Major: the first record's words and the rising and trophy badges had no test; no hold test at 320 × 1.3 (SPEC 6.12, 6.14). Minor: the score checked against the code instead of its formula, a check that could not fail, the star pill count, three differences from `RpH`, Design doc credits. All fixed in `8d7efe4`; `RpH`'s gaps, round held spans and the four-point chart's positions now match the board.
+  - Re-review of `8d7efe4` and `0696a67` (on exported copies, while the screenshots ran in the worktree): APPROVE. Analyze clean and the full suite 6082/0/10 on both; `hold_report_screen.dart` at 100 % line coverage. Two Minors: no test pinned the held spans' round ends (added in `eec2806`), and two stale references in the local progress notes (fixed).
+- **Found in the screenshots:** the angle notes broke inside a word at 360 ('앉을수 / 록', '깊 / 이'). The notes and the good points' lines now keep words whole as the badges do (`0696a67`).
+- **Changed existing tests:** only the parts bound to the old look; what they checked (values, words, behaviour) is kept.
+  - P13/P14 송현우's tests, under the A20.2 exception lines (PM approval 12/1): `hold_report_screen_test` (the score panel's 'HOLD SCORE'; tile labels read '유지율 92%, 우수' in the shared tile's order with the same values and grades; '오늘' is '이번' as the chart's last name; `_Row` is gone, so the weight sentence is checked under the tile row; badges found by their labels; the coach line from its pieces; the held spans read from the painter's round boxes), `hold_metrics_test` (the coach line in the character's voice; the highlight kinds), `feedback_screen_test` (the depth, hip and elbow line charts became the bars and figures; the split rows' track by its key; the notes found with whole-word joiners), `feedback_viewmodel_test` (one test added for the reps' time order).
+  - My own `feedback_charts_test` and `feedback_parts_test` lost the tests of the removed charts and panel.
+- **Phone check:** TODO(Woohyun Song): the SPEC 7 items of PR 2 (the list given after the screenshots).
+- **Screenshots:** rendered from the branch's widgets at `0696a67`'s code by a temporary widget test kept outside the repo (360 wide at pixel ratio 1.5 = 540 px, the app's fonts and light theme, made-up data close to the boards' numbers, body weight 70 kg, the seal as the picked character). They are not phone photos and have no status bar. Each long screen is cut at the grey gap nearest its middle. Every saved PNG was checked to have no transparent pixel, and each was looked at against its board.
+
+![자세 분석 스쿼트 위](../../images/testing/a20-report-redesign/form-analysis-squat-top.png) ![자세 분석 스쿼트 아래](../../images/testing/a20-report-redesign/form-analysis-squat-bottom.png) ![자세 분석 푸시업 위](../../images/testing/a20-report-redesign/form-analysis-pushup-top.png) ![자세 분석 푸시업 아래](../../images/testing/a20-report-redesign/form-analysis-pushup-bottom.png) ![버티기 리포트 위](../../images/testing/a20-report-redesign/hold-report-top.png) ![버티기 리포트 아래](../../images/testing/a20-report-redesign/hold-report-bottom.png)
+
+*From the left: the form analysis screen for a squat (top and bottom) and a push-up (top and bottom), the hold report (top and bottom).*
+
+| Layer | File | What it covers |
+|---|---|---|
+| Service | `test/services/feedback/rep_bottom_angles_test.dart` (new) | each rep's window (after the previous rep, up to and with its own); each counted rep's least hip angle, reps without a value left out; fewer than three: none; alike up to a 30° spread; the elbow from both arms' least values or one arm, each arm's mean (none under three); the view model's hip and elbow ranges and the deepest counted rep's place |
+| Service | `test/services/feedback/report_coach_line_test.dart` (updated) | the hold report's four sentences (SPEC 5.6) with their marks; the characters' endings |
+| Service | `test/services/feedback/hold_metrics_test.dart` (updated) | the coach line in the character's voice; each highlight's kind |
+| ViewModel | `test/viewmodels/feedback_viewmodel_test.dart` (updated) | the reps in time order with their depth and count; the deepest counted rep numbered by that order |
+| View | `test/widgets/report_figures_test.dart` (new) | the hip figure's legs, torso, dotted reps, wedge and label against `Rp12E`; the elbow figure's hand, shoulder, elbow, dotted upper arms and label against `RpPA`; a wide mean angle shrinks the person so the head stays in the box; scaling to its width; the three numbers; the dotted legend |
+| View | `test/widgets/report_charts_test.dart` (updated) | the 10초 구간 rows (green then amber, 1.1 headroom, the fill's round end, the legend); the depth bars (top tick by 0.5, the rep names, colours, mean line, label); the trend chart with seconds as doubles; three or four points from 70 |
+| View | `test/screens/feedback_screen_test.dart` (updated) | 잘한 점 cards; 무효 사유 and the split rows; 깊이 / 앉은 깊이 bars, mean and deepest rep, the verdict; #59's report gets its bars; the hip figure, its verdicts at 30° and its spoken words; the elbow figure, each arm's mean, the three left-right sentences, the uneven sentence, one arm seen; nothing judged; 320 × 1.3 |
+| View | `test/screens/hold_report_screen_test.dart` (updated) | the ink head, HOLD SCORE and its bar and chip; the time line (colours, each held span's round ends, the pause, star pills and their count, warning tick), its legend; the cards with grade pills; the most frequent warning; two exercise cards and the weight sentence; badges with shield, rising, trophy and the grey next star; the first record's words; 변화 with '이번', seconds and one decimal; the coach bubble with the picked character or the mouse; 360 × 1.3 / 2.0 and 320 × 1.3 |
+| View | `test/widgets/feedback_charts_test.dart`, `test/widgets/feedback_parts_test.dart` (updated) | the removed charts' and panel's tests taken out |
+| Design | `test/design_tokens_test.dart` (updated) | `report_figures.dart` uses only tokens |
+
+### Acceptance criteria → tests (SPEC 6, PR 2's part; the step is in the local task.md)
+- 6.9 자세 분석 화면 → feedback_screen_test '잘한 점 as cards: …', '무효 사유 counts each reason; the parts as rows, …', 'a push-up: 깊이 per shoulder width as a bar per rep, …', 'reps with a depth but no samples over time still get their bars: …', 'nothing judged and nothing seen: …'; report_charts_test '10초 구간 rows (SPEC 4.2)' and 'the depth bars (SPEC 4.3)' groups
+- 6.10 엉덩이 각도 → rep_bottom_angles_test 'windows (SPEC 4.4)' and 'the hip (SPEC 4.4)' groups; feedback_screen_test 'a squat is titled 앉은 깊이 and shows its hip angle as the figure, …', 'hip angles that differ by more than 30°: …'; report_figures_test "the hip figure, against the design's drawing (Rp12E)"
+- 6.11 팔꿈치 각도 → rep_bottom_angles_test 'the elbow (SPEC 4.5)' group; feedback_screen_test 'the elbow line: …' (three sentences), 'elbow angles that differ by more than 30°: …', 'one arm seen: …'; report_figures_test "the elbow figure, against the design's drawing (RpPA)"
+- 6.12 버티기 리포트 → hold_report_screen_test 'REPORT and the date once on ink, …', '자세 분석: the time line, …', 'A20 spec 5.2: …', "a star's pill stays inside the bar at its end", 'the legend: …', '운동 분석 without earlier holds: …', '성과 as badge cards: …', 'a first record with every star and no clean start has no badge: …', 'with earlier holds: …', 'the coach is the character picked now'; report_coach_line_test 'the hold report (SPEC 5.6)' group; hold_metrics_test "each reached line's kind, for its badge (A20 spec 5.4)"
+- 6.14 Sizes → feedback_screen_test '${exercise.name} at ${scale}x text on a ${width.round()} x 780 phone: nothing overflows on the report or the detail' (push-up and squat at 320 × 1.3, 360 × 1.3 and 2.0); hold_report_screen_test 'fits a ${width.round()} x 780 phone at ${scale}x text' (320 × 1.3, 360 × 1.3 and 2.0)
+- 6.15 → design_tokens_test '$path uses only design tokens' for `lib/widgets/report_figures.dart`; `flutter analyze` and `flutter test` above

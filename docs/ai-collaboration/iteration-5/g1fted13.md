@@ -1715,3 +1715,55 @@ These were made from the A5 session at the user's word; their full evidence is i
 ### Takeaway
 - A chart's layout needs a test of its drawn rects; an overflow test cannot see a painter's overlap.
 - Ask before changing a value the spec states, even when the change reads better.
+
+## A20 PR 2 `feat/iter5-report-redesign-2` – 리포트 다시 그리기 (자세 분석 화면 · 버티기 리포트; the same Unexpected task, local step A20.2; PR 1 is #132), 2026-12-02
+
+### a. Where AI was used
+- **The code and tests:** Claude Code (Claude Opus 5.5) wrote all of it, in eight commits on top of a merge of PR 1's branch.
+  - `ec67316`: `lib/services/feedback/rep_bottom_angles.dart` (each counted rep's bottom hip or elbow angle from the stored samples) and the `FormFeedback` fields the screen draws.
+  - `088c14f`: the form analysis screen (잘한 점 cards, 10초 구간 rows, depth bars, the hip and elbow figures) and `lib/widgets/report_figures.dart`; the old line charts and their panel removed.
+  - `4339e02`: `ReportCoachLine.hold` (SPEC 5.6) and the hold highlights' kinds.
+  - `d26992e`: the hold report redrawn with PR 1's parts.
+  - `93e4e60`, `8d7efe4`: the two reviews' fixes. `0696a67`: whole words in the notes (found in the screenshots). `eec2806`: the re-review's test for the round span ends.
+- **Screenshots:** Claude Code rendered the six images from the branch's widgets with a temporary capture test in the scratchpad (PR 1's method, made-up data close to the boards' numbers) and cut each long screen at a grey gap with PIL; every PNG's alpha was checked (PR 1's lesson).
+- **Review:** the `reviewer` subagent ran twice on PR 2's phases (both CHANGES_REQUESTED, item d) and once on the fixes (APPROVE on `0696a67`, two Minors fixed). The second brief told it to run every command in the foreground, and the re-review to run on an exported copy while the screenshots ran in the worktree.
+- **Not done by AI:**
+  - PM 한상우 approved the scope on 12/1.
+  - Woohyun Song approved the widened exception line (item e) and does the phone check. TODO(Woohyun Song): the phone check's result.
+
+### b. Prompt history (representative; the input prompts are in the Prompt Log)
+- [Woohyun Song, 12-02] "사진 확인했어. 격자는 코드대로가 맞으니 그대로 둬. 폰 캡처는 필요 없어. CI 커버리지 옮기는 것과 PR 2 계속 진행해."
+- [Woohyun Song, 12-02] "#132는 CI test 끝났어"
+- [Woohyun Song, 12-02] "예외 문구 넓힌 건 그대로 가도 돼. PM 승인 범위(UI 변경에 필요한 만큼) 안이야. Exceptions 줄에는 "기존 계산은 바뀌지 않고, 자세 분석 화면이 그릴 값을 넘기기만 함"이 드러나게 적어 줘. PR 2 계속 진행하고, 스크린샷까지 끝나면 PR 2 폰 확인 목록(명세 7절 중 PR 2 해당분)을 정리해 줘."
+
+### c. What AI did well
+- **New figures from data already kept:** the hip and elbow angles at each rep's bottom come from the samples the report already stores, split by rep; no new measurement and no storage change. The reviewer checked both figures' joints, wedge, arc, head and label against the boards' SVG.
+- **The hold numbers untouched:** the reviewer found `holdStarTimes`, the time line's words, the date and `xOf` byte-identical, and every shown hold value from the same expressions; only the look, the chart and the coach sentence changed.
+- **PR 1's parts reused:** the hold report is built from `ReportScorePanel`, `ReportStatTile`, `ReportBadgeCard`, `ReportTrendChart` and `ReportCoachBubble`; one field became optional (the tile's icon) and no new text style was needed.
+- **The exception line kept honest:** when the view model also passed the deepest rep and the reps' depths, the line that named only the bottom angles was reported to the user with the fields and the fact that no calculation changed, before the PR (item e).
+
+### d. Hallucinations / errors
+- **PR 1 code that broke on a new input:** the trend chart's top took `reduce(math.max)` on a `List<num>` holding doubles, a runtime type error. PR 1's tests and its screen pass whole numbers; the hold report's seconds found it (`d26992e`). It never reached `main`.
+- **A screen-reader node merged with its neighbour:** PR 1's score chip was read inside the tag's words ('HOLD SCORE …'); the hold report test found it, and the detailed report uses the same panel (`d26992e`).
+- **SPEC's acceptance items left without tests, twice:** each review had two Majors for tests SPEC 6 names (the left-arm and uneven elbow sentences; the first record's words, the rising and trophy badges, the hold report at 320 × 1.3).
+- **Design doc changes missed a third time:** phases 5–6 had a Major for no PR 2 entry, and the next review found a wrong commit credit and two missing lines.
+- **A figure tested only at the design's numbers:** at mean elbow angles from about 125° the head rose above the figure's box over the verdict line; a counted push-up can bottom out there. The person now shrinks toward the hand (`93e4e60`).
+- **The keep-all defect again:** the angle notes broke inside a word ('앉을수 / 록'), the same defect PR 1 found in the badges; found again in the screenshots, not the tests (`0696a67`).
+- **Shell escapes and colour checks in tests:** a Bash heredoc failed to parse again (the script moved to a file), and a test compared `Paint.color` with a constant `Color`, which differ in their float channels; the test now compares 32-bit values.
+
+### e. Prompt revisions
+- **The exception line:**
+  - Before (the local A20.2 line): "코치 한마디를 규칙 함수의 조각 목록으로, 엉덩이·팔꿈치 회 바닥 각도 넘기기만, 기존 계산 그대로".
+  - After (Woohyun Song): "예외 문구 넓힌 건 그대로 가도 돼. PM 승인 범위(UI 변경에 필요한 만큼) 안이야. Exceptions 줄에는 "기존 계산은 바뀌지 않고, 자세 분석 화면이 그릴 값을 넘기기만 함"이 드러나게 적어 줘."
+  - Why it worked: the report named the file, the two fields and that no calculation changed, so one answer settled both the harness line and the PR's wording.
+- **The reviewer's brief:**
+  - Before (phases 5–6): the reviewer was asked to run the tests; it exported the commit itself, and the harness moved its long run to the background.
+  - After (re-review): "please do NOT run flutter in the worktree. Export the commit instead … all in the FOREGROUND."
+  - Why it worked: the screenshots could run in the worktree at the same time without two `flutter test` runs sharing one build folder.
+
+### f. Manual fixes and why
+- **Code:** none. No code was edited by hand, so there are no manual-fix markers.
+
+### Takeaway
+- Turn SPEC's acceptance list into tests before the first review; both PR 2 reviews stopped on tests SPEC named.
+- Test a figure at the ends of its input, not only at the design's numbers.
