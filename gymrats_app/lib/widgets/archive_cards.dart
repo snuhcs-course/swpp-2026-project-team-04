@@ -1232,8 +1232,9 @@ class ArchiveHoldChart extends StatelessWidget {
 /// lifted weight of the period's battles kept on this phone, each with its
 /// picture, its number, the change against the period before and two bars
 /// (this one lime, the one before grey); 전체 기간 has no period before.
-/// Under the card, the body weight it is reckoned with, in the reports'
-/// sentence (spec 12.3, 12.4); none in a period without records.
+/// Under the card two lines (spec 12.3): its pictures' names, then the body
+/// weight it is reckoned with, in the reports' sentence (spec 12.4); neither
+/// in a period without records.
 class ArchiveVolumeSection extends StatelessWidget {
   const ArchiveVolumeSection({
     super.key,
@@ -1337,9 +1338,21 @@ class ArchiveVolumeSection extends StatelessWidget {
           const SizedBox(height: _noteGap),
           Padding(
             padding: const EdgeInsets.only(left: AppSpacing.s4),
-            child: BodyWeightNote(
-              weightKg: volume.weightKg,
-              assumed: volume.weightAssumed,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _VolumeKey(holdsOnly: holdsOnly),
+                const SizedBox(height: _keyGap),
+                // Its own node, heard after the card's rows rather than with
+                // the section's title.
+                Semantics(
+                  container: true,
+                  child: BodyWeightNote(
+                    weightKg: volume.weightKg,
+                    assumed: volume.weightAssumed,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1347,7 +1360,61 @@ class ArchiveVolumeSection extends StatelessWidget {
     );
   }
 
-  static const _noteGap = 6.0;
+  /// The design's 8 under the card, and 5 between its two lines.
+  static const _noteGap = AppSpacing.s8;
+  static const _keyGap = 5.0;
+}
+
+/// The 운동량 card's pictures named (spec 12.3): each in a 20 x 20 tile like
+/// the card's, with the name the reports give its row. Only the pictures
+/// the card shows, so 버티기's is calories alone. Not heard: the card's rows
+/// already say their names.
+class _VolumeKey extends StatelessWidget {
+  const _VolumeKey({required this.holdsOnly});
+
+  final bool holdsOnly;
+
+  static const _tile = 20.0;
+  static const _corner = AppRadius.bar;
+  static const _edge = 1.5;
+  static const _picture = 12.0;
+  static const _wordGap = 5.0;
+  static const _itemGap = 14.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.logNote
+        .copyWith(color: AppColors.ink, fontWeight: FontWeight.w600);
+    Widget item(ArchivePictogram pictogram, String name) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: _tile,
+          height: _tile,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.cardHigh,
+            border: Border.all(color: AppColors.ink, width: _edge),
+            borderRadius: const BorderRadius.all(Radius.circular(_corner)),
+          ),
+          child: ArchivePictogramView(pictogram, size: _picture),
+        ),
+        const SizedBox(width: _wordGap),
+        Text(name, style: style),
+      ],
+    );
+    return ExcludeSemantics(
+      child: Wrap(
+        spacing: _itemGap,
+        runSpacing: _wordGap,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          item(ArchivePictogram.flame, '예상 소모 칼로리'),
+          if (!holdsOnly) item(ArchivePictogram.dumbbell, '들어 올린 무게'),
+        ],
+      ),
+    );
+  }
 }
 
 /// This period's swatch (lime, ink edged) and the one before's (grey).

@@ -13,6 +13,11 @@ import 'package:gymrats_app/widgets/body_weight_note.dart';
 
 import 'battle_test_support.dart';
 
+/// The drawn [pictogram]s, in the order they are built.
+Finder _picture(ArchivePictogram pictogram) => find.byWidgetPredicate(
+  (w) => w is ArchivePictogramView && w.pictogram == pictogram,
+);
+
 Future<void> _show(WidgetTester tester, Widget child, {double width = 412}) {
   tester.view.physicalSize = Size(width, 900);
   tester.view.devicePixelRatio = 1;
@@ -602,14 +607,182 @@ void main() {
         ),
         findsNothing,
       );
-      // The change chips with their arrows; the names are heard only.
+      // The change chips with their arrows; inside the card the names are
+      // heard only (the line under it names the pictures, spec 12.3).
       expect(find.text('▲ 4 kcal'), findsOneWidget);
       expect(find.text('▲ 600 kg'), findsOneWidget);
-      expect(find.text('예상 소모 칼로리'), findsNothing);
+      for (final name in ['예상 소모 칼로리', '들어 올린 무게']) {
+        expect(
+          find.descendant(
+            of: find.byType(ArchiveLogCard),
+            matching: find.text(name),
+          ),
+          findsNothing,
+          reason: name,
+        );
+      }
       expect(find.text('버티기 1회 포함'), findsNothing);
       expect(find.textContaining('이 폰에 남은'), findsNothing);
       expect(find.textContaining('= 100'), findsNothing);
     });
+
+    testWidgets('운동량 under its card: first its pictures named as the '
+        'reports name the rows, each in a 20 x 20 tile like the card\'s, '
+        'then the weight sentence; 8 under the card, 5 between, 4 in; the '
+        'names are not heard (spec 12.3)', (tester) async {
+      await _show(
+        tester,
+        const ArchiveVolumeSection(
+          volume: ArchiveVolume(
+            current: amount,
+            previous: ArchiveAmount(battles: 2, kcal: 22, liftedKg: 3600),
+            weightKg: 70,
+            weightAssumed: false,
+          ),
+          period: StatsPeriod.week,
+        ),
+      );
+      final text = Theme.of(tester.element(find.byType(ArchiveVolumeSection)))
+          .textTheme;
+      final card = tester.getRect(find.byType(ArchiveLogCard));
+      final kcal = find.text('예상 소모 칼로리');
+      final lifted = find.text('들어 올린 무게');
+      expect(kcal, findsOneWidget);
+      expect(lifted, findsOneWidget);
+      for (final name in [kcal, lifted]) {
+        expect(
+          tester.widget<Text>(name).style,
+          text.logNote.copyWith(
+            color: AppColors.ink,
+            fontWeight: FontWeight.w600,
+          ),
+        );
+      }
+      // One line: the calories first, then the weight, 14 apart.
+      final kcalTile = tester.getRect(
+        find
+            .ancestor(
+              of: _picture(ArchivePictogram.flame).last,
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      final liftedTile = tester.getRect(
+        find
+            .ancestor(
+              of: _picture(ArchivePictogram.dumbbell).last,
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      for (final tile in [kcalTile, liftedTile]) {
+        expect(tile.size, const Size(20, 20));
+        expect(tile.top, closeTo(card.bottom + 8, 1e-9));
+      }
+      expect(kcalTile.left, card.left + 4);
+      expect(tester.getRect(kcal).left, kcalTile.right + 5);
+      expect(liftedTile.left, closeTo(tester.getRect(kcal).right + 14, 1e-9));
+      expect(tester.getRect(lifted).left, liftedTile.right + 5);
+      for (final pictogram in [
+        ArchivePictogram.flame,
+        ArchivePictogram.dumbbell,
+      ]) {
+        final tile = tester.widget<Container>(
+          find
+              .ancestor(
+                of: _picture(pictogram).last,
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        final box = tile.decoration! as BoxDecoration;
+        expect(box.color, AppColors.cardHigh, reason: '$pictogram');
+        expect(
+          box.border,
+          Border.all(color: AppColors.ink, width: 1.5),
+          reason: '$pictogram',
+        );
+        expect(
+          box.borderRadius,
+          const BorderRadius.all(Radius.circular(6)),
+          reason: '$pictogram',
+        );
+        expect(
+          tester.widget<ArchivePictogramView>(_picture(pictogram).last).size,
+          12,
+          reason: '$pictogram',
+        );
+      }
+      // The sentence 5 under the line.
+      final sentence = tester.getRect(find.text('입력한 체중 70 kg으로 계산했어요'));
+      expect(sentence.top, closeTo(kcalTile.bottom + 5, 1e-9));
+      expect(sentence.left, card.left + 4);
+      // A screen reader hears the rows (their names with their numbers) and
+      // then the sentence on its own, not the line's names.
+      final heard = find.bySemanticsLabel('입력한 체중 70 kg으로 계산했어요');
+      expect(heard, findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^이번 주 운동량\$')), findsOneWidget);
+      for (final name in ['예상 소모 칼로리', '들어 올린 무게']) {
+        expect(
+          find.bySemanticsLabel(RegExp('(^|\n)$name(\$|\n)')),
+          findsNothing,
+          reason: name,
+        );
+        expect(
+          find.bySemanticsLabel(RegExp('^$name [0-9.]+(kcal|t|kg)')),
+          findsOneWidget,
+          reason: name,
+        );
+      }
+    });
+
+    for (final (textScale, oneLine) in [(1.0, true), (2.0, false)]) {
+      testWidgets('운동량 legend on a 320 phone inside the page\'s 20 sides at '
+          '$textScale× text: ${oneLine ? 'one line' : 'the weight breaks to a '
+                    'second line'}, nothing cut', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = textScale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await _show(
+          tester,
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.s20),
+            child: ArchiveVolumeSection(
+              volume: ArchiveVolume(
+                current: amount,
+                weightKg: 65,
+                weightAssumed: true,
+              ),
+              period: StatsPeriod.all,
+            ),
+          ),
+          width: 320,
+        );
+        expect(tester.takeException(), isNull);
+        for (final name in ['예상 소모 칼로리', '들어 올린 무게']) {
+          expect(
+            tester.getRect(find.text(name)).right,
+            lessThanOrEqualTo(320 - 20),
+            reason: name,
+          );
+        }
+        Rect tile(ArchivePictogram pictogram) => tester.getRect(
+          find
+              .ancestor(
+                of: _picture(pictogram).last,
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        final kcal = tile(ArchivePictogram.flame);
+        final lifted = tile(ArchivePictogram.dumbbell);
+        if (oneLine) {
+          expect(lifted.top, kcal.top);
+        } else {
+          expect(lifted.top, greaterThan(kcal.bottom));
+          expect(lifted.left, kcal.left);
+        }
+      });
+    }
 
     testWidgets('버티기: calories only, no lifted weight or endurance', (
       tester,
@@ -633,6 +806,9 @@ void main() {
       );
       expect(find.text('들어 올린 무게'), findsNothing);
       expect(find.text('근지구력 지수'), findsNothing);
+      // Its line names only the picture its card shows (user, 12/1).
+      expect(find.text('예상 소모 칼로리'), findsOneWidget);
+      expect(_picture(ArchivePictogram.dumbbell), findsNothing);
       expect(find.text('입력한 체중 80 kg으로 계산했어요'), findsOneWidget);
       expect(find.textContaining('추정했어요'), findsNothing);
       expect(
@@ -657,6 +833,8 @@ void main() {
       );
       expect(find.text('이 기간에 이 폰에 남은 기록이 없어요.'), findsOneWidget);
       expect(find.byType(BodyWeightNote), findsNothing);
+      expect(find.text('예상 소모 칼로리'), findsNothing);
+      expect(find.text('들어 올린 무게'), findsNothing);
       expect(find.textContaining('체중'), findsNothing);
     });
 
@@ -676,6 +854,7 @@ void main() {
       expect(find.text('이 기간에 버티기 기록이 없어요.'), findsOneWidget);
       // Nothing to explain without records (spec 12.3).
       expect(find.byType(BodyWeightNote), findsNothing);
+      expect(find.text('예상 소모 칼로리'), findsNothing);
       expect(find.textContaining('체중'), findsNothing);
     });
   });
