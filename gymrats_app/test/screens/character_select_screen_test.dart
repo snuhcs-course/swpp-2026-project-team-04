@@ -225,9 +225,8 @@ void main() {
     });
   });
 
-  testWidgets('the layout and type follow the design (Ui12CharFinal)', (
-    tester,
-  ) async {
+  testWidgets('the layout and type follow the design (Ui12CharFinal; its '
+      'cards Ui12CharSel v c)', (tester) async {
     await open(tester, reducedMotion: true);
     final text = Theme.of(tester.element(find.byType(CharacterSelectScreen)))
         .textTheme;
@@ -252,8 +251,9 @@ void main() {
     expect(text.characterTagName.fontFamily, AppFonts.display);
     expect(text.characterTagName.fontSize, 13);
 
-    // The stage down to the line at 596, the bands on it; the character's
-    // feet in the middle, 30 over the line, on its shadow.
+    // The stage down to the line at 588 (spec 12.1), the bands on it; the
+    // character's feet in the middle, 22 over the line, on its shadow: the
+    // character and the shadow stay where they were.
     expect(
       find.byWidgetPredicate(
         (w) => w is CustomPaint && w.painter is CharacterSelectBandsPainter,
@@ -262,7 +262,13 @@ void main() {
     );
     final figure = tester.getRect(find.byType(CharacterIdleFigure));
     expect(figure.left + 70 * 2.45, 180);
-    expect(figure.top + 150 * 2.45, closeTo(596 - 30, 1e-9));
+    expect(figure.top + 150 * 2.45, closeTo(588 - 22, 1e-9));
+    final bands = tester.getRect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is CharacterSelectBandsPainter,
+      ),
+    );
+    expect(bands.bottom, 588);
     final shadow = find.byWidgetPredicate(
       (w) =>
           w is DecoratedBox &&
@@ -275,27 +281,35 @@ void main() {
     // ending where its 4 of padding start.
     expect(tester.getRect(find.text('02 / 05')).right, 360 - 22);
 
-    // The cells: 56 square, 8 apart, in the middle under the line at 608;
-    // the picked one 4 higher.
+    // The cards (spec 12.1): 60 x 76, 5 apart, in the middle under the line
+    // at 598; the picked one 4 higher.
     final mouse = tester.getRect(
       find
           .descendant(of: cell('GYM마우스'), matching: find.byType(Material))
           .first,
     );
-    expect(mouse.size, const Size(56, 56));
-    expect(mouse.left, 24);
-    expect(mouse.top, 608);
+    expect(mouse.size, const Size(60, 76));
+    expect(mouse.left, 20);
+    expect(mouse.top, 598);
     final picked = tester.getRect(
       find.descendant(of: cell('그루'), matching: find.byType(Material)).first,
     );
-    expect(picked.left, mouse.right + 8);
-    expect(picked.top, 608 - 4);
-
-    // The line's ink tick: 40 x 4 at 24, from 5 to 1 over the line's top.
-    final tick = find.byWidgetPredicate(
-      (w) => w is ColoredBox && w.color == AppColors.ink,
+    expect(picked.size, const Size(60, 76));
+    expect(picked.left, mouse.right + 5);
+    expect(picked.top, 598 - 4);
+    final seal = tester.getRect(
+      find.descendant(of: cell('물렁범'), matching: find.byType(Material)).first,
     );
-    expect(tester.getRect(tick), const Rect.fromLTWH(24, 591, 40, 4));
+    expect(seal.right, 360 - 20);
+
+    // The line has no ink tick any more (spec 12.1): nothing ink-filled
+    // under the stage.
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is ColoredBox && w.color == AppColors.ink,
+      ),
+      findsNothing,
+    );
     // The grid is the design's: 24 apart at 7%.
     final grid = find.byWidgetPredicate(
       (w) => w is CustomPaint && w.painter is CharacterSelectGridPainter,
@@ -307,11 +321,12 @@ void main() {
     final tagRect = tester.getRect(
       find.ancestor(of: tag, matching: find.byType(Container)).first,
     );
-    expect(tagRect.top, 608 + 56 + 6);
+    expect(tagRect.top, 598 + 76 + 6);
     expect(tagRect.height, 20);
     expect(tagRect.center.dx, closeTo(picked.center.dx, 1e-9));
 
-    // The button: 232 x 52 in the middle, 18 over the bottom.
+    // The button: 232 x 52 in the middle, 18 over the bottom, at 710 (the
+    // design's 712 is not taken; 10 under the tag is enough, user).
     final button = tester.getRect(
       find
           .ancestor(of: find.text('이 캐릭터로 하기'), matching: find.byType(Material))
@@ -320,25 +335,46 @@ void main() {
     expect(button, const Rect.fromLTWH(64, 710, 232, 52));
   });
 
-  testWidgets('each cell shows its character\'s face, cropped as the design '
-      'does', (tester) async {
+  testWidgets('each card shows its character\'s face, cropped as the design '
+      'does: its crop x 0.66 x 60/56 x 1.16, the face at (28, 31) inside the '
+      'edge (spec 12.1)', (tester) async {
     await open(tester, reducedMotion: true);
+    const names = {
+      'mouse': 'GYM마우스',
+      'kangaroo': '그루',
+      'bear': '곰탱이',
+      'penguin': '펭뚱이',
+      'seal': '물렁범',
+    };
+    expect(names.keys, CharacterSelectFaces.faces.keys);
     for (final MapEntry(key: id, value: (face, crop))
         in CharacterSelectFaces.faces.entries) {
-      final transform = tester.widget<Transform>(
-        find
-            .ancestor(
-              of: find.byWidgetPredicate(
-                (w) => w is CharacterFigure && w.characterId == id,
-              ),
-              matching: find.byType(Transform),
-            )
-            .first,
-      );
+      final scaled = find
+          .ancestor(
+            of: find.byWidgetPredicate(
+              (w) => w is CharacterFigure && w.characterId == id,
+            ),
+            matching: find.byType(Transform),
+          )
+          .first;
+      final transform = tester.widget<Transform>(scaled);
       expect(transform.origin, face, reason: id);
       expect(
         transform.transform.entry(0, 0),
-        closeTo(crop * 0.66, 1e-9),
+        closeTo(crop * 0.66 * 60 / 56 * 1.16, 1e-9),
+        reason: id,
+      );
+      // The face's point, left where it is by the scale around it, sits at
+      // (28, 31) inside the card's edge (3 on the picked 그루, else 2).
+      final card = tester.getRect(
+        find
+            .descendant(of: cell(names[id]!), matching: find.byType(Material))
+            .first,
+      );
+      final edge = id == 'kangaroo' ? 3.0 : 2.0;
+      expect(
+        tester.getTopLeft(scaled) + face,
+        card.topLeft + Offset(edge + 28, edge + 31),
         reason: id,
       );
     }
@@ -354,6 +390,31 @@ void main() {
     await open(tester, characters: reading);
     expect(find.text('저장된 캐릭터를 불러오는 중…'), findsOneWidget);
     expect(previewId(tester), 'mouse');
+    // The line takes the tag's row, under the cards and over the button
+    // (spec 12.1 leaves 10 between the tag and the button); no tag yet.
+    final text = Theme.of(tester.element(find.byType(CharacterSelectScreen)))
+        .textTheme;
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Text && w.style == text.characterTagName,
+      ),
+      findsNothing,
+    );
+    final line = tester.getRect(find.text('저장된 캐릭터를 불러오는 중…'));
+    expect(line.top, greaterThanOrEqualTo(598 + 76 + 6));
+    expect(line.bottom, lessThanOrEqualTo(598 + 76 + 6 + 20));
+    // The block keeps its height: the button stays where it is.
+    expect(
+      tester.getRect(
+        find
+            .ancestor(
+              of: find.text('이 캐릭터로 하기'),
+              matching: find.byType(Material),
+            )
+            .first,
+      ),
+      const Rect.fromLTWH(64, 710, 232, 52),
+    );
     await tester.tap(find.text('이 캐릭터로 하기'), warnIfMissed: false);
     await settle(tester);
     expect(find.byType(CharacterSelectScreen), findsOneWidget);
@@ -363,6 +424,12 @@ void main() {
     await settle(tester);
     expect(find.text('저장된 캐릭터를 불러오는 중…'), findsNothing);
     expect(previewId(tester), 'seal');
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Text && w.data == '물렁범' && w.style == text.characterTagName,
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('이 캐릭터로 하기'));
     await settle(tester);
     expect(find.byType(CharacterSelectScreen), findsNothing);
@@ -451,6 +518,33 @@ void main() {
         CharacterIdleRig.standard.motionOf('kangaroo', IdleKind.select)!.rest,
       ),
     );
+  });
+
+  testWidgets('while the saved character is read on a 320 x 640 phone at '
+      '1.3× text, its line fits the tag\'s row and nothing overflows', (
+    tester,
+  ) async {
+    final slow = _SlowReadStore()..saved[7] = 'seal';
+    final reading = CharacterViewModel(store: slow);
+    addTearDown(reading.dispose);
+    unawaited(reading.load(7));
+    const size = Size(320, 640);
+    await open(tester, size: size, textScale: 1.3, characters: reading);
+    expect(tester.takeException(), isNull);
+    final line = tester.getRect(find.text('저장된 캐릭터를 불러오는 중…'));
+    final button = tester.getRect(
+      find
+          .ancestor(of: find.text('이 캐릭터로 하기'), matching: find.byType(Material))
+          .first,
+    );
+    expect(button.bottom, size.height - 18);
+    // The tag's row: 6 under the cards, 20 high, 10 over the button.
+    expect(line.left, greaterThanOrEqualTo(0));
+    expect(line.right, lessThanOrEqualTo(size.width));
+    expect(line.bottom, lessThanOrEqualTo(button.top - 10));
+    expect(line.top, greaterThanOrEqualTo(button.top - 10 - 20));
+    slow.finishRead();
+    await settle(tester);
   });
 
   for (final (size, textScale) in [

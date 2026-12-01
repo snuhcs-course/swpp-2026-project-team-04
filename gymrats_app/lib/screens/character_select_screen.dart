@@ -9,10 +9,11 @@ import '../viewmodels/character_select_viewmodel.dart';
 import '../viewmodels/character_viewmodel.dart';
 import '../widgets/character_figure.dart';
 
-/// 캐릭터 선택 (A18 spec 3, design `Ui12CharFinal`), as a hero select: the
-/// picked character large on a grey grid crossed by two lime bands, its
-/// number and name at the top right, and under a line the five characters
-/// as face cells and "이 캐릭터로 하기", which saves the pick and goes back.
+/// 캐릭터 선택 (A18 spec 3, design `Ui12CharFinal`; its cards `Ui12CharSel`
+/// v c, spec 12.1), as a hero select: the picked character large on a grey
+/// grid crossed by two lime bands, its number and name at the top right, and
+/// under a line the five characters as face cards and "이 캐릭터로 하기",
+/// which saves the pick and goes back.
 /// Back goes back without saving. Opened from home's 캐릭터 row and 환경설정.
 ///
 /// The cells and the button keep to the bottom; the character and the bands
@@ -107,14 +108,16 @@ class _Stage extends StatelessWidget {
   final int number;
   final int count;
 
-  /// The design's stage: 596 high from the screen's top to the line, the
+  /// The design's stage: 588 high from the screen's top to the line, the
   /// header 28 from the top (under a 20 high status bar).
-  static const designHeight = 596.0;
+  static const designHeight = 588.0;
   static const _designStatusBar = 20.0;
 
-  /// The character's scale and its feet over the line in the design.
+  /// The character's scale and its feet over the line in the design: the
+  /// line moved up 8 for the taller cards (spec 12.1), the character and
+  /// its shadow did not, so the feet stay at 566.
   static const figureScale = 2.45;
-  static const _feetOverLine = 30.0;
+  static const _feetOverLine = 22.0;
 
   /// The shadow under the feet: 196 x 20, ink at 16%.
   static const _shadowSize = Size(196, 20);
@@ -402,7 +405,7 @@ class _NameBlock extends StatelessWidget {
   }
 }
 
-/// Under the stage: the line, the five face cells (the picked one lime and
+/// Under the stage: the line, the five face cards (the picked one lime and
 /// raised, its name in a lime tag under it), and the button.
 class _Bottom extends StatelessWidget {
   const _Bottom({
@@ -421,105 +424,91 @@ class _Bottom extends StatelessWidget {
 
   static const _line = 1.5;
   static const _lineAlpha = 0.22;
-  static const _tick = Size(40, 4);
-  static const _tickLeft = 24.0;
 
-  /// From the cells' row to the button: the design's 710 - 690.
-  static const _hintHeight = 20.0;
+  /// From the line's top to the cards: the design's 598 - 588.
+  static const _rowGap = 10.0;
+
+  /// From the tag to the button: 710 - 700. The design moves the button to
+  /// 712; it stays at 710, enough under the tag (user, 2026-12-01).
+  static const _buttonGap = 10.0;
 
   /// Under the button: the design's 18.
   static const _end = 18.0;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              height: _line,
-              color: AppColors.ink.withValues(alpha: _lineAlpha),
+        Container(
+          height: _line,
+          color: AppColors.ink.withValues(alpha: _lineAlpha),
+        ),
+        const SizedBox(height: _rowGap - _line),
+        SizedBox(
+          height: _Cell.height,
+          child: Semantics(
+            container: true,
+            label: '캐릭터',
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (i, art) in options.indexed) ...[
+                  if (i > 0) const SizedBox(width: _Cell.gap),
+                  _Cell(
+                    art: art,
+                    picked: art.id == selected,
+                    onTap: () => onSelect(art.id),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: AppSpacing.s12 - _line),
-            SizedBox(
-              height: _Cell.size,
-              child: Semantics(
-                container: true,
-                label: '캐릭터',
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final (i, art) in options.indexed) ...[
-                      if (i > 0) const SizedBox(width: _Cell.gap),
-                      _Cell(
-                        art: art,
-                        picked: art.id == selected,
-                        onTap: () => onSelect(art.id),
+          ),
+        ),
+        const SizedBox(height: _NameTag.gap),
+        SizedBox(
+          height: _NameTag.height,
+          // Until the saved character is read, the tag's row says so: the
+          // pick it would name is not known yet.
+          child: !ready
+              ? Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '저장된 캐릭터를 불러오는 중…',
+                      style: Theme.of(context).textTheme.characterCaption,
+                    ),
+                  ),
+                )
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final index = options.indexWhere((a) => a.id == selected);
+                    if (index < 0) return const SizedBox.shrink();
+                    const width = _Cell.width;
+                    final row =
+                        options.length * width +
+                        (options.length - 1) * _Cell.gap;
+                    final left = (constraints.maxWidth - row) / 2;
+                    return CustomSingleChildLayout(
+                      delegate: NameTagLayout(
+                        centerX: left + index * (width + _Cell.gap) + width / 2,
                       ),
-                    ],
-                  ],
+                      child: _NameTag(name: options[index].name),
+                    );
+                  },
                 ),
-              ),
-            ),
-            const SizedBox(height: _NameTag.gap),
-            SizedBox(
-              height: _NameTag.height,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final index = options.indexWhere((a) => a.id == selected);
-                  if (index < 0) return const SizedBox.shrink();
-                  final row =
-                      options.length * _Cell.size +
-                      (options.length - 1) * _Cell.gap;
-                  final left = (constraints.maxWidth - row) / 2;
-                  return CustomSingleChildLayout(
-                    delegate: NameTagLayout(
-                      centerX:
-                          left +
-                          index * (_Cell.size + _Cell.gap) +
-                          _Cell.size / 2,
-                    ),
-                    child: _NameTag(name: options[index].name),
-                  );
-                },
-              ),
-            ),
-            SizedBox(
-              height: _hintHeight,
-              child: ready
-                  ? null
-                  : Center(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          '저장된 캐릭터를 불러오는 중…',
-                          style: Theme.of(context).textTheme.characterCaption,
-                        ),
-                      ),
-                    ),
-            ),
-            Center(
-              // Not pressable until the saved character is read (home
-              // normally opens only after that).
-              child: IgnorePointer(
-                ignoring: !ready,
-                child: _ConfirmButton(onPressed: onConfirm),
-              ),
-            ),
-            const SizedBox(height: _end),
-          ],
         ),
-        Positioned(
-          left: _tickLeft,
-          // 591 to 595 of the design, over the line's top at 596.
-          top: -(_tick.height + 1),
-          width: _tick.width,
-          height: _tick.height,
-          child: const ColoredBox(color: AppColors.ink),
+        const SizedBox(height: _buttonGap),
+        Center(
+          // Not pressable until the saved character is read (home
+          // normally opens only after that).
+          child: IgnorePointer(
+            ignoring: !ready,
+            child: _ConfirmButton(onPressed: onConfirm),
+          ),
         ),
+        const SizedBox(height: _end),
       ],
     );
   }
@@ -534,15 +523,19 @@ class _Cell extends StatelessWidget {
   final bool picked;
   final VoidCallback onTap;
 
-  static const size = 56.0;
-  static const gap = AppSpacing.s8;
+  /// A card 60 wide and 76 high, 5 apart (spec 12.1): the face, and under
+  /// it the shoulders and the gloves.
+  static const width = 60.0;
+  static const height = 76.0;
+  static const size = Size(width, height);
+  static const gap = 5.0;
   static const _corner = 10.0;
   static const _edge = 2.0;
   static const _pickedEdge = 3.0;
   static const _raise = 4.0;
 
   /// Where the face goes inside the edge.
-  static const _faceAt = Offset(25, 27);
+  static const _faceAt = Offset(28, 31);
 
   @override
   Widget build(BuildContext context) {
@@ -556,7 +549,7 @@ class _Cell extends StatelessWidget {
       side: BorderSide(color: AppColors.ink, width: edge),
     );
     return SizedBox(
-      width: size,
+      width: width,
       child: Column(
         children: [
           Transform.translate(
@@ -573,8 +566,8 @@ class _Cell extends StatelessWidget {
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: onTap,
-                  child: SizedBox.square(
-                    dimension: size,
+                  child: SizedBox.fromSize(
+                    size: size,
                     child: Stack(
                       clipBehavior: Clip.hardEdge,
                       children: [
@@ -673,7 +666,7 @@ class _NameTag extends StatelessWidget {
 }
 
 /// Where each character's face is in its 140 x 160 box, and how much the
-/// design crops it (its `F`): a cell shows the face at [share] of that.
+/// design crops it (its `F`): a card shows the face at [share] of that.
 abstract final class CharacterSelectFaces {
   static const faces = {
     'mouse': (Offset(74, 60), 0.9),
@@ -683,7 +676,9 @@ abstract final class CharacterSelectFaces {
     'seal': (Offset(78, 66), 0.92),
   };
 
-  static const share = 0.66;
+  /// The first design's 0.66 on its 56 wide cell, grown with the 60 wide
+  /// card and zoomed 1.16 (spec 12.1, `Ui12CharSel` v c).
+  static const share = 0.66 * (60 / 56) * 1.16;
 }
 
 /// "이 캐릭터로 하기" with an arrow, on a lime pill with an ink edge and an
