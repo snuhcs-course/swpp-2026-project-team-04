@@ -69,11 +69,6 @@ abstract final class ReportCoachLine {
     final pushUp = metrics.exercise == ExerciseType.pushUp;
     final go = pushUp ? '내려가 보자.' : '앉아 보자.';
     return switch (weakest(metrics)) {
-      ReportAxis.tempo => [
-        const CoachPiece(' 다음엔 내려갈 때 조금만 더 '),
-        const CoachPiece('천천히', marked: true),
-        CoachPiece(' $go'),
-      ],
       ReportAxis.depth => [CoachPiece(' 다음엔 조금 더 깊이 $go')],
       ReportAxis.lateHold => [const CoachPiece(' 다음엔 후반에도 처음 속도를 지켜 보자.')],
       ReportAxis.balance => [const CoachPiece(' 다음엔 양팔을 고르게 써 보자.')],

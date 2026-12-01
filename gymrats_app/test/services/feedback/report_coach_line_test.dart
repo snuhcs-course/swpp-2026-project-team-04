@@ -59,14 +59,16 @@ List<String> _marked(List<CoachPiece> pieces) => [
 ];
 
 void main() {
-  test("the design's example: 24 counted, none turned down, tempo 부족", () {
+  test('24 counted, none turned down, depth 부족 (the design\'s example '
+      'had tempo, taken out 12/2)', () {
     final line = ReportCoachLine.match(
       findings: const [_good],
-      metrics: _metrics(axes: _lowOnly([ReportAxis.tempo])),
+      metrics: _metrics(axes: _lowOnly([ReportAxis.depth])),
       voice: _seal,
     );
-    expect(_said(line), '24번 모두 인정받았다범! 다음엔 내려갈 때 조금만 더 천천히 앉아 보자.');
-    expect(_marked(line), ['24번 모두', '천천히']);
+    expect(_said(line), '24번 모두 인정받았다범! 다음엔 조금 더 깊이 앉아 보자.');
+    expect(_marked(line), ['24번 모두']);
+    expect(_said(line), isNot(contains('천천히')));
   });
 
   group('first sentence', () {
@@ -125,11 +127,6 @@ void main() {
 
     test('each axis, squat and push-up', () {
       for (final (axis, squat, pushUp) in [
-        (
-          ReportAxis.tempo,
-          '다음엔 내려갈 때 조금만 더 천천히 앉아 보자.',
-          '다음엔 내려갈 때 조금만 더 천천히 내려가 보자.',
-        ),
         (ReportAxis.depth, '다음엔 조금 더 깊이 앉아 보자.', '다음엔 조금 더 깊이 내려가 보자.'),
         (
           ReportAxis.lateHold,
@@ -163,16 +160,22 @@ void main() {
       }
     });
 
-    test('the largest weight wins: depth, then late hold, balance, tempo', () {
+    test('the largest weight wins: depth, then late hold, then balance '
+        '(tempo taken out 12/2)', () {
       ReportAxis? pick(List<ReportAxis> low) =>
           ReportCoachLine.weakest(_metrics(axes: _lowOnly(low)));
       expect(pick(ReportAxis.values), ReportAxis.depth);
       expect(
-        pick([ReportAxis.tempo, ReportAxis.balance, ReportAxis.lateHold]),
+        pick([ReportAxis.balance, ReportAxis.lateHold]),
         ReportAxis.lateHold,
       );
-      expect(pick([ReportAxis.tempo, ReportAxis.balance]), ReportAxis.balance);
-      expect(pick([ReportAxis.tempo]), ReportAxis.tempo);
+      expect(pick([ReportAxis.balance]), ReportAxis.balance);
+      expect(ReportAxis.values.map((a) => a.name), [
+        'depth',
+        'accuracy',
+        'lateHold',
+        'balance',
+      ]);
     });
 
     test('an axis not measured is not 부족', () {

@@ -281,23 +281,23 @@ void main() {
     });
 
     testWidgets("each part's pill says 우수 · 표준 · 부족; a squat has no 좌우 "
-        '균형 row (12/2, the user)', (tester) async {
+        '균형 row and no part is 템포 (12/2, the user)', (tester) async {
       final report = feedbackReport(
         exercise: ExerciseType.squat,
         depths: const [0.95, 0.95, 0.95, 0.95],
       );
       await show(tester, report);
-      for (final name in ['깊이', '정확도', '템포', '후반 유지력']) {
+      for (final name in ['깊이', '정확도', '후반 유지력']) {
         expect(find.text(name), findsOneWidget);
       }
-      expect(find.byType(ReportAxisRow), findsNWidgets(4));
+      expect(find.byType(ReportAxisRow), findsNWidgets(3));
       expect(find.text('좌우 균형'), findsNothing);
+      expect(find.text('템포'), findsNothing);
       expect(find.bySemanticsLabel(RegExp('^좌우 균형')), findsNothing);
-      // These reps kept no descent time: 템포 is measured by a squat but
-      // not this round, so it stays, hatched.
-      expect(find.text('측정 안 됨'), findsOneWidget);
-      expect(find.byKey(const ValueKey('report-axis-hatch')), findsOneWidget);
-      expect(find.bySemanticsLabel('템포 측정 안 됨'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^템포')), findsNothing);
+      // Every part a squat has was measured: nothing hatched.
+      expect(find.text('측정 안 됨'), findsNothing);
+      expect(find.byKey(const ValueKey('report-axis-hatch')), findsNothing);
       expect(find.text('우수'), findsWidgets);
     });
 
@@ -309,16 +309,15 @@ void main() {
         ArmBalance.unknown,
       );
       await show(tester, report);
-      // Every part a push-up has, 템포 too; these reps kept no descent time,
-      // so 템포 is hatched as well.
-      expect(find.byType(ReportAxisRow), findsNWidgets(5));
-      expect(find.text('측정 안 됨'), findsNWidgets(2));
-      expect(find.byKey(const ValueKey('report-axis-hatch')), findsNWidgets(2));
+      expect(find.byType(ReportAxisRow), findsNWidgets(4));
+      expect(find.text('측정 안 됨'), findsOneWidget);
+      expect(find.byKey(const ValueKey('report-axis-hatch')), findsOneWidget);
       expect(
         tester.widget<Text>(find.text('좌우 균형')).style!.color,
         AppColors.inactive,
       );
       expect(find.bySemanticsLabel('좌우 균형 측정 안 됨'), findsOneWidget);
+      expect(find.text('템포'), findsNothing);
     });
 
     testWidgets('이번 경기 유형 is its own section: the pace, its icon and the '

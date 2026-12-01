@@ -92,7 +92,7 @@ void main() {
         const Column(
           children: [
             ReportAxisRow(
-              name: '템포',
+              name: '깊이',
               value: 0.34,
               grade: ReportGrade.low,
               gradeLabel: '부족',
@@ -114,7 +114,7 @@ void main() {
       expect(fills, [AppColors.warning, AppColors.inactive]);
       expect(find.byKey(const ValueKey('report-axis-mean')), findsNothing);
       expect(find.textContaining('▲'), findsNothing);
-      expect(find.bySemanticsLabel('템포 부족'), findsOneWidget);
+      expect(find.bySemanticsLabel('깊이 부족'), findsOneWidget);
     });
 
     testWidgets('not measured: a hatched bar, a grey name, 측정 안 됨', (
@@ -143,8 +143,8 @@ void main() {
       expect(ReportAxisRow.changeText(-3), '▼ 3');
       expect(ReportAxisRow.changeText(0), '평균');
       expect(ReportAxisRow.wordsOf('정확도', '우수', 22), '정확도 우수, 최근 평균보다 22 높음');
-      expect(ReportAxisRow.wordsOf('템포', '부족', 0), '템포 부족, 최근 평균과 같음');
-      expect(ReportAxisRow.wordsOf('템포', '부족', null), '템포 부족');
+      expect(ReportAxisRow.wordsOf('깊이', '부족', 0), '깊이 부족, 최근 평균과 같음');
+      expect(ReportAxisRow.wordsOf('깊이', '부족', null), '깊이 부족');
     });
 
     testWidgets('the legend: a lime swatch for this battle, a grey mark for '

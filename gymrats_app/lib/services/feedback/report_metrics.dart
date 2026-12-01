@@ -7,12 +7,18 @@ import '../pose/rep_judge.dart';
 import '../pose/squat_rep_judge.dart';
 import 'form_analyzer.dart';
 
-/// The five parts of the form score on the post-game report (P14), in the
-/// order the pentagon draws them, clockwise from the top.
+/// The parts of the form score on the post-game report (P14), in the order
+/// the report lists them.
+///
+/// Tempo was taken out on 2026-12-02 (A20, the user's decision, acted on
+/// and then reported): it scored the mean descent from 0.25 s to 0.6 s, but
+/// a squat's descent is timed over the middle half of the way down only, so
+/// every squat round came out 부족; and the game rewards quick reps. Each
+/// rep's descent is still recorded, and the form analyzer still names a
+/// fast descent.
 enum ReportAxis {
   depth('깊이'),
   accuracy('정확도'),
-  tempo('템포'),
   lateHold('후반 유지력'),
   balance('좌우 균형');
 
@@ -21,13 +27,13 @@ enum ReportAxis {
   /// The name the report shows.
   final String label;
 
-  /// The axis's share of the form score when every axis was measured.
+  /// The axis's weight in the form score. The score divides by the weights
+  /// of the axes measured, so those share the whole in these ratios.
   double get weight => switch (this) {
     accuracy => 0.30,
     depth => 0.25,
     lateHold => 0.20,
     balance => 0.15,
-    tempo => 0.10,
   };
 
   /// Whether [exercise] has this axis at all (12/2, the user's decision):
@@ -111,12 +117,6 @@ class ReportMetrics {
     ExerciseType.pushUp => const RepJudgeConfig().bottomDepth,
     ExerciseType.squat => SquatRepJudge().passDepth,
   };
-
-  /// A mean descent of this or longer is a controlled rep (tempo 1).
-  static const steadyDescent = Duration(milliseconds: 600);
-
-  /// A mean descent of this or shorter is a drop, not a rep (tempo 0).
-  static const dropDescent = Duration(milliseconds: 250);
 
   /// How many earlier battles of the same exercise the means compare with.
   static const recentCount = 5;
@@ -272,17 +272,6 @@ class ReportMetrics {
         ArmBalance.unknown => null,
       };
       if (balance != null) axes[ReportAxis.balance] = balance;
-    }
-
-    final descents = [
-      for (final r in report.reps)
-        if (r.valid && r.descent != null) r.descent!.inMicroseconds,
-    ];
-    if (descents.isNotEmpty) {
-      final mean = descents.reduce((a, b) => a + b) / descents.length;
-      final low = dropDescent.inMicroseconds;
-      final high = steadyDescent.inMicroseconds;
-      axes[ReportAxis.tempo] = ((mean - low) / (high - low)).clamp(0.0, 1.0);
     }
     return axes;
   }
