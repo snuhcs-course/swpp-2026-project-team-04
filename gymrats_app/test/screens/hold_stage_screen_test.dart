@@ -28,6 +28,7 @@ import 'package:gymrats_app/services/pose/hold_judge.dart';
 import 'package:gymrats_app/services/pose/hold_pose_definition.dart';
 import 'package:gymrats_app/services/pose/rep_judge.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
+import 'package:gymrats_app/widgets/report_parts.dart';
 import 'package:gymrats_app/viewmodels/hold_stage_viewmodel.dart';
 import 'package:gymrats_app/viewmodels/setup_viewmodel.dart';
 import 'package:gymrats_app/widgets/battle_camera_area.dart';
@@ -1444,6 +1445,24 @@ void main() {
       expect(
         tester.getSize(find.byType(HoldReportLink)).height,
         greaterThanOrEqualTo(44),
+      );
+      // A20 spec 2.1: a full-width white button, not a small link.
+      final button = tester.widget<ReportWideButton>(
+        find.descendant(
+          of: find.byType(HoldReportLink),
+          matching: find.byType(ReportWideButton),
+        ),
+      );
+      expect(button.tone, ReportButtonTone.white);
+      final column = find
+          .ancestor(
+            of: find.byType(HoldReportLink),
+            matching: find.byType(Column),
+          )
+          .first;
+      expect(
+        tester.getSize(find.byType(HoldReportLink)).width,
+        tester.getSize(column).width,
       );
     });
   });

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
+import 'package:gymrats_app/widgets/report_parts.dart';
 import 'package:gymrats_app/widgets/result_cards.dart';
 
 ResultRecent _recent({
@@ -33,37 +34,67 @@ void main() {
     );
   }
 
-  group('the personal best card', () {
+  group('the personal best (A20 spec 2: a chip, not its own big card)', () {
     const best = ResultNewBest(previous: 185, current: 240, gain: 55);
 
-    testWidgets('the old best, the new one in bold, and the gain, in ink on '
-        'lime with an ink edge', (tester) async {
-      await show(tester, const ResultBestCard(best));
-      expect(find.text('개인 최고 기록 갱신'), findsOneWidget);
-      expect(find.text('185점 → 240점 · 55점 올랐어요'), findsOneWidget);
-      final line = tester.widget<Text>(find.text('185점 → 240점 · 55점 올랐어요'));
-      final spans = (line.textSpan! as TextSpan).children!.cast<TextSpan>();
-      expect(spans.first.text, '240점');
-      expect(spans.first.style?.fontWeight, FontWeight.w700);
-      expect(line.style?.color, AppColors.ink);
-
-      final box =
+    testWidgets('the chip: a trophy and "개인 최고 갱신" on lime with an ink '
+        'edge, then the old best and the new one in bold ink', (tester) async {
+      await show(tester, const ResultBestChip(best));
+      expect(find.text('개인 최고 갱신'), findsOneWidget);
+      expect(find.byIcon(ReportIcons.trophy), findsOneWidget);
+      final pill =
           tester
-                  .widget<Container>(
-                    find.ancestor(
-                      of: find.text('개인 최고 기록 갱신'),
-                      matching: find.byType(Container),
-                    ),
+                  .widget<DecoratedBox>(
+                    find
+                        .ancestor(
+                          of: find.text('개인 최고 갱신'),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
                   )
-                  .decoration!
+                  .decoration
               as BoxDecoration;
-      expect(box.color, AppColors.accent);
-      expect(box.border, Border.all(color: AppColors.ink, width: 1.5));
-      // A lime trophy on an ink disc: lime on ink is allowed.
+      expect(pill.color, AppColors.accent);
+      expect(pill.border, Border.all(color: AppColors.ink, width: 1.5));
       expect(
-        tester.widget<Icon>(find.byIcon(Icons.emoji_events_outlined)).color,
-        AppColors.accent,
+        tester.getSize(find.byType(ConstrainedBox).first).height,
+        greaterThanOrEqualTo(ResultBestChip.height),
       );
+      final line = tester.widget<Text>(find.text('185점 → 240점'));
+      final spans = (line.textSpan! as TextSpan).children!.cast<TextSpan>();
+      expect(spans.single.text, '240점');
+      expect(spans.single.style?.fontWeight, FontWeight.w700);
+      expect(spans.single.style?.color, AppColors.ink);
+      expect(line.style?.color, AppColors.textSecondary);
+      expect(find.bySemanticsLabel('개인 최고 갱신, 185점에서 240점'), findsOneWidget);
+    });
+
+    testWidgets('it heads the latest battles card', (tester) async {
+      await show(tester, ResultRecentCard(_recent(), best: best));
+      final chip = tester.getRect(find.byType(ResultBestChip));
+      final title = tester.getRect(find.text('최근 8판 중 이번 판'));
+      expect(chip.bottom, lessThan(title.top));
+      expect(
+        find.descendant(
+          of: find.byType(ResultRecentCard),
+          matching: find.byType(ResultBestChip),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('without the latest battles: the chip row in a small card', (
+      tester,
+    ) async {
+      await show(tester, const ResultBestCard(best));
+      expect(
+        find.descendant(
+          of: find.byType(ResultBestCard),
+          matching: find.byType(Card),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ResultBestChip), findsOneWidget);
     });
   });
 
@@ -226,7 +257,7 @@ void main() {
     });
   });
 
-  group('the character card (A10 spec 2)', () {
+  group('the character card as one row (A10 spec 2, A20 spec 2)', () {
     const entry = ResultCoachEntry(
       characterId: 'seal',
       name: '물렁범',
@@ -234,7 +265,7 @@ void main() {
       lineCount: 4,
     );
 
-    testWidgets('the name tag, the line with its count, and the buttons', (
+    testWidgets('the face, "물렁범이 할 말이 4개 있어요" and the two buttons', (
       tester,
     ) async {
       final taps = <String>[];
@@ -246,37 +277,34 @@ void main() {
           onSkip: () => taps.add('skip'),
         ),
       );
-      expect(find.text('물렁범'), findsOneWidget);
-      expect(
-        find.bySemanticsLabel('물렁범, 이번 판 이야기 시간이다범! 할 말이 4개 있어.'),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('result-coach-character')), findsOne);
+      expect(find.text('물렁범이 할 말이 4개 있어요'), findsOneWidget);
+      final face = find.byKey(const ValueKey('result-coach-character'));
+      expect(face, findsOne);
+      expect(tester.getSize(face), const Size.square(64));
+      expect(tester.widget<ReportFace>(face).characterId, 'seal');
       await tester.tap(find.text('이야기 듣기'));
       await tester.tap(find.text('건너뛰기'));
       expect(taps, ['hear', 'skip']);
-      final card = tester.getRect(find.byType(ResultCoachCard));
-      expect(card.height, greaterThanOrEqualTo(ResultCoachCard.minHeight));
-      // Every button is at least 44 high.
+      // The pill is drawn 32 high; its tap target, like 건너뛰기's, is 48.
       for (final button in [
         find.byType(FilledButton),
         find.byType(TextButton),
       ]) {
         expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
       }
-    });
-
-    testWidgets('the text starts right of the character\'s seat', (
-      tester,
-    ) async {
-      await show(
-        tester,
-        ResultCoachCard(entry: entry, onListen: () {}, onSkip: () {}),
+      final pill = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(FilledButton),
+              matching: find.byType(Material),
+            )
+            .first,
       );
-      final card = tester.getRect(find.byType(ResultCoachCard));
+      expect(pill.color, AppColors.accent);
+      // The buttons sit right of the face.
       expect(
         tester.getRect(find.byType(FilledButton)).left,
-        greaterThanOrEqualTo(card.left + ResultCoachCard.seatWidth),
+        greaterThan(tester.getRect(face).right),
       );
     });
 
@@ -296,41 +324,153 @@ void main() {
           onSkip: () => taps.add('skip'),
         ),
       );
-      expect(find.bySemanticsLabel('GYM마우스, 이번 판 이야기 시간이다찍!'), findsOneWidget);
+      expect(find.text('GYM마우스가 할 말이 있어요'), findsOneWidget);
       await tester.tap(find.text('이야기 듣기'));
       await tester.tap(find.text('건너뛰기'));
       expect(taps, isEmpty);
     });
 
-    test('its line marks the count', () {
-      final pieces = ResultCoachCard.lineOf(entry);
-      expect(pieces.where((p) => p.marked).single.text, '4개');
+    test('its line fits 이 / 가 to the name', () {
+      expect(ResultCoachCard.lineOf(entry), '물렁범이 할 말이 4개 있어요');
+      expect(
+        ResultCoachCard.lineOf(
+          const ResultCoachEntry(
+            characterId: 'kangaroo',
+            name: '그루',
+            ending: '깡',
+            lineCount: 2,
+          ),
+        ),
+        '그루가 할 말이 2개 있어요',
+      );
     });
   });
 
-  group('the feedback link', () {
-    testWidgets('"상세 리포트 보기", 44 high, in ink and the talk\'s choice '
-        'size (P15), opens the feedback', (tester) async {
+  group('the detailed report preview card (A20 spec 2)', () {
+    const preview = ResultDetailPreview(
+      score: 87,
+      scoreChange: 12.4,
+      validReps: 24,
+      repsChange: 17,
+      accuracy: 100,
+      accuracyChange: 22,
+    );
+
+    testWidgets('DETAIL REPORT, the three numbers with their units and '
+        'changes, and 상세 리포트 보기; the card and the button open the '
+        'report', (tester) async {
       var opened = 0;
-      await show(tester, ResultFeedbackLink(onPressed: () => opened++));
-      expect(find.text('상세 리포트 보기'), findsOneWidget);
-      final label = tester.widget<RichText>(
-        find.descendant(
-          of: find.text('상세 리포트 보기'),
-          matching: find.byType(RichText),
-        ),
+      await show(
+        tester,
+        ResultDetailCard(preview: preview, onOpen: () => opened++),
       );
-      final context = tester.element(find.text('상세 리포트 보기'));
-      final choice = Theme.of(context).textTheme.coachChoice;
-      expect(label.text.style!.fontSize, choice.fontSize);
-      expect(label.text.style!.fontWeight, FontWeight.w700);
-      expect(label.text.style!.color, AppColors.ink);
+      expect(find.text('DETAIL REPORT'), findsOneWidget);
+      expect(find.text('자세 · 운동 · 변화'), findsOneWidget);
+      for (final name in ['자세 점수', '인정', '정확도']) {
+        expect(find.text(name), findsOneWidget);
+      }
+      String said(String value) => tester
+          .widget<Text>(
+            find.byWidgetPredicate(
+              (w) =>
+                  w is Text &&
+                  (w.textSpan?.toPlainText().startsWith(value) ?? false),
+            ),
+          )
+          .textSpan!
+          .toPlainText();
+      expect(said('87'), '87\uFFFC점');
+      expect(said('24'), '24\uFFFC회');
+      expect(said('100'), '100\uFFFC%');
+      for (final chip in ['+12점', '+17회', '+22%p']) {
+        expect(find.text(chip), findsOneWidget);
+      }
+      expect(find.text('상세 리포트 보기'), findsOneWidget);
       expect(
-        tester.getSize(find.byType(TextButton)).height,
-        greaterThanOrEqualTo(44),
+        find.bySemanticsLabel('상세 리포트 보기, 자세 점수 87점, 인정 24회, 정확도 100%'),
+        findsOneWidget,
       );
       await tester.tap(find.text('상세 리포트 보기'));
-      expect(opened, 1);
+      await tester.tap(find.text('DETAIL REPORT'));
+      expect(opened, 2);
+      final button = tester.widget<ReportWideButton>(
+        find.byType(ReportWideButton),
+      );
+      expect(button.tone, ReportButtonTone.lime);
+    });
+
+    testWidgets('without earlier battles: no chips', (tester) async {
+      await show(
+        tester,
+        ResultDetailCard(
+          preview: const ResultDetailPreview(
+            score: 87,
+            validReps: 24,
+            accuracy: 100,
+          ),
+          onOpen: () {},
+        ),
+      );
+      expect(find.byType(ReportDeltaChip), findsNothing);
+    });
+
+    testWidgets('without a form score: "—" and its chip left out', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        ResultDetailCard(
+          preview: const ResultDetailPreview(
+            score: null,
+            scoreChange: null,
+            validReps: 0,
+            repsChange: -3,
+            accuracy: null,
+          ),
+          onOpen: () {},
+        ),
+      );
+      expect(find.text('—', findRichText: true), findsNWidgets(2));
+      expect(find.byType(ReportDeltaChip), findsOneWidget);
+      expect(find.text('−3회'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('상세 리포트 보기, 자세 점수 없음, 인정 0회, 정확도 없음'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a long number fits its third of a 320 screen', (tester) async {
+      tester.view.physicalSize = const Size(320, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 780),
+              textScaler: TextScaler.linear(1.3),
+            ),
+            child: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(AppSpacing.s20),
+                child: ResultDetailCard(
+                  preview: const ResultDetailPreview(
+                    score: 100,
+                    scoreChange: -100,
+                    validReps: 12345,
+                    repsChange: 12000,
+                    accuracy: 100,
+                    accuracyChange: -100,
+                  ),
+                  onOpen: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
     });
   });
 

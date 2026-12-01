@@ -2,11 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../models/character_rig.dart';
-import '../services/feedback/coach_script.dart';
 import '../theme/app_theme.dart';
-import 'character_figure.dart';
-import 'coach_parts.dart';
+import '../utils/korean_josa.dart';
+import 'report_parts.dart';
 
 /// A personal best the battle set, in points of its exercise.
 class ResultNewBest {
@@ -100,82 +98,17 @@ class ResultComparisonPlaceholder extends StatelessWidget {
   }
 }
 
-/// "개인 최고 기록 갱신" on lime with an ink edge: a lime trophy on an ink
-/// disc, then the old best, the new one in bold, and the gain.
-class ResultBestCard extends StatelessWidget {
-  const ResultBestCard(this.best, {super.key});
-
-  final ResultNewBest best;
-
-  static const edge = 1.5;
-  static const _discSize = 40.0;
-  static const _trophySize = 20.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final line = text.reportLine.copyWith(color: AppColors.ink);
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.s12),
-      decoration: BoxDecoration(
-        color: AppColors.accent,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.card)),
-        border: Border.all(color: AppColors.ink, width: edge),
-      ),
-      child: Row(
-        children: [
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.ink,
-              shape: BoxShape.circle,
-            ),
-            child: SizedBox.square(
-              dimension: _discSize,
-              child: Icon(
-                Icons.emoji_events_outlined,
-                size: _trophySize,
-                color: AppColors.accent,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '개인 최고 기록 갱신',
-                  style: text.reportCardTitle.copyWith(color: AppColors.ink),
-                ),
-                Text.rich(
-                  TextSpan(
-                    text: '${best.previous}점 → ',
-                    children: [
-                      TextSpan(
-                        text: '${best.current}점',
-                        style: line.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      TextSpan(text: ' · ${best.gain}점 올랐어요'),
-                    ],
-                  ),
-                  style: line,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// "최근 N판 중 이번 판": a bar per battle, this one in ink at the right,
 /// the earlier ones gray, a dashed line at the average with its label, the
 /// first battle's date under the left and this score under the right.
 class ResultRecentCard extends StatelessWidget {
-  const ResultRecentCard(this.recent, {super.key});
+  const ResultRecentCard(this.recent, {super.key, this.best});
 
   final ResultRecent recent;
+
+  /// A personal best this battle set: its chip row heads the card (A20
+  /// spec 2); null for none.
+  final ResultNewBest? best;
 
   /// Bars in the chart; with fewer battles the slots on the left stay
   /// empty, so this battle is always at the right.
@@ -194,6 +127,9 @@ class ResultRecentCard extends StatelessWidget {
 
   /// How much of the lime shows behind a score above the average.
   static const _limeStrength = 0.6;
+
+  /// Under the best's chip row.
+  static const _bestGap = 10.0;
 
   /// The scores the chart draws, oldest first.
   List<int> get shown => recent.scores.length <= slots
@@ -236,6 +172,13 @@ class ResultRecentCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (best case final best?) ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ResultBestChip(best),
+              ),
+              const SizedBox(height: _bestGap),
+            ],
             Row(
               children: [
                 Expanded(
@@ -396,11 +339,10 @@ class ResultDashedLine extends CustomPainter {
   bool shouldRepaint(ResultDashedLine oldDelegate) => false;
 }
 
-/// The way into the character's talk (A10 spec 2, UxGoal report): the
-/// character idle on a lime disc and a white floor at the left, its name
-/// tag, "이번 판 이야기 시간이다! 할 말이 N개 있어.", and 이야기 듣기 and
-/// 건너뛰기 (straight to the goal question). The buttons wait while the
-/// talk loads.
+/// The way into the character's talk (A10 spec 2), as one row (A20 spec
+/// 2, `Rp0C`): the character's face on lime at the left, "물렁범이 할 말이
+/// 3개 있어요", and 이야기 듣기 on a lime pill and 건너뛰기 (straight to the
+/// goal question). The buttons wait while the talk loads.
 class ResultCoachCard extends StatelessWidget {
   const ResultCoachCard({
     super.key,
@@ -413,187 +355,107 @@ class ResultCoachCard extends StatelessWidget {
   final VoidCallback onListen;
   final VoidCallback onSkip;
 
-  static const edge = 2.5;
-  static const radius = 22.0;
-  static const minHeight = 176.0;
+  static const edge = 2.0;
+  static const radius = 16.0;
+  static const buttonHeight = 32.0;
+  static const _buttonRadius = 16.0;
+  static const _playSize = 12.0;
+  static const _rowGap = 6.0;
+  static const _buttonGap = 10.0;
 
-  /// The room the character takes at the left.
-  static const seatWidth = 128.0;
-  static const _padding = 14.0;
-  static const _discLeft = 12.0;
-  static const _discTop = 22.0;
-  static const _discSize = 104.0;
-  static const figureScale = 0.82;
-
-  /// Where the rig's feet land: the design's 140 x 160 box at (-6, -6),
-  /// feet at (70, 150) of it.
-  static const feet = Offset(64, 144);
-  static const _rigFeet = Offset(70, 150);
-  static const _floorLeft = 22.0;
-  static const _floorTop = 140.0;
-  static const _floorWidth = 84.0;
-  static const _floorHeight = 12.0;
-  static const _floorRadius = 6.0;
-  static const _tagIndent = AppSpacing.s4;
-  static const buttonHeight = 44.0;
-  static const _buttonEdge = 2.0;
-  static const _buttonRadius = 14.0;
-  static const _playSize = 16.0;
-  static const _skipSide = 6.0;
-
-  /// The card's sentence.
-  static List<CoachPiece> lineOf(ResultCoachEntry entry) => [
-    // The ending only after "-다" (송우현, A9, 2026-11-27).
-    CoachPiece('이번 판 이야기 시간이다${entry.ending}!'),
-    if (entry.lineCount case final count?) ...[
-      const CoachPiece(' 할 말이 '),
-      CoachPiece('$count개', marked: true),
-      const CoachPiece(' 있어.'),
-    ],
-  ];
+  /// The card's line: who has how many things to say, with 이 / 가 after
+  /// the name; without the count while the talk loads.
+  static String lineOf(ResultCoachEntry entry) {
+    final who = Josa.iGa.after(entry.name);
+    return switch (entry.lineCount) {
+      final count? => '$who 할 말이 $count개 있어요',
+      null => '$who 할 말이 있어요',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final ready = entry.lineCount != null;
-    final pieces = lineOf(entry);
-    final rig = CharacterRig.standard;
     return Semantics(
       container: true,
       explicitChildNodes: true,
       label: '캐릭터 피드백',
-      child: Container(
-        constraints: const BoxConstraints(minHeight: minHeight),
+      child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.card,
           borderRadius: const BorderRadius.all(Radius.circular(radius)),
           border: Border.all(color: AppColors.ink, width: edge),
         ),
-        child: Stack(
-          children: [
-            Positioned(
-              left: _discLeft,
-              top: _discTop,
-              width: _discSize,
-              height: _discSize,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.accent,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.ink, width: edge),
-                ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s12),
+          child: Row(
+            children: [
+              ReportFace.story(
+                key: const ValueKey('result-coach-character'),
+                characterId: entry.characterId,
               ),
-            ),
-            Positioned(
-              left: feet.dx - _rigFeet.dx * figureScale,
-              top: feet.dy - _rigFeet.dy * figureScale,
-              width: rig.boxWidth * figureScale,
-              height: rig.boxHeight * figureScale,
-              child: ExcludeSemantics(
-                child: CharacterFigure(
-                  key: const ValueKey('result-coach-character'),
-                  characterId: entry.characterId,
-                  scale: figureScale,
-                ),
-              ),
-            ),
-            Positioned(
-              left: _floorLeft,
-              top: _floorTop,
-              width: _floorWidth,
-              height: _floorHeight,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.card,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(_floorRadius),
-                  ),
-                  border: Border.all(color: AppColors.ink, width: edge),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                seatWidth,
-                _padding,
-                _padding,
-                _padding,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: _tagIndent),
-                    child: ExcludeSemantics(
-                      child: CoachNameTag(name: entry.name, small: true),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s8),
-                  Semantics(
-                    label: '${entry.name}, ${pieces.map((p) => p.text).join()}',
-                    child: ExcludeSemantics(
-                      child: CoachMarkedText(
-                        pieces: pieces,
-                        style: text.coachCardLine,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton(
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(lineOf(entry), style: text.coachButton),
+                    const SizedBox(height: _rowGap),
+                    Wrap(
+                      spacing: _buttonGap,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        FilledButton(
                           onPressed: ready ? onListen : null,
                           style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(buttonHeight),
-                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, buttonHeight),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.s12,
+                            ),
                             backgroundColor: AppColors.accent,
                             foregroundColor: AppColors.ink,
                             disabledBackgroundColor: AppColors.border,
                             disabledForegroundColor: AppColors.textMuted,
                             side: const BorderSide(
                               color: AppColors.ink,
-                              width: _buttonEdge,
+                              width: edge,
                             ),
                             shape: const RoundedRectangleBorder(
                               borderRadius: BorderRadius.all(
                                 Radius.circular(_buttonRadius),
                               ),
                             ),
-                            textStyle: text.coachButton,
+                            textStyle: text.archiveLabel,
                           ),
-                          child: const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text('이야기 듣기', maxLines: 1),
-                                SizedBox(width: _skipSide),
-                                Icon(Icons.play_arrow_rounded, size: _playSize),
-                              ],
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('이야기 듣기', maxLines: 1),
+                              SizedBox(width: AppSpacing.s4),
+                              Icon(ReportIcons.play, size: _playSize),
+                            ],
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: ready ? onSkip : null,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, buttonHeight),
+                            padding: EdgeInsets.zero,
+                            foregroundColor: AppColors.textSecondary,
+                            textStyle: text.coachSmall.copyWith(
+                              decoration: TextDecoration.underline,
                             ),
                           ),
+                          child: const Text('건너뛰기'),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.s8),
-                      TextButton(
-                        onPressed: ready ? onSkip : null,
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(0, buttonHeight),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: _skipSide,
-                          ),
-                          foregroundColor: AppColors.textSecondary,
-                          textStyle: text.coachLink,
-                        ),
-                        child: const Text('건너뛰기'),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -616,37 +478,298 @@ class ResultNoReportLine extends StatelessWidget {
   );
 }
 
-/// "상세 리포트 보기 ›" at the right under the character card: the form
-/// feedback report (A10 spec 2; "자세 기록 표로 보기" until P14 replaced the
-/// table with the report). In ink and the talk's choice size, so it reads
-/// as the way to the report, under the one accent button (P15).
-class ResultFeedbackLink extends StatelessWidget {
-  const ResultFeedbackLink({super.key, required this.onPressed});
+/// The detailed report's numbers the game report previews (A20 spec 2):
+/// the form score, the counted reps and the accuracy, each with its change
+/// from the recent battles; a null change has no chip.
+class ResultDetailPreview {
+  const ResultDetailPreview({
+    required this.score,
+    required this.validReps,
+    required this.accuracy,
+    this.scoreChange,
+    this.repsChange,
+    this.accuracyChange,
+  });
 
-  final VoidCallback onPressed;
+  /// 0 to 100; null when no part of the form was measured.
+  final int? score;
+  final int validReps;
+
+  /// 0 to 100 %; null when no rep was judged.
+  final int? accuracy;
+
+  /// In points, reps and percentage points; null without a mean.
+  final num? scoreChange;
+  final num? repsChange;
+  final num? accuracyChange;
+}
+
+/// 상세 리포트 보기 as a preview card (A20 spec 2, `Rp0C`): DETAIL REPORT on
+/// an ink band, the form score, the counted reps and the accuracy with
+/// their changes, and the lime button. The whole card opens the report.
+class ResultDetailCard extends StatelessWidget {
+  const ResultDetailCard({
+    super.key,
+    required this.preview,
+    required this.onOpen,
+  });
+
+  final ResultDetailPreview preview;
+  final VoidCallback onOpen;
 
   static const label = '상세 리포트 보기';
-  static const _chevronSize = 20.0;
-  static const height = 44.0;
+  static const edge = 2.0;
+  static const radius = 16.0;
+  static const _side = 14.0;
+  static const _bandTop = 10.0;
+  static const _valuesBottom = 6.0;
+  static const _buttonTop = 10.0;
+  static const _valueGap = 2.0;
+
+  /// What a screen reader says of the card, e.g. "상세 리포트 보기, 자세 점수
+  /// 87점, 인정 24회, 정확도 100%".
+  static String wordsOf(ResultDetailPreview p) => [
+    label,
+    p.score == null ? '자세 점수 없음' : '자세 점수 ${p.score}점',
+    '인정 ${p.validReps}회',
+    p.accuracy == null ? '정확도 없음' : '정확도 ${p.accuracy}%',
+  ].join(', ');
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Align(
-      alignment: Alignment.centerRight,
-      child: TextButton.icon(
-        onPressed: onPressed,
-        iconAlignment: IconAlignment.end,
-        icon: const Icon(Icons.chevron_right_rounded, size: _chevronSize),
-        label: const Text(label),
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.ink,
-          padding: EdgeInsets.zero,
-          minimumSize: const Size(0, height),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          textStyle: text.coachChoice,
+    final p = preview;
+    Widget cell(
+      String name,
+      String? value,
+      String unit,
+      num? change,
+      String changeUnit,
+    ) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            name,
+            style: text.statsAxis.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: _valueGap),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: ReportNumber(
+              value: value ?? '—',
+              unit: value == null ? '' : unit,
+              style: text.reportTheirScore,
+              unitStyle: text.arcadeBossChip,
+            ),
+          ),
+          if (value != null && change != null) ...[
+            const SizedBox(height: _valueGap),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: ReportDeltaChip.of(change, unit: changeUnit),
+            ),
+          ],
+        ],
+      ),
+    );
+    return Semantics(
+      container: true,
+      button: true,
+      label: wordsOf(p),
+      onTap: onOpen,
+      child: ExcludeSemantics(
+        child: Material(
+          color: AppColors.card,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(radius)),
+            side: BorderSide(color: AppColors.ink, width: edge),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onOpen,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ColoredBox(
+                  color: AppColors.ink,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: _bandTop,
+                      horizontal: _side,
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          'DETAIL REPORT',
+                          style: text.reportTag.copyWith(
+                            color: AppColors.accent,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.s8),
+                        Expanded(
+                          child: Text(
+                            '자세 · 운동 · 변화',
+                            textAlign: TextAlign.end,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.coachSmall.copyWith(
+                              color: AppColors.inactive,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    _side,
+                    _side,
+                    _side,
+                    _valuesBottom,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      cell(
+                        '자세 점수',
+                        p.score?.toString(),
+                        '점',
+                        p.scoreChange,
+                        '점',
+                      ),
+                      cell('인정', '${p.validReps}', '회', p.repsChange, '회'),
+                      cell(
+                        '정확도',
+                        p.accuracy?.toString(),
+                        '%',
+                        p.accuracyChange,
+                        '%p',
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    _side,
+                    _buttonTop,
+                    _side,
+                    _side,
+                  ),
+                  child: ReportWideButton(
+                    label: label,
+                    onPressed: onOpen,
+                    tone: ReportButtonTone.lime,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
+}
+
+/// "개인 최고 갱신" (A20 spec 2): a trophy and the words on a 22-high lime
+/// pill with an ink edge, then "125점 → 620점" with the new best in bold.
+/// It heads the latest battles' card, or stands in a small card of its own
+/// without one.
+class ResultBestChip extends StatelessWidget {
+  const ResultBestChip(this.best, {super.key});
+
+  final ResultNewBest best;
+
+  static const height = 22.0;
+  static const _radius = 11.0;
+  static const _edge = 1.5;
+  static const _trophy = 13.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final quiet = text.coachSmall.copyWith(color: AppColors.textSecondary);
+    return Semantics(
+      container: true,
+      label: '개인 최고 갱신, ${best.previous}점에서 ${best.current}점',
+      child: ExcludeSemantics(
+        child: Wrap(
+          spacing: AppSpacing.s8,
+          runSpacing: AppSpacing.s4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: height),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.accent,
+                  borderRadius: const BorderRadius.all(
+                    Radius.circular(_radius),
+                  ),
+                  border: Border.all(color: AppColors.ink, width: _edge),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        ReportIcons.trophy,
+                        size: _trophy,
+                        color: AppColors.ink,
+                      ),
+                      const SizedBox(width: AppSpacing.s4),
+                      Text('개인 최고 갱신', style: text.coachSmallBold),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Text.rich(
+              TextSpan(
+                text: '${best.previous}점 → ',
+                children: [
+                  TextSpan(
+                    text: '${best.current}점',
+                    style: quiet.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              style: quiet,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A personal best without the latest battles' card: its chip row in a
+/// small card of its own.
+class ResultBestCard extends StatelessWidget {
+  const ResultBestCard(this.best, {super.key});
+
+  final ResultNewBest best;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s16,
+        vertical: AppSpacing.s12,
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: ResultBestChip(best),
+      ),
+    ),
+  );
 }

@@ -27,6 +27,9 @@ import 'package:gymrats_app/viewmodels/auth_viewmodel.dart';
 import 'package:gymrats_app/viewmodels/character_viewmodel.dart';
 import 'package:gymrats_app/viewmodels/coach_viewmodel.dart';
 import 'package:gymrats_app/viewmodels/result_viewmodel.dart';
+import 'package:gymrats_app/services/feedback/form_report_store.dart';
+import 'package:gymrats_app/viewmodels/feedback_viewmodel.dart';
+import 'package:gymrats_app/widgets/report_parts.dart';
 import 'package:gymrats_app/widgets/result_cards.dart';
 import 'package:gymrats_app/widgets/result_report.dart';
 import 'package:gymrats_app/widgets/victory_overlay.dart';
@@ -499,7 +502,7 @@ void main() {
               expect(find.text('$opponentScore'), findsOneWidget);
             }
             expect(find.text(' · 30초'), findsOneWidget);
-            expect(find.text('인정 12회 · 무효 2회'), findsOneWidget);
+            expect(find.bySemanticsLabel('인정 12회 · 무효 2회'), findsOneWidget);
           });
         }
       }
@@ -561,9 +564,14 @@ void main() {
       testWidgets('a new best: the best card and the latest battles, as in '
           'the design', (tester) async {
         await open(tester, _result(), history: _earlier());
-        expect(find.text('개인 최고 기록 갱신'), findsOneWidget);
+        // A20 spec 2: the best is a chip heading the latest battles' card.
+        expect(find.text('개인 최고 갱신'), findsOneWidget);
+        expect(find.text('185점 → 240점', findRichText: true), findsOneWidget);
         expect(
-          find.text('185점 → 240점 · 55점 올랐어요', findRichText: true),
+          find.descendant(
+            of: find.byType(ResultRecentCard),
+            matching: find.byType(ResultBestChip),
+          ),
           findsOneWidget,
         );
         expect(find.text('최근 8판 중 이번 판'), findsOneWidget);
@@ -581,7 +589,7 @@ void main() {
         testWidgets('earlier best ${earlier.first}: not beaten, so no best '
             'card; the latest battles still show', (tester) async {
           await open(tester, _result(), history: _earlier(earlier));
-          expect(find.byType(ResultBestCard), findsNothing);
+          expect(find.byType(ResultBestChip), findsNothing);
           expect(find.byType(ResultRecentCard), findsOneWidget);
           expect(find.text('최근 ${earlier.length + 1}판 중 이번 판'), findsOneWidget);
           expect(find.text(chip), findsOneWidget);
@@ -593,7 +601,7 @@ void main() {
         final history = FakeFeedbackStatsSource();
         await open(tester, _result(form: _form), history: history);
         expect(history.calls.single.exercise, ExerciseType.pushUp);
-        expect(find.byType(ResultBestCard), findsNothing);
+        expect(find.byType(ResultBestChip), findsNothing);
         expect(find.textContaining('최고'), findsNothing);
         expect(find.byType(ResultRecentCard), findsNothing);
         expect(find.byType(ResultComparisonPlaceholder), findsNothing);
@@ -608,7 +616,7 @@ void main() {
         final placeholder = find.byType(ResultComparisonPlaceholder);
         expect(placeholder, findsOneWidget);
         expect(find.text(ResultComparisonPlaceholder.text), findsOneWidget);
-        expect(find.byType(ResultBestCard), findsNothing);
+        expect(find.byType(ResultBestChip), findsNothing);
         expect(find.byType(ResultRecentCard), findsNothing);
         expect(find.text('0'), findsNothing);
         final top = tester.getRect(placeholder).top;
@@ -619,7 +627,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(placeholder, findsNothing);
         expect(
-          tester.getRect(find.byType(ResultBestCard)).top,
+          tester.getRect(find.byType(ResultRecentCard)).top,
           moreOrLessEquals(top, epsilon: 0.5),
         );
         expect(find.byType(ResultRecentCard), findsOneWidget);
@@ -634,7 +642,7 @@ void main() {
           history: history,
         );
         expect(find.byType(ResultComparisonPlaceholder), findsNothing);
-        expect(find.byType(ResultBestCard), findsNothing);
+        expect(find.byType(ResultBestChip), findsNothing);
         expect(find.byType(ResultRecentCard), findsNothing);
         expect(find.text('승리'), findsOneWidget);
         expect(find.text('240'), findsOneWidget);
@@ -649,7 +657,7 @@ void main() {
         repository.stats.points = _earlier().points;
         await open(tester, _result(), repository: repository);
         expect(repository.stats.calls.single.exercise, ExerciseType.pushUp);
-        expect(find.byType(ResultBestCard), findsOneWidget);
+        expect(find.byType(ResultBestChip), findsOneWidget);
         expect(find.byType(ResultRecentCard), findsOneWidget);
       });
 
@@ -658,7 +666,7 @@ void main() {
         await open(tester, _result(), repository: FakeUserRepository());
         expect(tester.takeException(), isNull);
         expect(find.byType(ResultComparisonPlaceholder), findsNothing);
-        expect(find.byType(ResultBestCard), findsNothing);
+        expect(find.byType(ResultBestChip), findsNothing);
         expect(find.byType(ResultRecentCard), findsNothing);
         expect(find.text('승리'), findsOneWidget);
       });
@@ -673,16 +681,105 @@ void main() {
         history.gate!.complete();
         await tester.pumpAndSettle();
         expect(find.text('패배'), findsOneWidget);
-        expect(find.text('12'), findsOneWidget);
-        expect(find.text('14'), findsOneWidget);
-        expect(find.byType(ResultBestCard), findsNothing);
+        expect(find.bySemanticsLabel('내 점수 12점, 상대 점수 14점'), findsOneWidget);
+        expect(find.byType(ResultBestChip), findsNothing);
         expect(find.byType(ResultRecentCard), findsNothing);
+      });
+    });
+
+    group('the detailed report preview card (A20 spec 2)', () {
+      /// The battle's form report: 12 counted, 2 turned down, by account 7.
+      final form = sampleReport(
+        valid: 12,
+        rejected: 2,
+        endedAt: _endedAt,
+        accountId: 7,
+      );
+
+      testWidgets('a battle with a form report: the detailed report\'s own '
+          'numbers, and the card opens that report', (tester) async {
+        await open(tester, _result(form: form));
+        final metrics = FeedbackViewModel.fromReport(form).state.metrics!;
+        final card = tester.widget<ResultDetailCard>(
+          find.byType(ResultDetailCard),
+        );
+        expect(card.preview.score, metrics.score);
+        expect(card.preview.validReps, 12);
+        expect(card.preview.accuracy, 86);
+        // Nothing kept to compare with: no chips.
+        expect(card.preview.scoreChange, isNull);
+        expect(card.preview.repsChange, isNull);
+        expect(card.preview.accuracyChange, isNull);
+        expect(find.byType(ReportDeltaChip), findsNothing);
+        expect(
+          find.bySemanticsLabel(
+            '상세 리포트 보기, 자세 점수 ${metrics.score}점, 인정 12회, 정확도 86%',
+          ),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(find.text('DETAIL REPORT'));
+        await tester.tap(find.text('DETAIL REPORT'));
+        await tester.pumpAndSettle();
+        expect(routes.settings.last.name, GymRatsApp.feedbackRoute);
+        expect(routes.settings.last.arguments, same(form));
+      });
+
+      testWidgets('with earlier battles kept on the phone: the changes the '
+          'detailed report shows, with their units', (tester) async {
+        final store = InMemoryFormReportStore();
+        await store.save(
+          sampleReport(
+            valid: 7,
+            endedAt: _endedAt.subtract(const Duration(minutes: 5)),
+            accountId: 7,
+          ),
+        );
+        await open(
+          tester,
+          _result(form: form),
+          around: (app) =>
+              Provider<FormReportStore>.value(value: store, child: app),
+        );
+        final detail = FeedbackViewModel.fromReport(form, phoneReports: store);
+        await detail.load();
+        final state = detail.state;
+        final expected = ResultScreen.previewOf(state.metrics!, state.history);
+        final card = tester.widget<ResultDetailCard>(
+          find.byType(ResultDetailCard),
+        );
+        expect(card.preview.scoreChange, expected.scoreChange);
+        expect(card.preview.repsChange, 5);
+        expect(card.preview.accuracyChange, -14);
+        expect(find.text('+5회'), findsOneWidget);
+        expect(find.text('−14%p'), findsOneWidget);
+        expect(
+          find.text(reportSigned(expected.scoreChange!, unit: '점')),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('without a form report: no card', (tester) async {
+        await open(tester, _result());
+        expect(find.byType(ResultDetailCard), findsNothing);
+        expect(find.text('상세 리포트 보기'), findsNothing);
+      });
+
+      test('previewOf: the form score and the accuracy as the report has '
+          'them; no change without a mean; "—" without a measure', () {
+        final empty = FeedbackViewModel.fromReport(_form).state;
+        final preview = ResultScreen.previewOf(empty.metrics!, empty.history);
+        expect(preview.score, isNull);
+        expect(preview.accuracy, isNull);
+        expect(preview.validReps, 0);
+        expect(preview.scoreChange, isNull);
+        expect(preview.repsChange, isNull);
+        expect(preview.accuracyChange, isNull);
       });
     });
 
     group('the character card (A10)', () {
       /// The label the card's sentence reads.
-      final cardLine = RegExp(r'^GYM마우스, 이번 판 이야기 시간이다찍! 할 말이 \d+개 있어\.$');
+      final cardLine = RegExp(r'^GYM마우스가 할 말이 \d+개 있어요$');
 
       testWidgets('a battle with a form report: the card in place of the '
           'tip, with the talk\'s line count (task.md W10 decision 4)', (
@@ -703,19 +800,14 @@ void main() {
         expect(find.text('다음 판 한 가지'), findsNothing);
         expect(find.text('가슴이 바닥에 가까워질 때까지 내려간 뒤 올라와요.'), findsNothing);
         expect(made.lineCount, greaterThanOrEqualTo(3));
-        expect(
-          find.bySemanticsLabel(
-            '물렁범, 이번 판 이야기 시간이다범! 할 말이 ${made.lineCount}개 있어.',
-          ),
-          findsOneWidget,
-        );
+        expect(find.text('물렁범이 할 말이 ${made.lineCount}개 있어요'), findsOneWidget);
       });
 
       testWidgets('nothing to fix: the card all the same, and its link', (
         tester,
       ) async {
         await open(tester, _result(form: sampleReport()), history: _earlier());
-        expect(find.bySemanticsLabel(cardLine), findsOneWidget);
+        expect(find.textContaining(cardLine), findsOneWidget);
         expect(find.text('상세 리포트 보기'), findsOneWidget);
       });
 
@@ -825,7 +917,7 @@ void main() {
           ),
         );
         expect(
-          find.bySemanticsLabel(RegExp('^펭뚱이, 이번 판 이야기 시간이다펭!')),
+          find.textContaining(RegExp('^펭뚱이가 할 말이 \\d+개 있어요\$')),
           findsOneWidget,
         );
         await tester.tap(find.text('건너뛰기'));
@@ -1549,7 +1641,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(ResultNoReportLine.text), findsOneWidget);
       expect(find.byType(ResultCoachCard), findsNothing);
-      expect(find.text(ResultFeedbackLink.label), findsNothing);
+      expect(find.text(ResultDetailCard.label), findsNothing);
     });
 
     testWidgets('one that ended early with a report shows the talk and the '
@@ -1562,7 +1654,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(ResultCoachCard), findsOneWidget);
-      expect(find.text(ResultFeedbackLink.label), findsOneWidget);
+      expect(find.text(ResultDetailCard.label), findsOneWidget);
       expect(find.text(ResultNoReportLine.text), findsNothing);
     });
 
@@ -1758,7 +1850,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(seatCharacter(tester), 'bear');
         expect(cardCharacter(tester), 'bear');
-        expect(find.text('곰탱이'), findsWidgets);
+        expect(find.textContaining('곰탱이'), findsWidgets);
       });
 
       testWidgets('while its form report is coming no character is drawn, '
