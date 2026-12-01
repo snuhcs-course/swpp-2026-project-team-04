@@ -23,6 +23,7 @@ import 'package:gymrats_app/widgets/battle_fighter.dart';
 import 'package:gymrats_app/widgets/battle_fx_motion.dart';
 import 'package:gymrats_app/widgets/battle_stage_model.dart';
 import 'package:gymrats_app/widgets/character_figure.dart';
+import 'package:gymrats_app/widgets/character_idle_rig.dart';
 import 'package:gymrats_app/widgets/exercise_sheet.dart';
 import 'package:gymrats_app/widgets/exit_dialog.dart';
 import 'package:gymrats_app/widgets/exit_game_button.dart';
@@ -924,12 +925,33 @@ void main() {
       }
     }
 
+    /// The torso's numbers of the parts' frame on [figure]: enough to tell
+    /// two frames apart.
+    List<double> torsoOn(WidgetTester tester, Finder figure) => [
+      for (final move
+          in tester
+              .widget<CharacterFigure>(figure)
+              .idle!
+              .pose
+              .transform('torso'))
+        ...move.values,
+    ];
+
+    List<double> torsoOf(CharacterIdlePose pose) => [
+      for (final move in pose.pose.transform('torso')) ...move.values,
+    ];
+
     testWidgets('they move by their own idle motions from the moment the '
         "board shows, the opponent's running 230 ms later, as on the "
         'stage; the pedestals and the words stay', (tester) async {
       await openNow(tester);
       final rig = CharacterRig.standard;
-      final mouse = rig.art(CharacterRig.defaultId).idleMotion;
+      // GYM마우스 moves its parts (A18, the stage motion); RepBot moves the
+      // whole picture (W3).
+      final mouse = CharacterIdleRig.standard.motionOf(
+        CharacterRig.defaultId,
+        IdleKind.stage,
+      )!;
       final bot = rig.art(CharacterRig.botId).idleMotion;
       expect(rig.idleOpponentOffsetMs, 230);
       final mine = tester.getRect(pedestals.first);
@@ -941,17 +963,22 @@ void main() {
         now = ms;
         final me = motionOn(tester, character(BattleSide.me));
         expect(me.origin, BattleFighter.foot);
-        expectMatrix(me.transform, moved(mouse.sampleAt(ms * 1.0)), 'me $ms');
+        expectMatrix(me.transform, Matrix4.identity(), 'me $ms');
+        final want = torsoOf(mouse.frameAt(ms * 1.0));
+        final got = torsoOn(tester, character(BattleSide.me));
+        for (var i = 0; i < want.length; i++) {
+          expect(got[i], moreOrLessEquals(want[i], epsilon: 1e-9));
+        }
         expectMatrix(
           motionOn(tester, character(BattleSide.opponent)).transform,
           moved(bot.sampleAt(ms + 230.0)),
           'opponent $ms',
         );
         // The white edge moves with the character.
-        expectMatrix(
-          motionOn(tester, whiteCopies(BattleSide.me).first).transform,
-          me.transform,
-          'copy $ms',
+        expect(
+          torsoOn(tester, whiteCopies(BattleSide.me).first),
+          torsoOn(tester, character(BattleSide.me)),
+          reason: 'copy $ms',
         );
         expect(tester.getRect(pedestals.first), mine);
         expect(tester.getRect(find.text('우현')), words);
@@ -963,19 +990,20 @@ void main() {
       await openNow(tester, warning: true);
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(SafeWarningDialog), findsOneWidget);
-      final before = [
-        for (final side in BattleSide.values)
-          motionOn(tester, character(side)).transform.clone(),
-      ];
-      await tester.pump(const Duration(milliseconds: 400));
+      final mine = torsoOn(tester, character(BattleSide.me));
+      final theirs = motionOn(
+        tester,
+        character(BattleSide.opponent),
+      ).transform.clone();
+      // 200 ms on: the stage step of GYM마우스 is 400 ms, so 400 would land on
+      // the same pose.
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.byType(SafeWarningDialog), findsOneWidget);
-      for (final (i, side) in BattleSide.values.indexed) {
-        expect(
-          motionOn(tester, character(side)).transform,
-          isNot(before[i]),
-          reason: '$side',
-        );
-      }
+      expect(torsoOn(tester, character(BattleSide.me)), isNot(mine));
+      expect(
+        motionOn(tester, character(BattleSide.opponent)).transform,
+        isNot(theirs),
+      );
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -997,6 +1025,15 @@ void main() {
       expect(
         tester.widget<CharacterFigure>(character(BattleSide.me)).pose,
         BattlePose.idle,
+      );
+      // GYM마우스 stands in its stage motion's rest pose (A18).
+      expect(
+        tester.widget<CharacterFigure>(character(BattleSide.me)).idle,
+        same(
+          CharacterIdleRig.standard
+              .motionOf(CharacterRig.defaultId, IdleKind.stage)!
+              .rest,
+        ),
       );
     });
   });

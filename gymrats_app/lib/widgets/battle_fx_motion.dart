@@ -4,6 +4,7 @@ import '../models/character_idle_motion.dart';
 import '../models/game_score.dart';
 import '../models/rep_event.dart';
 import 'battle_stage_model.dart';
+import 'character_idle_rig.dart';
 
 /// The picture a fighter shows. The stage swaps between these and moves,
 /// turns and sizes the picture itself; there is no frame animation.
@@ -272,6 +273,7 @@ class BattleFxFighter {
     required this.flash,
     required this.glow,
     required this.front,
+    this.idle,
   });
 
   final BattlePose pose;
@@ -296,6 +298,10 @@ class BattleFxFighter {
 
   /// Drawn over the other fighter: attacking.
   final bool front;
+
+  /// In the idle pose, the frame of the character's idle motion of its
+  /// parts (A18 spec 2); null draws the rig's idle pose.
+  final CharacterIdlePose? idle;
 }
 
 /// A pill over a fighter's head, e.g. "준비 완료".
@@ -716,10 +722,16 @@ class _MyRep {
 /// each one moves while idle, how much later the opponent's idle motion
 /// runs, and where the hit star sits. The default is W2's stand-in: both
 /// breathe in step and the star is 34 px from the middle, 76 px up.
+///
+/// A character with an idle motion of its parts (A18 spec 2) moves its
+/// parts while idle ([meIdleParts], [opponentIdleParts]) instead of the
+/// whole picture.
 class BattleFxCast {
   const BattleFxCast({
     this.meIdle = CharacterIdleMotion.w2Default,
     this.opponentIdle = CharacterIdleMotion.w2Default,
+    this.meIdleParts,
+    this.opponentIdleParts,
     this.opponentIdleOffsetMs = 0,
     this.hitStarDx = 34,
     this.hitStarUp = 76,
@@ -727,6 +739,11 @@ class BattleFxCast {
 
   final CharacterIdleMotion meIdle;
   final CharacterIdleMotion opponentIdle;
+
+  /// The `stage` idle motions of the parts, or null for a character that
+  /// moves the whole picture ([meIdle], [opponentIdle]).
+  final CharacterIdleRigMotion? meIdleParts;
+  final CharacterIdleRigMotion? opponentIdleParts;
 
   /// Added to the opponent's clock for their idle motion.
   final double opponentIdleOffsetMs;
@@ -740,6 +757,26 @@ class BattleFxCast {
   IdleSample idleAt(BattleSide who, double now) => who == BattleSide.me
       ? meIdle.sampleAt(now)
       : opponentIdle.sampleAt(now + opponentIdleOffsetMs);
+
+  /// [who]'s idle motion of its parts, if its character has one.
+  CharacterIdleRigMotion? partsOf(BattleSide who) =>
+      who == BattleSide.me ? meIdleParts : opponentIdleParts;
+
+  /// The frame of [who]'s idle motion of its parts at [now] on the stage
+  /// clock (the opponent's [opponentIdleOffsetMs] later), its rest pose
+  /// with [still]; null for a character without one.
+  CharacterIdlePose? idlePoseAt(
+    BattleSide who,
+    double now, {
+    bool still = false,
+  }) {
+    final parts = partsOf(who);
+    if (parts == null) return null;
+    if (still) return parts.rest;
+    return parts.frameAt(
+      who == BattleSide.me ? now : now + opponentIdleOffsetMs,
+    );
+  }
 }
 
 class _Motion {
@@ -1231,8 +1268,12 @@ class BattleFxTimeline {
       var scale = 1.0;
       var opacity = 1.0;
       // The character's idle motion (W2's breathing by default), in the
-      // idle pose only.
-      final idle = m.pose == BattlePose.idle && !reducedMotion
+      // idle pose only: its parts' (A18) or else the whole picture's.
+      final idlePose = m.pose == BattlePose.idle
+          ? cast.idlePoseAt(who, now, still: reducedMotion)
+          : null;
+      final idle =
+          m.pose == BattlePose.idle && !reducedMotion && idlePose == null
           ? cast.idleAt(who, now)
           : IdleSample.rest;
       final swaying =
@@ -1274,6 +1315,7 @@ class BattleFxTimeline {
         flash: m.flash,
         glow: _fever && !m.flash,
         front: m.pose == BattlePose.attack,
+        idle: idlePose,
       );
     }
 

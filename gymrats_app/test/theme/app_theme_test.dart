@@ -848,4 +848,74 @@ void main() {
       }
     });
   });
+
+  test('캐릭터 선택 as a hero select (A18): Oxanium for the tag and the '
+      'number, spaced 3; Do Hyeon for the name, the cell tag and the button; '
+      'all ink', () {
+    final text = AppTheme.light.textTheme;
+    for (final (style, family, size, weight, spacing) in [
+      (text.characterPageTag, AppFonts.number, 12.0, FontWeight.w700, 3.0),
+      (text.characterNumber, AppFonts.number, 13.0, FontWeight.w800, 3.0),
+      (text.characterBigName, AppFonts.display, 50.0, FontWeight.w400, 0.0),
+      (text.characterTagName, AppFonts.display, 13.0, FontWeight.w400, 0.0),
+      (text.characterButton, AppFonts.display, 22.0, FontWeight.w400, 0.0),
+    ]) {
+      expect(
+        (
+          style.fontFamily,
+          style.fontSize,
+          style.fontWeight,
+          style.letterSpacing,
+        ),
+        (family, size, weight, spacing),
+      );
+      expect(style.color, AppColors.ink);
+    }
+    expect(text.characterBigName.height, 1);
+  });
+
+  test('운동일지 (A18): Do Hyeon titles, Oxanium numbers, Plex words; all '
+      'ink', () {
+    final text = AppTheme.light.textTheme;
+    for (final (style, family, size, weight) in [
+      (text.logPageTag, AppFonts.number, 12.0, FontWeight.w700),
+      (text.logWatermark, AppFonts.number, 78.0, FontWeight.w800),
+      (text.logTitle, AppFonts.display, 44.0, FontWeight.w400),
+      (text.logTab, AppFonts.body, 15.0, FontWeight.w500),
+      (text.logPeriod, AppFonts.body, 14.0, FontWeight.w500),
+      (text.logChip, AppFonts.body, 13.0, FontWeight.w700),
+      (text.logSwitch, AppFonts.body, 12.5, FontWeight.w500),
+      (text.logSectionTitle, AppFonts.display, 22.0, FontWeight.w400),
+      (text.logSummaryName, AppFonts.body, 11.5, FontWeight.w700),
+      (text.logSummaryNumber, AppFonts.number, 34.0, FontWeight.w800),
+      (text.logUnit, AppFonts.body, 14.0, FontWeight.w700),
+      (text.logSmall, AppFonts.body, 11.5, FontWeight.w600),
+      (text.logVolumeNumber, AppFonts.number, 26.0, FontWeight.w800),
+      (text.logVolumeUnit, AppFonts.body, 13.0, FontWeight.w700),
+      (text.logChange, AppFonts.number, 12.0, FontWeight.w700),
+      (text.logNote, AppFonts.body, 12.0, FontWeight.w500),
+      (text.logBarValue, AppFonts.number, 15.0, FontWeight.w800),
+      (text.logAverage, AppFonts.number, 11.5, FontWeight.w700),
+      (text.logBestName, AppFonts.display, 17.0, FontWeight.w400),
+      (text.logBestNumber, AppFonts.number, 30.0, FontWeight.w800),
+      (text.logRowTitle, AppFonts.body, 14.0, FontWeight.w700),
+      (text.logIssueNumber, AppFonts.number, 16.0, FontWeight.w800),
+      (text.logDayName, AppFonts.display, 19.0, FontWeight.w400),
+      (text.logDayDate, AppFonts.body, 13.0, FontWeight.w600),
+      (text.logDayCount, AppFonts.body, 12.5, FontWeight.w600),
+      (text.logRowDetail, AppFonts.body, 11.5, FontWeight.w400),
+      (text.logRowScore, AppFonts.number, 19.0, FontWeight.w800),
+      (text.logRowUnit, AppFonts.body, 11.0, FontWeight.w700),
+      (text.logResult, AppFonts.display, 19.0, FontWeight.w400),
+      (text.logResultLong, AppFonts.display, 16.0, FontWeight.w400),
+    ]) {
+      expect(
+        (style.fontFamily, style.fontSize, style.fontWeight),
+        (family, size, weight),
+      );
+      expect(style.color, AppColors.ink);
+    }
+    expect(text.logPageTag.letterSpacing, 3);
+    expect(text.logTitle.letterSpacing, 0);
+  });
 }

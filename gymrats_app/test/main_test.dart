@@ -590,7 +590,9 @@ void main() {
       await tapAndSettle(tester, '캐릭터');
       expect(find.byType(CharacterSelectScreen), findsOneWidget);
       expect(previewOf(tester), 'mouse');
-      await tester.tap(find.text('펭뚱이'));
+      // A cell shows a face, not its name (A18): it is found by what a
+      // screen reader hears.
+      await tester.tap(find.bySemanticsLabel('펭뚱이, 펭귄'));
       await tester.pumpAndSettle();
       await tapAndSettle(tester, '이 캐릭터로 하기');
       expect(find.byType(CharacterSelectScreen), findsNothing);

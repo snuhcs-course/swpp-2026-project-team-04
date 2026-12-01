@@ -8,6 +8,7 @@ import '../models/game_score.dart';
 import '../models/match_record.dart';
 import 'battle_fx_motion.dart' show BattlePose;
 import 'battle_stage_model.dart' show BattleSide;
+import 'character_idle_rig.dart';
 import 'character_motion.dart';
 import 'victory_defeat.dart';
 import 'victory_motion.dart';
@@ -855,7 +856,8 @@ class VictoryFigure {
 /// A character as the battle stage draws it (W3): [characterId] in [pose]
 /// and [side]'s team color, its feet (70, 150 of its box) at [foot], [scale]
 /// times its size, facing left when [mirrored], moved about its feet by
-/// [idle] (the stage's idle motion).
+/// [idle] (the stage's idle motion), or in the idle pose moving its parts
+/// by [parts] (A18: the stage motion of the parts).
 class VictoryFighter {
   const VictoryFighter({
     required this.characterId,
@@ -866,6 +868,7 @@ class VictoryFighter {
     required this.mirrored,
     required this.opacity,
     required this.idle,
+    this.parts,
   });
 
   final String characterId;
@@ -876,6 +879,10 @@ class VictoryFighter {
   final bool mirrored;
   final double opacity;
   final IdleSample idle;
+
+  /// The frame of the character's idle motion of its parts, drawn in the
+  /// idle pose; null draws the rig's pose.
+  final CharacterIdlePose? parts;
 }
 
 /// The spark of a draw's fists at [center] (the design's points), turned

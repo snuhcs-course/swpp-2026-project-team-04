@@ -8,6 +8,7 @@ import '../models/matchup.dart';
 import '../models/ranking_ladder.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/ranking_ladder_viewmodel.dart';
+import 'battle_fx_motion.dart' show BattlePose;
 import 'battle_stage_model.dart' show BattleSide;
 import 'character_figure.dart';
 import 'character_motion.dart';
@@ -341,7 +342,7 @@ class VictoryPainter extends CustomPainter {
       ..save()
       ..translate(frame.shake * layout.designScale, 0);
     for (final fighter in frame.fighters) {
-      _paintFighter(canvas, fighter);
+      paintFighter(canvas, fighter);
     }
     _paintFigure(canvas, frame.figure);
     _paintSpark(canvas, layout, frame.spark);
@@ -616,12 +617,15 @@ class VictoryPainter extends CustomPainter {
 
   /// A character as the battle stage draws it ([CharacterFigure]): its pose
   /// by name, its team's color, the stage's drawPatch, the idle motion about
-  /// its feet.
-  void _paintFighter(Canvas canvas, VictoryFighter fighter) {
+  /// its feet, or in the idle pose its parts' frame (A18). Static and open
+  /// to tests, which draw one fighter alone.
+  @visibleForTesting
+  static void paintFighter(Canvas canvas, VictoryFighter fighter) {
     if (fighter.opacity <= 0) return;
     final w3 = CharacterRig.standard;
     final art = w3.art(fighter.characterId);
     final idle = fighter.idle;
+    final parts = fighter.pose == BattlePose.idle ? fighter.parts : null;
     _inLayer(canvas, fighter.opacity, () {
       canvas
         ..save()
@@ -642,6 +646,11 @@ class VictoryPainter extends CustomPainter {
             ? AppColors.accent
             : AppColors.opponent,
         patches: CharacterMotionRig.standard.stagePatchOf(art.id),
+        values: parts?.pose,
+        tags: parts == null
+            ? null
+            : CharacterMotionRig.standard.tagsOf(parts.expression, art.id),
+        flags: parts?.flags ?? const {},
       ).paint(canvas, Size(w3.boxWidth, w3.boxHeight));
       canvas.restore();
     });

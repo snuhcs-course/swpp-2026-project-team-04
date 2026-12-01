@@ -1172,6 +1172,13 @@ void main() {
     expect(created!.character, 'seal');
     expect(created!.accessToken, auth.session!.token);
     expect(find.text('실시간 상대를 찾는 중'), findsOneWidget);
+    // The radar stands my character in its middle (A18).
+    expect(
+      tester
+          .widget<BattleSearchRadar>(find.byType(BattleSearchRadar))
+          .characterId,
+      'seal',
+    );
     expect(find.byType(DropdownButtonFormField<String>), findsNothing);
     expect(find.text('이번 경기의 아바타'), findsNothing);
     await tester.pumpWidget(const SizedBox());

@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../viewmodels/hold_report_viewmodel.dart';
 import '../widgets/archive_cards.dart';
 import '../widgets/archive_chart.dart';
+import '../widgets/body_weight_note.dart';
 
 /// The report of one played hold (P13, design H-A, as the post-game
 /// report's D-3 sections): the date and the hold score, 자세 분석 (the time
@@ -745,8 +746,9 @@ class HoldTimelinePainter extends CustomPainter {
 }
 
 /// 운동 분석: the time held and the calories, each with its change against
-/// the recent mean when there is one. No endurance index: the reports judge
-/// by counts and time (user, 2026-11-26).
+/// the recent mean when there is one; under them, once, the body weight the
+/// calories use (A18 spec 12.4). No endurance index: the reports judge by
+/// counts and time (user, 2026-11-26).
 class _ExerciseSection extends StatelessWidget {
   const _ExerciseSection({required this.metrics});
 
@@ -774,9 +776,10 @@ class _ExerciseSection extends StatelessWidget {
           value: HoldMetrics.oneDecimal(metrics.kcal),
           unit: 'kcal',
           change: recentKcal == null ? null : metrics.kcal - recentKcal,
-          note: metrics.weightAssumed
-              ? '체중 ${HoldMetrics.defaultWeightKg.round()} kg 기준 추정'
-              : '체중 ${HoldMetrics.oneDecimal(metrics.weightKg)} kg 기준',
+        ),
+        BodyWeightNote(
+          weightKg: metrics.weightKg,
+          assumed: metrics.weightAssumed,
         ),
       ],
     );
@@ -790,7 +793,6 @@ class _Row extends StatelessWidget {
     required this.unit,
     this.change,
     this.changeUnit = '',
-    this.note,
   });
 
   final String name;
@@ -798,13 +800,11 @@ class _Row extends StatelessWidget {
   final String unit;
   final double? change;
   final String changeUnit;
-  final String? note;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final change = this.change;
-    final note = this.note;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
       child: Row(
@@ -830,7 +830,6 @@ class _Row extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (note != null) Text(note, style: text.feedbackMeta),
               ],
             ),
           ),

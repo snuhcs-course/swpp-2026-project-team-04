@@ -24,6 +24,7 @@ import '../widgets/battle_fighter.dart';
 import '../widgets/battle_fx_motion.dart';
 import '../widgets/battle_stage_model.dart';
 import '../widgets/character_figure.dart';
+import '../widgets/character_idle_rig.dart';
 import '../widgets/coach_parts.dart';
 import '../widgets/exercise_sheet.dart';
 import '../widgets/exit_dialog.dart';
@@ -915,7 +916,12 @@ class _Figure extends StatelessWidget {
                     child: _VersusCharacter(
                       characterId: characterId,
                       side: side,
-                      idle: still ? IdleSample.rest : cast.idleAt(side, ms),
+                      // The parts' stage motion (A18) where the character
+                      // has one; then the whole picture holds still.
+                      parts: cast.idlePoseAt(side, ms, still: still),
+                      idle: still || cast.partsOf(side) != null
+                          ? IdleSample.rest
+                          : cast.idleAt(side, ms),
                     ),
                   ),
                 ),
@@ -981,7 +987,8 @@ class _WhiteOutline extends StatelessWidget {
 /// The one place this screen draws a player's character (W3): the
 /// character [characterId] in its idle pose and [side]'s team color, in
 /// its [size] box facing right with the feet at [foot], moved about the
-/// feet by its idle motion [idle] as on the stage (up, rock, stretch).
+/// feet by its idle motion [idle] as on the stage (up, rock, stretch), or
+/// moving its parts by [parts] (A18: the stage motion of the parts).
 /// [_Figure] mirrors the opponent's, edges it white and stands it on its
 /// pedestal. A screen reader reads it as a picture with the character's
 /// name.
@@ -990,11 +997,15 @@ class _VersusCharacter extends StatelessWidget {
     required this.characterId,
     required this.side,
     required this.idle,
+    this.parts,
   });
 
   final String characterId;
   final BattleSide side;
   final IdleSample idle;
+
+  /// The frame of the character's idle motion of its parts, if it has one.
+  final CharacterIdlePose? parts;
 
   /// The rig's box and feet, the stage fighters' (W3 spec 3).
   static const size = BattleFighter.size;
@@ -1016,7 +1027,11 @@ class _VersusCharacter extends StatelessWidget {
       child: Transform(
         origin: foot,
         transform: motion(idle),
-        child: CharacterFigure(characterId: characterId, side: side),
+        child: CharacterFigure(
+          characterId: characterId,
+          side: side,
+          idle: parts,
+        ),
       ),
     );
   }

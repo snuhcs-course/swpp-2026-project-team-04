@@ -107,7 +107,52 @@ void main() {
         find.bySemanticsLabel(RegExp(r'^예상 소모 칼로리 1\.8kcal')),
         findsOneWidget,
       );
-      expect(find.text('체중 65 kg 기준 추정'), findsOneWidget);
+      // Said once under the section's rows (A18 spec 12.4), not on the
+      // calorie row.
+      expect(find.text('체중이 입력되지 않아 65 kg으로 추정했어요'), findsOneWidget);
+      expect(find.textContaining('kg 기준'), findsNothing);
+      final sentence = tester.getRect(find.text('체중이 입력되지 않아 65 kg으로 추정했어요'));
+      expect(
+        sentence.top,
+        greaterThan(
+          tester.getRect(find.bySemanticsLabel(RegExp(r'^예상 소모 칼로리 '))).bottom,
+        ),
+      );
+
+      // Under the whole last row, not inside its column.
+      final lastRow = find.ancestor(
+        of: find.text('예상 소모 칼로리'),
+        matching: find.byWidgetPredicate((w) => '${w.runtimeType}' == '_Row'),
+      );
+      expect(lastRow, findsOneWidget);
+      expect(
+        find.descendant(
+          of: lastRow,
+          matching: find.text('체중이 입력되지 않아 65 kg으로 추정했어요'),
+        ),
+        findsNothing,
+      );
+      expect(
+        sentence.top,
+        greaterThanOrEqualTo(tester.getRect(lastRow).bottom),
+      );
+      expect(sentence.left, tester.getRect(find.text('예상 소모 칼로리')).left);
+      // Inside the 운동 분석 section itself, not after it.
+      final section = find.byWidgetPredicate(
+        (w) => '${w.runtimeType}' == '_ExerciseSection',
+      );
+      expect(section, findsOneWidget);
+      expect(
+        find.descendant(
+          of: section,
+          matching: find.text('체중이 입력되지 않아 65 kg으로 추정했어요'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        sentence.bottom,
+        lessThanOrEqualTo(tester.getRect(section).bottom),
+      );
       expect(find.text('근지구력 지수'), findsNothing);
       expect(find.textContaining('= 100'), findsNothing);
       expect(find.textContaining('들어 올린 무게'), findsNothing);
@@ -115,9 +160,10 @@ void main() {
 
     testWidgets('a given body weight is named', (tester) async {
       await open(tester, weightKg: 80);
-      await scrollTo(tester, find.text('체중 80 kg 기준'));
-      expect(find.text('체중 80 kg 기준'), findsOneWidget);
-      expect(find.textContaining('기준 추정'), findsNothing);
+      await scrollTo(tester, find.text('입력한 체중 80 kg으로 계산했어요'));
+      expect(find.text('입력한 체중 80 kg으로 계산했어요'), findsOneWidget);
+      expect(find.textContaining('추정했어요'), findsNothing);
+      expect(find.textContaining('kg 기준'), findsNothing);
     });
 
     testWidgets('성과: the clean start and the next star; 변화 says 비교 '

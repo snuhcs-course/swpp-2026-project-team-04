@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymrats_app/models/exercise_type.dart';
 import 'package:gymrats_app/models/game_score.dart';
@@ -6,6 +7,7 @@ import 'package:gymrats_app/models/arcade_stage.dart';
 import 'package:gymrats_app/models/hold_record.dart';
 import 'package:gymrats_app/models/match_record.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
+import 'package:gymrats_app/widgets/archive_chart.dart';
 import 'package:gymrats_app/widgets/archive_match_row.dart';
 
 import 'battle_test_support.dart';
@@ -32,14 +34,24 @@ MatchRecord _battle({
   opponentLeft: left,
 );
 
-Future<void> _show(WidgetTester tester, Widget child, {double width = 412}) {
+Future<void> _show(
+  WidgetTester tester,
+  Widget child, {
+  double width = 412,
+  double sides = 0,
+}) {
   tester.view.physicalSize = Size(width, 400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   return tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
-      home: Scaffold(body: ListView(children: [child])),
+      home: Scaffold(
+        body: ListView(
+          padding: EdgeInsets.symmetric(horizontal: sides),
+          children: [child],
+        ),
+      ),
     ),
   );
 }
@@ -59,11 +71,11 @@ void main() {
       expect(ArchiveMatchRow.chipLabel(_battle(mine: 12)), '무');
     });
 
-    test('the title names the exercise and the opponent', () {
-      expect(ArchiveMatchRow.titleLine(_battle()), '푸시업 · vs 러너');
+    test('the title names the opponent (A18 spec 5: vs 닉네임)', () {
+      expect(ArchiveMatchRow.titleLine(_battle()), 'vs 러너');
       expect(
         ArchiveMatchRow.titleLine(_battle(exercise: ExerciseType.squat)),
-        '스쿼트 · vs 러너',
+        'vs 러너',
       );
     });
 
@@ -76,23 +88,31 @@ void main() {
       );
       expect(
         ArchiveMatchRow.titleLine(arcade('STAGE 8 · 물렁범', ExerciseType.pushUp)),
-        'STAGE 8 · 푸시업',
+        'STAGE 8',
       );
       expect(
         ArchiveMatchRow.titleLine(
           arcade('STAGE 6 R2 · 물렁범', ExerciseType.squat),
         ),
-        'STAGE 6 R2 · 스쿼트',
+        'STAGE 6 R2',
+      );
+      // The exercise is in the line under it.
+      expect(
+        ArchiveMatchRow.detailLine(
+          arcade('STAGE 6 R2 · 물렁범', ExerciseType.squat),
+        ),
+        '스쿼트',
       );
     });
 
-    test('the detail: the time, the kind when known, the opponent leaving', () {
-      expect(ArchiveMatchRow.detailLine(_battle()), '16:04 · 아케이드');
+    test('the detail (A18 spec 5): the exercise, the kind when known, the '
+        'time, the opponent leaving', () {
+      expect(ArchiveMatchRow.detailLine(_battle()), '푸시업 · 아케이드 · 16:04');
       expect(
         ArchiveMatchRow.detailLine(_battle(online: true, left: true)),
-        '16:04 · 온라인 · 상대 나감',
+        '푸시업 · 온라인 · 16:04 · 상대 나감',
       );
-      expect(ArchiveMatchRow.detailLine(_battle(online: null)), '16:04');
+      expect(ArchiveMatchRow.detailLine(_battle(online: null)), '푸시업 · 16:04');
       expect(
         ArchiveMatchRow.detailLine(
           const MatchRecord(
@@ -102,7 +122,7 @@ void main() {
             opponentReps: 0,
           ),
         ),
-        '',
+        '푸시업',
       );
     });
 
@@ -143,16 +163,26 @@ void main() {
         ArchiveMatchRow(match: _battle(), onTap: () => taps++),
       );
       expect(find.text('승'), findsOneWidget);
-      expect(find.text('푸시업 · vs 러너'), findsOneWidget);
-      expect(find.text('16:04 · 아케이드'), findsOneWidget);
+      expect(find.text('vs 러너'), findsOneWidget);
+      expect(find.text('푸시업 · 아케이드 · 16:04'), findsOneWidget);
       expect(find.text('185 점', findRichText: true), findsOneWidget);
-      expect(find.text('인정 18회'), findsOneWidget);
+      // The reps under the score without 인정 (A18 spec 5); heard with it.
+      expect(find.text('18회'), findsOneWidget);
       expect(
         tester.getSemantics(find.byType(ArchiveMatchRow)),
         isSemantics(
-          label: '승\n푸시업 · vs 러너\n16:04 · 아케이드\n185점\n인정 18회',
+          label: '승\nvs 러너\n푸시업 · 아케이드 · 16:04\n185점\n인정 18회',
           hasTapAction: true,
         ),
+      );
+      // The exercise's picture on the left.
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is ArchivePictogramView &&
+              w.pictogram == ArchivePictogram.pushUp,
+        ),
+        findsOneWidget,
       );
       await tester.tap(find.byType(ArchiveMatchRow));
       expect(taps, 1);
@@ -167,15 +197,25 @@ void main() {
         'reps line', (tester) async {
       await _show(tester, ArchiveMatchRow(match: _battle(score: null)));
       expect(find.text('18 회', findRichText: true), findsOneWidget);
+      expect(find.text('18회'), findsNothing);
       expect(find.textContaining('인정'), findsNothing);
     });
 
-    testWidgets('개인 최고 beside the title only with a gain (draft C)', (
-      tester,
-    ) async {
+    testWidgets('개인 최고 as a crown beside the title only with a gain '
+        '(A18 spec 5)', (tester) async {
       await _show(tester, ArchiveMatchRow(match: _battle(), bestGain: 55));
       expect(find.byKey(const ValueKey('archive-best-badge')), findsOneWidget);
-      expect(find.text('개인 최고'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('archive-best-badge')),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is ArchivePictogramView &&
+                w.pictogram == ArchivePictogram.crown,
+          ),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.bySemanticsLabel(RegExp('개인 최고, 최고 기록 55점 경신')),
         findsOneWidget,
@@ -184,36 +224,36 @@ void main() {
       expect(find.byKey(const ValueKey('archive-best-badge')), findsNothing);
     });
 
-    testWidgets('a loss and a draw get their own chip colors', (tester) async {
-      Color chipColor() =>
+    testWidgets('the result cell (A18 spec 5): 승 and KO승 lime, 패 and KO패 '
+        'pink, 무 as before', (tester) async {
+      Color cell(String word) =>
           (tester
-                      .widget<DecoratedBox>(
+                      .widget<Container>(
                         find
                             .ancestor(
-                              of: find.byWidgetPredicate(
-                                (w) =>
-                                    w is Text &&
-                                    const ['승', '패', '무'].contains(w.data),
-                              ),
-                              matching: find.byType(DecoratedBox),
+                              of: find.text(word),
+                              matching: find.byType(Container),
                             )
                             .first,
                       )
-                      .decoration
+                      .decoration!
                   as BoxDecoration)
               .color!;
-      await _show(tester, ArchiveMatchRow(match: _battle()));
-      final win = chipColor();
-      await _show(tester, ArchiveMatchRow(match: _battle(mine: 3)));
-      final lose = chipColor();
-      await _show(tester, ArchiveMatchRow(match: _battle(mine: 12)));
-      final draw = chipColor();
-      expect(win, AppColors.accent);
-      expect({win, lose, draw}, hasLength(3));
+      for (final (battle, word, color) in [
+        (_battle(), '승', AppColors.accent),
+        (_battle(end: GameEnd.ko), 'KO승', AppColors.accent),
+        (_battle(mine: 3), '패', AppColors.opponent),
+        (_battle(mine: 3, end: GameEnd.ko), 'KO패', AppColors.opponent),
+        (_battle(mine: 12), '무', AppColors.facetLight),
+      ]) {
+        await _show(tester, ArchiveMatchRow(match: battle));
+        expect(cell(word), color, reason: word);
+      }
     });
 
-    for (final scale in [1.3, 2.0]) {
-      testWidgets('a long opponent name fits a 360 wide phone at ${scale}x '
+    for (final (width, scale) in [(360.0, 1.3), (360.0, 2.0), (320.0, 2.0)]) {
+      testWidgets('a long opponent name, a 4-digit score and the crown fit a '
+          '${width.toInt()} wide phone with the page\'s sides at ${scale}x '
           'text', (tester) async {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -234,11 +274,31 @@ void main() {
             ),
             bestGain: 120,
           ),
-          width: 360,
+          width: width,
+          sides: 20,
         );
         expect(tester.takeException(), isNull);
       });
     }
+  });
+
+  testWidgets('the score keeps its own size on a 360 phone with the page\'s '
+      'sides, and grows with the text size there', (tester) async {
+    Future<double> scoreWidth(double width, double scale) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _show(
+        tester,
+        ArchiveMatchRow(match: _battle()),
+        width: width,
+        sides: 20,
+      );
+      return tester.getRect(find.text('185 점', findRichText: true)).width;
+    }
+
+    final wide = await scoreWidth(412, 1);
+    expect(await scoreWidth(360, 1), closeTo(wide, 0.01));
+    expect(await scoreWidth(360, 1.3), greaterThan(wide));
   });
 
   group('the day header', () {
@@ -252,7 +312,9 @@ void main() {
           now: DateTime(2026, 11, 24, 21),
         ),
       );
-      expect(find.text('오늘 · 11.24 (화)'), findsOneWidget);
+      // The name and the date apart (A18 spec 5), heard as one line.
+      expect(find.text('오늘'), findsOneWidget);
+      expect(find.text('11.24 (화)'), findsOneWidget);
       expect(find.text('2경기'), findsOneWidget);
       expect(
         tester.getSemantics(find.byType(ArchiveDayHeader)),
@@ -281,25 +343,41 @@ void main() {
     );
 
     test('the words', () {
-      expect(ArchiveHoldRow.titleLine(hold()), 'STAGE 3 · 하이 플랭크');
-      expect(ArchiveHoldRow.detailLine(hold()), '21:10 · 버티기 · 경고 2');
-      expect(ArchiveHoldRow.detailLine(hold(warnings: 0)), '21:10 · 버티기');
+      // A short title, the pose first under it (A18 spec 5).
+      expect(ArchiveHoldRow.titleLine(hold()), 'STAGE 3');
+      expect(ArchiveHoldRow.detailLine(hold()), '하이 플랭크 · 21:10');
+      expect(ArchiveHoldRow.warningWords(hold()), '버티기 · 경고 2');
+      expect(ArchiveHoldRow.warningWords(hold(warnings: 0)), '버티기');
       expect(ArchiveHoldRow.heldWords(hold()), '24.6');
     });
 
-    testWidgets('the star chip, the title, the time held and the stars; one '
-        'tappable node', (tester) async {
+    testWidgets('the result cell, the title, the time held and the stars; '
+        'one tappable node', (tester) async {
       final semantics = tester.ensureSemantics();
       var taps = 0;
       await _show(tester, ArchiveHoldRow(hold: hold(), onTap: () => taps++));
-      expect(find.text('★2'), findsOneWidget);
-      expect(find.text('STAGE 3 · 하이 플랭크'), findsOneWidget);
+      expect(find.text('클리어'), findsOneWidget);
+      expect(find.text('STAGE 3'), findsOneWidget);
+      expect(find.text('하이 플랭크 · 21:10'), findsOneWidget);
       expect(find.text('24.6 초', findRichText: true), findsOneWidget);
-      expect(find.text('별 2/3'), findsOneWidget);
+      // The arcade's row shows its stars (A18 spec 5): two earned of three.
+      expect(
+        [
+          for (final view in tester.widgetList<ArchivePictogramView>(
+            find.byType(ArchivePictogramView),
+          ))
+            view.pictogram,
+        ].where((p) => p != ArchivePictogram.pushUp),
+        [
+          ArchivePictogram.star,
+          ArchivePictogram.star,
+          ArchivePictogram.starOff,
+        ],
+      );
       expect(
         tester.getSemantics(find.byType(ArchiveHoldRow)),
         isSemantics(
-          label: '별 2개\nSTAGE 3 · 하이 플랭크\n21:10 · 버티기 · 경고 2\n24.6초 버팀\n별 2/3',
+          label: '클리어\nSTAGE 3\n하이 플랭크 · 21:10\n버티기 · 경고 2\n24.6초 버팀\n별 2/3',
           hasTapAction: true,
         ),
       );
@@ -308,14 +386,50 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('a fail gets the pink chip', (tester) async {
+    testWidgets('a clear is lime, a fail pink', (tester) async {
+      Color cell(String word) =>
+          (tester
+                      .widget<Container>(
+                        find
+                            .ancestor(
+                              of: find.text(word),
+                              matching: find.byType(Container),
+                            )
+                            .first,
+                      )
+                      .decoration!
+                  as BoxDecoration)
+              .color!;
+      await _show(tester, ArchiveHoldRow(hold: hold()));
+      expect(cell('클리어'), AppColors.accent);
       await _show(tester, ArchiveHoldRow(hold: hold(stars: 0)));
-      final chip = tester.widget<DecoratedBox>(
-        find
-            .ancestor(of: find.text('★0'), matching: find.byType(DecoratedBox))
-            .first,
+      expect(cell('실패'), AppColors.opponent);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is ArchivePictogramView &&
+              w.pictogram == ArchivePictogram.starOff,
+        ),
+        findsNWidgets(3),
       );
-      expect((chip.decoration as BoxDecoration).color, isNot(AppColors.accent));
+    });
+
+    testWidgets('on a 360 wide phone with the page\'s sides the title and '
+        'the line are whole at 1x text', (tester) async {
+      await _show(
+        tester,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: ArchiveHoldRow(hold: hold()),
+        ),
+        width: 360,
+      );
+      for (final words in ['STAGE 3', '하이 플랭크 · 21:10']) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(words),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse, reason: words);
+      }
     });
   });
 }

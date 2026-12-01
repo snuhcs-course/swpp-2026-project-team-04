@@ -4,10 +4,12 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymrats_app/models/character_idle_motion.dart';
 import 'package:gymrats_app/models/matchup.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/widgets/battle_fx_motion.dart';
 import 'package:gymrats_app/widgets/battle_stage_model.dart';
+import 'package:gymrats_app/widgets/character_idle_rig.dart';
 import 'package:gymrats_app/widgets/victory_motion.dart';
 import 'package:gymrats_app/widgets/victory_overlay.dart';
 import 'package:gymrats_app/widgets/victory_scene.dart';
@@ -741,6 +743,48 @@ void main() {
           }
         }
       }
+    });
+  });
+
+  testWidgets('a fighter in the idle pose is drawn in its parts frame '
+      '(A18); in another pose the frame is not drawn', (tester) async {
+    final bear = CharacterIdleRig.standard.motionOf('bear', IdleKind.stage)!;
+    VictoryFighter fighter({
+      BattlePose pose = BattlePose.idle,
+      CharacterIdlePose? parts,
+    }) => VictoryFighter(
+      characterId: 'bear',
+      side: BattleSide.me,
+      pose: pose,
+      foot: const Offset(100, 180),
+      scale: 1,
+      mirrored: false,
+      opacity: 1,
+      idle: IdleSample.rest,
+      parts: parts,
+    );
+    Future<Uint8List> drawn(VictoryFighter f) async {
+      final recorder = ui.PictureRecorder();
+      VictoryPainter.paintFighter(Canvas(recorder), f);
+      final image = await recorder.endRecording().toImage(200, 200);
+      final bytes = await image.toByteData();
+      image.dispose();
+      return bytes!.buffer.asUint8List();
+    }
+
+    await tester.runAsync(() async {
+      // Mid breath, the chest and the head are not where the rig's pose
+      // puts them.
+      final plain = await drawn(fighter());
+      final breathing = await drawn(fighter(parts: bear.frameAt(1500)));
+      expect(breathing, isNot(plain));
+      final attack = await drawn(fighter(pose: BattlePose.attack));
+      expect(
+        await drawn(
+          fighter(pose: BattlePose.attack, parts: bear.frameAt(1500)),
+        ),
+        attack,
+      );
     });
   });
 }

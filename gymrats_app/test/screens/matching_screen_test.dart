@@ -11,11 +11,15 @@ import 'package:gymrats_app/models/bot_difficulty.dart';
 import 'package:gymrats_app/models/exercise_type.dart';
 import 'package:gymrats_app/models/matchup.dart';
 import 'package:gymrats_app/screens/matching_screen.dart';
+import 'package:gymrats_app/services/user/character_store.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
+import 'package:gymrats_app/viewmodels/character_viewmodel.dart';
 import 'package:gymrats_app/viewmodels/matching_viewmodel.dart';
 import 'package:gymrats_app/widgets/exit_dialog.dart';
 import 'package:gymrats_app/widgets/grid_background.dart';
-import 'package:gymrats_app/widgets/player_avatar.dart';
+import 'package:gymrats_app/widgets/character_figure.dart';
+import 'package:gymrats_app/widgets/character_idle_rig.dart';
+import 'package:provider/provider.dart';
 
 import '../support/fakes.dart';
 import '../widgets/battle_test_support.dart';
@@ -65,6 +69,8 @@ void main() {
     Size size = const Size(412, 915),
     bool holdSearch = true,
     ExerciseType exercise = ExerciseType.pushUp,
+    CharacterViewModel? characters,
+    bool reducedMotion = false,
   }) async {
     // Created here, inside the test's fake async zone; a completer made in
     // setUp would complete outside of it and never reach the screen.
@@ -74,46 +80,56 @@ void main() {
     addTearDown(tester.view.reset);
     // Follows the fake time that pump(duration) moves forward.
     final start = tester.binding.clock.now();
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.dark,
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => MatchingScreen(
+    final app = MaterialApp(
+      theme: AppTheme.dark,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
+        child: child!,
+      ),
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => MatchingScreen(
+                  exercise: exercise,
+                  createViewModel: () => MatchingViewModel(
+                    matchmaker: matchmaker,
+                    repository: repository,
                     exercise: exercise,
-                    createViewModel: () => MatchingViewModel(
-                      matchmaker: matchmaker,
-                      repository: repository,
-                      exercise: exercise,
-                      clock: () => tester.binding.clock.now().difference(start),
-                    ),
+                    clock: () => tester.binding.clock.now().difference(start),
                   ),
                 ),
               ),
-              child: const Text('home'),
             ),
+            child: const Text('home'),
           ),
         ),
-        onGenerateRoute: (settings) => switch (settings.name) {
-          GymRatsApp.versusRoute => MaterialPageRoute<void>(
-            settings: settings,
-            builder: (_) {
-              final matchup = settings.arguments! as Matchup;
-              return Scaffold(
-                appBar: AppBar(),
-                body: Text(
-                  'versus ${matchup.playerName} vs ${matchup.opponent.name}',
-                ),
-              );
-            },
-          ),
-          _ => null,
-        },
       ),
+      onGenerateRoute: (settings) => switch (settings.name) {
+        GymRatsApp.versusRoute => MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) {
+            final matchup = settings.arguments! as Matchup;
+            return Scaffold(
+              appBar: AppBar(),
+              body: Text(
+                'versus ${matchup.playerName} vs ${matchup.opponent.name}',
+              ),
+            );
+          },
+        ),
+        _ => null,
+      },
+    );
+    await tester.pumpWidget(
+      characters == null
+          ? app
+          : ChangeNotifierProvider<CharacterViewModel>.value(
+              value: characters,
+              child: app,
+            ),
     );
     await tester.tap(find.text('home'));
     await transition(tester);
@@ -152,9 +168,8 @@ void main() {
     expect(find.text('초보 AI 상대를 찾는 중'), findsOneWidget);
   });
 
-  testWidgets('shows the chip, title, guide card and the user\'s initial', (
-    tester,
-  ) async {
+  testWidgets('shows the chip, title, guide card and the user\'s character, '
+      'not the nickname\'s initial', (tester) async {
     await open(tester);
     expect(find.byType(GridBackground), findsOneWidget);
     // No close button at the top; 매칭 취소 at the bottom is the way out.
@@ -164,27 +179,114 @@ void main() {
     expect(find.text('기다리는 동안 자리를 준비해 두세요'), findsOneWidget);
     expect(find.text('휴대폰을 머리 앞 약 1m 바닥에 세워\n화면이 나를 보게 두세요.'), findsOneWidget);
     expect(find.textContaining('2~3m'), findsNothing);
-    expect(find.text('우'), findsOneWidget);
+    // No nickname letter in the radar (A18): the character, GYM마우스 when
+    // the account's is not known.
+    expect(find.text('우'), findsNothing);
+    expect(
+      tester
+          .widget<CharacterIdleFigure>(find.byType(CharacterIdleFigure))
+          .characterId,
+      'mouse',
+    );
     expect(find.text('매칭 취소'), findsOneWidget);
     expect(find.textContaining('티어'), findsNothing);
     // The radar keeps turning while searching.
     expect(tester.hasRunningAnimations, isTrue);
   });
 
-  testWidgets('the avatar sits in the middle of the radar, its halo 0.36 of '
-      'the radar wide (BMatching: r 51.8 of 288)', (tester) async {
-    await open(tester);
-    final avatar = find.byType(PlayerAvatar);
+  testWidgets('the account\'s character stands in the middle of the radar '
+      'on a lime disc over a lime glow, as Ui12Face d in its 140 box at '
+      '(74, 74) of 288 (A18 spec 4)', (tester) async {
+    final characters = CharacterViewModel(
+      store: MemoryCharacterStore()..values[7] = 'penguin',
+    );
+    addTearDown(characters.dispose);
+    await characters.load(7);
+    await open(tester, characters: characters);
+    final figure = find.byType(CharacterIdleFigure);
+    expect(tester.widget<CharacterIdleFigure>(figure).characterId, 'penguin');
     final radar = tester.getRect(
-      find.ancestor(of: avatar, matching: find.byType(AspectRatio)).first,
+      find.ancestor(of: figure, matching: find.byType(AspectRatio)).first,
     );
-    final rect = tester.getRect(avatar);
+    final unit = radar.width / 288;
+    // The feet (70, 150 of the box) at (144, 187), 0.58 times the box.
+    final box = tester.getRect(figure);
+    expect(box.width, moreOrLessEquals(140 * 0.58 * unit, epsilon: 1e-6));
     expect(
-      rect.width,
-      moreOrLessEquals(radar.width * 51.8 * 2 / 288, epsilon: 0.5),
+      box.left + 70 * 0.58 * unit,
+      moreOrLessEquals(radar.left + 144 * unit, epsilon: 1e-6),
     );
-    expect(rect.center.dx, moreOrLessEquals(radar.center.dx, epsilon: 0.01));
-    expect(rect.center.dy, moreOrLessEquals(radar.center.dy, epsilon: 0.01));
+    expect(
+      box.top + 150 * 0.58 * unit,
+      moreOrLessEquals(radar.top + 187 * unit, epsilon: 1e-6),
+    );
+    // The glow: 103.6 across in the middle, lime at 45%.
+    final glow = find.descendant(
+      of: find.byType(RadarCharacter),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).shape == BoxShape.circle,
+      ),
+    );
+    final glowRect = tester.getRect(glow);
+    expect(glowRect.width, moreOrLessEquals(103.6 * unit, epsilon: 1e-6));
+    expect(
+      glowRect.center.dx,
+      moreOrLessEquals(radar.center.dx, epsilon: 1e-6),
+    );
+    expect(
+      glowRect.center.dy,
+      moreOrLessEquals(radar.center.dy, epsilon: 1e-6),
+    );
+    expect(
+      (tester.widget<DecoratedBox>(glow).decoration as BoxDecoration).color,
+      AppColors.accent.withValues(alpha: 0.45),
+    );
+    // The disc: 80 x 16 at (104, 178), lime with an ink edge of 2.5.
+    final disc = find.descendant(
+      of: find.byType(RadarCharacter),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is ShapeDecoration &&
+            (w.decoration as ShapeDecoration).shape is OvalBorder,
+      ),
+    );
+    final discRect = tester.getRect(disc);
+    expect(
+      discRect.left,
+      moreOrLessEquals(radar.left + 104 * unit, epsilon: 1e-6),
+    );
+    expect(
+      discRect.top,
+      moreOrLessEquals(radar.top + 178 * unit, epsilon: 1e-6),
+    );
+    expect(discRect.width, moreOrLessEquals(80 * unit, epsilon: 1e-6));
+    expect(discRect.height, moreOrLessEquals(16 * unit, epsilon: 1e-6));
+    final shape =
+        tester.widget<DecoratedBox>(disc).decoration as ShapeDecoration;
+    expect(shape.color, AppColors.accent);
+    expect(
+      (shape.shape as OvalBorder).side,
+      BorderSide(color: AppColors.ink, width: 2.5 * unit),
+    );
+  });
+
+  testWidgets('with reduced motion the character stands in its select '
+      'motion\'s rest pose', (tester) async {
+    await open(tester, reducedMotion: true);
+    final drawn = tester.widget<CharacterFigure>(
+      find.descendant(
+        of: find.byType(CharacterIdleFigure),
+        matching: find.byType(CharacterFigure),
+      ),
+    );
+    expect(
+      drawn.idle,
+      same(CharacterIdleRig.standard.motionOf('mouse', IdleKind.select)!.rest),
+    );
   });
 
   testWidgets('the guide card tells where the phone goes for a squat', (
@@ -213,7 +315,7 @@ void main() {
             child: BattleSearchRadar(
               animation: turn,
               elapsed: Duration.zero,
-              playerName: '우현',
+              characterId: 'bear',
             ),
           ),
         ),
@@ -385,7 +487,7 @@ void main() {
                 child: BattleSearchRadar(
                   animation: turn,
                   elapsed: Duration.zero,
-                  playerName: '우현',
+                  characterId: 'bear',
                 ),
               ),
             ),
@@ -574,10 +676,15 @@ void main() {
           body: SizedBox(
             width: 360,
             height: 500,
-            child: BattleSearchRadar(
-              animation: turn,
-              elapsed: Duration.zero,
-              playerName: '우현',
+            // The character in the middle keeps its own idle clock (A18);
+            // held here, so only the radar is watched.
+            child: TickerMode(
+              enabled: false,
+              child: BattleSearchRadar(
+                animation: turn,
+                elapsed: Duration.zero,
+                characterId: 'bear',
+              ),
             ),
           ),
         ),
@@ -662,16 +769,18 @@ void main() {
     expect(style.color, AppColors.ink);
   });
 
-  testWidgets('shows a person icon until the name is loaded', (tester) async {
+  testWidgets('the character shows at once, before the name is loaded and '
+      'after; no person icon and no initial (A18)', (tester) async {
     repository.gate = Completer();
     await open(tester);
-    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
-    expect(find.text('우'), findsNothing);
+    expect(find.byType(CharacterIdleFigure), findsOneWidget);
+    expect(find.byIcon(Icons.person_rounded), findsNothing);
 
     repository.gate!.complete();
     await tester.pump();
+    expect(find.byType(CharacterIdleFigure), findsOneWidget);
     expect(find.byIcon(Icons.person_rounded), findsNothing);
-    expect(find.text('우'), findsOneWidget);
+    expect(find.text('우'), findsNothing);
   });
 
   testWidgets('a found opponent replaces this screen with the versus screen', (

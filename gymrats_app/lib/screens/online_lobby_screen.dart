@@ -534,7 +534,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
                 searchArea: BattleSearchRadar(
                   animation: _radar,
                   elapsed: _searchClock.elapsed,
-                  playerName: login?.account.nickname,
+                  characterId: widget.myCharacter,
                 ),
                 onCancel: () => unawaited(_cancelSearch()),
               ),

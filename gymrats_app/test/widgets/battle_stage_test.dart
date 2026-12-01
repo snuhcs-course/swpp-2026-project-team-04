@@ -704,6 +704,24 @@ void main() {
       expect(drawn.last.side, BattleSide.me);
     });
 
+    testWidgets('in the idle pose each character draws its frame of the '
+        'idle motion of its parts (A18)', (tester) async {
+      const characters = BattleCharacters(me: 'kangaroo', opponent: 'seal');
+      final fx = BattleFxTimeline()..cast = characters.cast;
+      final frame = fx.frame(350);
+      await _pump(tester, frame, _state(), characters: characters);
+      final drawn = tester
+          .widgetList<CharacterFigure>(find.byType(CharacterFigure))
+          .toList();
+      final me = drawn.singleWhere((f) => f.side == BattleSide.me);
+      final opponent = drawn.singleWhere((f) => f.side == BattleSide.opponent);
+      expect(me.pose, BattlePose.idle);
+      expect(me.idle, same(frame.me.idle));
+      expect(me.idle, isNotNull);
+      // 물렁범 has none: the rig's idle pose.
+      expect(opponent.idle, isNull);
+    });
+
     testWidgets('with characters fever still puts the white aura on both', (
       tester,
     ) async {

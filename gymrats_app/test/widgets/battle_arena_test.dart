@@ -20,6 +20,7 @@ import 'package:gymrats_app/widgets/battle_reject_sign.dart';
 import 'package:gymrats_app/widgets/battle_stage.dart';
 import 'package:gymrats_app/widgets/battle_stage_model.dart';
 import 'package:gymrats_app/widgets/character_figure.dart';
+import 'package:gymrats_app/widgets/character_idle_rig.dart';
 import 'package:gymrats_app/widgets/pose_camera_view.dart';
 
 import 'battle_test_support.dart';
@@ -348,13 +349,20 @@ void main() {
       // the characters' motions stay.
       await _pump(tester, controller, _state(me: 10), characters: characters);
       await _wait(tester, 100);
-      // The clock started at 0 with the first frame.
-      final hop = 6 * math.sin(math.pi * 100 / 460).abs();
-      final late = 6 * math.sin(math.pi * 330 / 460).abs();
-      expect(_frame(tester).me.footY, closeTo(BattleFx.groundY - hop, 1e-6));
+      // The clock started at 0 with the first frame. 그루 moves its parts
+      // by its stage motion (A18), standing on its feet.
+      final kangaroo = CharacterIdleRig.standard.motionOf(
+        'kangaroo',
+        IdleKind.stage,
+      )!;
+      List<double> torso(CharacterIdlePose pose) => [
+        for (final move in pose.pose.transform('torso')) ...move.values,
+      ];
+      expect(_frame(tester).me.footY, BattleFx.groundY);
+      expect(torso(_frame(tester).me.idle!), torso(kangaroo.frameAt(100)));
       expect(
-        _frame(tester).opponent.footY,
-        closeTo(BattleFx.groundY - late, 1e-6),
+        torso(_frame(tester).opponent.idle!),
+        torso(kangaroo.frameAt(330)),
       );
       controller.rep(_myGood);
       await _wait(tester, 100);

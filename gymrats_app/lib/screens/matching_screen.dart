@@ -6,15 +6,17 @@ import 'package:provider/provider.dart';
 import '../main.dart';
 import '../models/battle_rules.dart';
 import '../models/bot_difficulty.dart';
+import '../models/character_rig.dart';
 import '../models/exercise_type.dart';
 import '../models/exercise_type_korean.dart';
 import '../services/matching/matchmaker.dart';
 import '../services/user/user_repository.dart';
 import '../theme/app_theme.dart';
+import '../viewmodels/character_viewmodel.dart';
 import '../viewmodels/matching_viewmodel.dart';
+import '../widgets/character_figure.dart';
 import '../widgets/exit_dialog.dart';
 import '../widgets/grid_background.dart';
-import '../widgets/player_avatar.dart';
 
 /// Searches for an AI opponent while a radar spins, then moves on to the
 /// versus screen.
@@ -256,22 +258,25 @@ class _SearchArea extends StatelessWidget {
     return BattleSearchRadar(
       animation: radar,
       elapsed: state.elapsed,
-      playerName: state.playerName,
+      characterId: context.watch<CharacterViewModel?>()?.characterId,
     );
   }
 }
 
-/// The same elapsed timer and animated radar for either matching service.
+/// The same elapsed timer and animated radar for either matching service,
+/// with the user's chosen character in its middle (A18 spec 4).
 class BattleSearchRadar extends StatelessWidget {
   const BattleSearchRadar({
     super.key,
     required this.animation,
     required this.elapsed,
-    required this.playerName,
+    required this.characterId,
   });
   final Animation<double> animation;
   final Duration elapsed;
-  final String? playerName;
+
+  /// The account's chosen character; GYM마우스 when it is not known.
+  final String? characterId;
 
   @override
   Widget build(BuildContext context) {
@@ -285,19 +290,23 @@ class BattleSearchRadar extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Expanded(
-          child: _Radar(animation: animation, name: playerName),
+          child: _Radar(
+            animation: animation,
+            characterId: characterId ?? CharacterRig.defaultId,
+          ),
         ),
       ],
     );
   }
 }
 
-/// Spinning radar with the user's avatar in the middle.
+/// Spinning radar with the user's character in the middle, standing on a
+/// lime disc over a lime glow (A18 spec 4, design `Ui12Face` `d`).
 class _Radar extends StatelessWidget {
-  const _Radar({required this.animation, required this.name});
+  const _Radar({required this.animation, required this.characterId});
 
   final Animation<double> animation;
-  final String? name;
+  final String characterId;
 
   @override
   Widget build(BuildContext context) {
@@ -327,10 +336,11 @@ class _Radar extends StatelessWidget {
                         ),
                       ),
                     ),
-                    PlayerAvatar(
-                      color: AppColors.accent,
-                      name: name,
-                      size: constraints.maxWidth * _RadarPainter.avatarRatio,
+                    Positioned.fill(
+                      child: RadarCharacter(
+                        characterId: characterId,
+                        unit: constraints.maxWidth / RadarCharacter.view,
+                      ),
                     ),
                   ],
                 ),
@@ -339,6 +349,87 @@ class _Radar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The middle of the radar (A18 spec 4, design `Ui12Face` `d` in its 140
+/// box at (74, 74) of the radar's 288): a lime glow 103.6 across, a lime
+/// disc 80 x 16 with an ink edge, and the character at 0.58 times its size
+/// standing on the disc and making its `select` motion. Everything is in
+/// the radar's points times [unit].
+class RadarCharacter extends StatelessWidget {
+  const RadarCharacter({
+    super.key,
+    required this.characterId,
+    required this.unit,
+  });
+
+  final String characterId;
+
+  /// Screen points per radar point.
+  final double unit;
+
+  /// The radar's box.
+  static const view = 288.0;
+
+  /// The glow: its middle is the radar's, 103.6 across, lime at 45%.
+  static const glowCenter = Offset(144, 144);
+  static const glowDiameter = 103.6;
+  static const glowAlpha = 0.45;
+
+  /// The disc: 80 x 16 at (104, 178), its edge 2.5.
+  static const disc = Rect.fromLTWH(104, 178, 80, 16);
+  static const discEdge = 2.5;
+
+  /// The character's feet at (144, 187), 0.58 times its size.
+  static const feet = Offset(144, 187);
+  static const scale = 0.58;
+
+  @override
+  Widget build(BuildContext context) {
+    final rig = CharacterRig.standard;
+    final glow = glowDiameter * unit;
+    final size = scale * unit;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: glowCenter.dx * unit - glow / 2,
+          top: glowCenter.dy * unit - glow / 2,
+          width: glow,
+          height: glow,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.accent.withValues(alpha: glowAlpha),
+            ),
+          ),
+        ),
+        Positioned(
+          left: disc.left * unit,
+          top: disc.top * unit,
+          width: disc.width * unit,
+          height: disc.height * unit,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: AppColors.accent,
+              shape: OvalBorder(
+                side: BorderSide(color: AppColors.ink, width: discEdge * unit),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: feet.dx * unit - rig.anchorX * size,
+          top: feet.dy * unit - rig.anchorY * size,
+          child: CharacterIdleFigure(
+            key: ValueKey(characterId),
+            characterId: characterId,
+            scale: size,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -430,17 +521,14 @@ abstract final class RadarBlips {
 /// sized to the box: a white disc with an ink edge, a lime sweep of six
 /// wedges that grow stronger toward its ink edge and turn once per cycle,
 /// two gray rings, a dashed gray crosshair, and three red blips that the
-/// sweep lights up ([RadarBlips]). The avatar in the middle is a widget
-/// over it. When [still], the blips stay lit at [RadarBlips.still].
+/// sweep lights up ([RadarBlips]). The character in the middle
+/// ([RadarCharacter]) is a widget over it. When [still], the blips stay lit at [RadarBlips.still].
 class _RadarPainter extends CustomPainter {
   _RadarPainter(this.animation, {required this.still})
     : super(repaint: animation);
 
   final Animation<double> animation;
   final bool still;
-
-  /// The avatar's diameter as a fraction of the radar's.
-  static const avatarRatio = 0.36;
 
   /// The design's box.
   static const _view = 288.0;

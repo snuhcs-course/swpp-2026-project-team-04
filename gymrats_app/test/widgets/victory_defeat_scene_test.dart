@@ -29,6 +29,7 @@ import 'package:gymrats_app/models/character_rig.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/widgets/battle_fx_motion.dart';
 import 'package:gymrats_app/widgets/battle_stage_model.dart';
+import 'package:gymrats_app/widgets/character_idle_rig.dart';
 import 'package:gymrats_app/widgets/victory_defeat.dart';
 import 'package:gymrats_app/widgets/victory_motion.dart';
 import 'package:gymrats_app/widgets/victory_scene.dart';
@@ -423,19 +424,24 @@ void main() {
 
     test('in guard from 880 to 1500 ms both move as the stage\'s idle, on '
         'one clock; not before, not on the way out', () {
-      final scene = _scene('bear', VictoryResult.draw, opponentId: 'penguin');
+      // 곰탱이 moves its parts (A18, the stage motion); 물렁범 moves the whole
+      // picture (W3).
+      final scene = _scene('bear', VictoryResult.draw, opponentId: 'seal');
       final rig = CharacterRig.standard;
+      final bear = CharacterIdleRig.standard.motionOf('bear', IdleKind.stage)!;
+      List<double> torso(CharacterIdlePose pose) => [
+        for (final move in pose.pose.transform('torso')) ...move.values,
+      ];
       for (final t in <double>[900, 1100, 1499]) {
         final frame = scene.at(t);
         final opponent = frame.fighters.first;
         final mine = frame.fighters.last;
-        expect(
-          mine.idle.toString(),
-          rig.art('bear').idleMotion.sampleAt(t - 880).toString(),
-        );
+        expect(mine.idle.toString(), IdleSample.rest.toString());
+        expect(torso(mine.parts!), torso(bear.frameAt(t - 880)));
+        expect(opponent.parts, isNull);
         expect(
           opponent.idle.toString(),
-          rig.art('penguin').idleMotion.sampleAt(t - 880).toString(),
+          rig.art('seal').idleMotion.sampleAt(t - 880).toString(),
         );
       }
       for (final t in <double>[300, 560, 879, 1500, 1700]) {
@@ -445,13 +451,22 @@ void main() {
             IdleSample.rest.toString(),
             reason: 't=$t',
           );
+          // In the idle pose 곰탱이 stands in its rest pose; in another pose,
+          // and for 물렁범, the rig's pose is drawn.
+          if (fighter.characterId == 'bear' &&
+              fighter.pose == BattlePose.idle) {
+            expect(fighter.parts, same(bear.rest), reason: 't=$t');
+          } else {
+            expect(fighter.parts, isNull, reason: 't=$t');
+          }
         }
       }
       // The end look stands still.
-      expect(
-        scene.end.fighters.single.idle.toString(),
-        IdleSample.rest.toString(),
-      );
+      final end = scene.end.fighters.single;
+      expect(end.idle.toString(), IdleSample.rest.toString());
+      expect(end.characterId, 'bear');
+      expect(end.pose, BattlePose.idle);
+      expect(end.parts, same(bear.rest));
     });
   });
 
