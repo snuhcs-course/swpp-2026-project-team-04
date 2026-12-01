@@ -10,14 +10,15 @@ import '../models/rep_event.dart';
 import '../services/feedback/coach_script.dart';
 import '../services/feedback/form_analyzer.dart';
 import '../services/feedback/form_report_store.dart';
+import '../services/feedback/rep_bottom_angles.dart';
 import '../services/feedback/report_metrics.dart';
 import '../services/user/user_repository.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/feedback_viewmodel.dart';
 import '../widgets/body_weight_note.dart';
 import '../widgets/report_charts.dart';
+import '../widgets/report_figures.dart';
 import '../widgets/report_parts.dart';
-import '../widgets/feedback_charts.dart';
 import '../widgets/feedback_parts.dart';
 import '../widgets/form_fault_clip.dart';
 
@@ -175,62 +176,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 }
 
 const _gap = SizedBox(height: AppSpacing.s8);
-
-/// A white band the width of the screen: every part of 자세 분석 자세히 보기
-/// is one.
-class _Section extends StatelessWidget {
-  const _Section({required this.child});
-
-  static const _padding = EdgeInsets.fromLTRB(
-    AppSpacing.s20,
-    AppSpacing.s20,
-    AppSpacing.s20,
-    AppSpacing.s16,
-  );
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: AppColors.card,
-    child: Padding(padding: _padding, child: child),
-  );
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title, {this.detail});
-
-  final String title;
-  final String? detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final detail = this.detail;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(title, style: text.lobbyCardTitle),
-          ),
-        ),
-        if (detail != null) ...[
-          const SizedBox(width: AppSpacing.s8),
-          Flexible(
-            child: Text(
-              detail,
-              textAlign: TextAlign.end,
-              style: text.feedbackMeta,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
 
 /// Back, and the screen's name.
 class _Header extends StatelessWidget {
@@ -679,14 +624,14 @@ class _CoachSection extends StatelessWidget {
   );
 }
 
-/// What the depth is called and measured in for an exercise, in the
-/// analyzer's own words.
+/// What the depth is called and measured in for an exercise (A20 spec
+/// 4.3).
 class _DepthWords {
   const _DepthWords(this.title, this.unit);
 
   factory _DepthWords.of(ExerciseType exercise) => switch (exercise) {
-    ExerciseType.pushUp => const _DepthWords('깊이', '어깨 너비 기준'),
-    ExerciseType.squat => const _DepthWords('앉은 깊이', '서 있을 때 허벅지 길이 기준'),
+    ExerciseType.pushUp => const _DepthWords('깊이', '어깨 너비 = 1'),
+    ExerciseType.squat => const _DepthWords('앉은 깊이', '허벅지 길이 = 1'),
   };
 
   final String title;
@@ -703,10 +648,13 @@ String? _trendSentence(DepthTrend trend) => switch (trend) {
   DepthTrend.tooFew => null,
 };
 
-/// 자세 분석 자세히 보기 (P14, design D-3 detail): the evidence behind the
-/// report. What to fix with the moment it happened, what went well, why reps
-/// did not count, the reps per third of the round, and the depth and joint
-/// angle over time. The rep-by-rep table is gone.
+/// "1.26배".
+String _times(double depth) => '${depth.toStringAsFixed(2)}배';
+
+/// 자세 분석 자세히 보기 (P14, design D-3 detail; drawn as A20 spec 4): the
+/// evidence behind the report. What to fix with its example, what went
+/// well, why reps did not count, the reps per part of the round, the depth
+/// of each rep, and the joint's angle at the bottom of the counted reps.
 class FeedbackDetailScreen extends StatelessWidget {
   const FeedbackDetailScreen({
     super.key,
@@ -718,6 +666,9 @@ class FeedbackDetailScreen extends StatelessWidget {
   final FormReport report;
   final FormFeedback form;
   final ReportMetrics metrics;
+
+  /// Between the good-point cards.
+  static const _cardGap = 10.0;
 
   @override
   Widget build(BuildContext context) {
@@ -732,11 +683,11 @@ class FeedbackDetailScreen extends StatelessWidget {
             _Header(title: '자세 분석', trailing: reportDate(report.endedAt)),
             if (issues.isNotEmpty) ...[
               _gap,
-              _Section(
+              ReportSection(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const _SectionTitle('고칠 점'),
+                    const ReportSectionTitle('고칠 점'),
                     for (final (i, f) in issues.indexed) ...[
                       if (i > 0) const Divider(color: AppColors.cardHigh),
                       const SizedBox(height: AppSpacing.s12),
@@ -748,14 +699,14 @@ class FeedbackDetailScreen extends StatelessWidget {
             ],
             if (good.isNotEmpty) ...[
               _gap,
-              _Section(
+              ReportSection(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const _SectionTitle('잘한 점'),
+                    const ReportSectionTitle('잘한 점'),
                     for (final f in good) ...[
-                      const SizedBox(height: AppSpacing.s12),
-                      _CheckLine(f.title),
+                      const SizedBox(height: _cardGap),
+                      _GoodCard(finding: f),
                     ],
                   ],
                 ),
@@ -770,105 +721,158 @@ class FeedbackDetailScreen extends StatelessWidget {
               ),
             ],
             _gap,
-            _SplitSection(report: report, metrics: metrics),
+            _SplitSection(metrics: metrics),
             _gap,
-            _depthSection(),
+            _depthSection(context),
             _gap,
-            _angleSection(),
+            report.exercise == ExerciseType.squat
+                ? _HipSection(range: form.hipRange)
+                : _ElbowSection(
+                    range: form.elbowRange,
+                    balance: form.armBalance,
+                  ),
           ],
         ),
       ),
     );
   }
 
-  Widget _depthSection() {
+  /// 앉은 깊이 / 깊이 (A20 spec 4.3): a bar per rep, its mean and the
+  /// deepest counted rep, then the analyzer's verdict.
+  Widget _depthSection(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     final words = _DepthWords.of(report.exercise);
     final verdict = _trendSentence(form.depthTrend);
+    final reps = [...report.reps]..sort((a, b) => a.at.compareTo(b.at));
+    final quiet = text.coachSmall.copyWith(color: AppColors.textSecondary);
+    final deepest = form.deepest;
     final Widget body;
-    if (FeedbackDepthPlot.hasData(
-      report.samples,
-      sliceSeconds: form.sliceSeconds,
-    )) {
-      body = FeedbackChartPanel(
-        label: '${words.title} 그래프',
-        chart: FeedbackDepthPlot(
-          samples: report.samples,
-          reps: report.reps,
-          sliceSeconds: form.sliceSeconds,
-          squat: report.exercise == ExerciseType.squat,
-        ),
-        caption: ['회색 점선은 인정, 주황 칸이 붙은 점선은 무효 횟수예요.', ?verdict].join('\n'),
+    if (reps.any((r) => r.maxDepth != null)) {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const ReportSwatchLegend(
+            items: [(AppColors.statusGood, '인정한 회'), (AppColors.warning, '무효')],
+          ),
+          const SizedBox(height: ReportAxisRow.gap),
+          ReportDepthChart(
+            depths: [for (final r in reps) r.maxDepth],
+            counted: [for (final r in reps) r.valid],
+            mean: form.meanDepth,
+            semanticsLabel: [
+              '회마다 가장 깊이 ${report.exercise == ExerciseType.squat ? '앉은' : '내려간'} 값',
+              if (form.meanDepth case final mean?) '평균 ${_times(mean)}',
+            ].join(', '),
+          ),
+          const SizedBox(height: ReportAxisRow.gap),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            runSpacing: AppSpacing.s4,
+            spacing: AppSpacing.s8,
+            children: [
+              Text('가로: 몇 번째 회', style: quiet),
+              if (deepest != null)
+                Text.rich(
+                  TextSpan(
+                    text: '가장 깊게 ',
+                    children: [
+                      TextSpan(
+                        text: _times(deepest.depth),
+                        style: text.logChange,
+                      ),
+                      TextSpan(text: ' (${deepest.rep}회째)'),
+                    ],
+                  ),
+                  style: quiet,
+                ),
+            ],
+          ),
+          if (verdict != null) ...[
+            const SizedBox(height: AppSpacing.s8),
+            Text(verdict, style: quiet),
+          ],
+        ],
       );
-    } else if (report.reps.any((r) => r.maxDepth != null)) {
-      body = FeedbackNote(['시간별 깊이는 저장되지 않았어요.', ?verdict].join('\n'));
     } else {
       body = const FeedbackNote(_unseen);
     }
-    return _Section(
+    return ReportSection(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionTitle(words.title, detail: words.unit),
-          const SizedBox(height: AppSpacing.s12),
+          ReportSectionTitle(
+            words.title,
+            detail: words.unit,
+            smallDetail: true,
+          ),
+          const SizedBox(height: ReportAxisRow.gap),
           body,
         ],
       ),
     );
   }
+}
 
-  Widget _angleSection() {
-    final squat = report.exercise == ExerciseType.squat;
-    final Widget body;
-    if (squat) {
-      body =
-          FeedbackHipPlot.hasData(
-            report.samples,
-            sliceSeconds: form.sliceSeconds,
-          )
-          ? FeedbackChartPanel(
-              label: '엉덩이 각도 그래프',
-              chart: FeedbackHipPlot(
-                samples: report.samples,
-                sliceSeconds: form.sliceSeconds,
-              ),
-              caption:
-                  '똑바로 서면 180°에 가깝고, 깊이 앉을수록 작아져요.\n'
-                  '끊긴 곳은 몸이 안 보인 때예요.',
-            )
-          : const FeedbackNote(_unseen);
-    } else if (FeedbackElbowPlot.hasData(
-      report.samples,
-      sliceSeconds: form.sliceSeconds,
-    )) {
-      final verdict = switch (form.armBalance) {
-        ArmBalance.even => '좌우 각도가 비슷해요.',
-        ArmBalance.leftDeeper => '왼팔이 더 굽혀졌어요.',
-        ArmBalance.rightDeeper => '오른팔이 더 굽혀졌어요.',
-        ArmBalance.unknown => null,
-      };
-      body = FeedbackChartPanel(
-        label: '팔꿈치 각도 그래프',
-        chart: FeedbackElbowPlot(
-          samples: report.samples,
-          sliceSeconds: form.sliceSeconds,
-        ),
-        caption: ['위가 쭉 편 팔(180°), 아래로 갈수록 많이 굽힌 팔이에요.', ?verdict].join('\n'),
-        legend: const FeedbackLegend(),
-      );
-    } else {
-      body = const FeedbackNote(_unseen);
-    }
-    return _Section(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SectionTitle(
-            squat ? '엉덩이 각도' : '팔꿈치 각도',
-            detail: squat ? null : '실선 왼팔 · 점선 오른팔',
+/// One thing done well as a card (A20 spec 4.1, `Rp9A`): a lime check
+/// disc, its title and the line behind it.
+class _GoodCard extends StatelessWidget {
+  const _GoodCard({required this.finding});
+
+  final FormFinding finding;
+
+  static const _disc = 34.0;
+  static const _check = 18.0;
+  static const _edge = 1.5;
+  static const _side = 14.0;
+  static const _lineGap = 2.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      label: '${finding.title}, ${finding.detail}',
+      child: ExcludeSemantics(
+        child: ReportTile(
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.s12,
+            horizontal: _side,
           ),
-          const SizedBox(height: AppSpacing.s12),
-          body,
-        ],
+          child: Row(
+            children: [
+              Container(
+                width: _disc,
+                height: _disc,
+                decoration: BoxDecoration(
+                  color: AppColors.accent,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.ink, width: _edge),
+                ),
+                child: const Icon(
+                  ReportIcons.check,
+                  size: _check,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(finding.title, style: text.reportCardTitle),
+                    const SizedBox(height: _lineGap),
+                    Text(
+                      finding.detail,
+                      style: text.coachSmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -901,28 +905,6 @@ class _IssueRow extends StatelessWidget {
   }
 }
 
-class _CheckLine extends StatelessWidget {
-  const _CheckLine(this.line);
-
-  final String line;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Row(
-      children: [
-        const Icon(
-          Icons.check_rounded,
-          size: AppSpacing.s20,
-          color: AppColors.statusGood,
-        ),
-        const SizedBox(width: AppSpacing.s8),
-        Expanded(child: Text(line, style: text.reportCardTitle)),
-      ],
-    );
-  }
-}
-
 /// 무효 사유: how many reps each reason turned down, as warning bars.
 class _ReasonSection extends StatelessWidget {
   const _ReasonSection({
@@ -942,11 +924,11 @@ class _ReasonSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final most = reasons.first.$2;
-    return _Section(
+    return ReportSection(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionTitle('무효 사유', detail: '$judged회 중 $invalid회'),
+          ReportSectionTitle('무효 사유', detail: '$judged회 중 $invalid회'),
           for (final (reason, count) in reasons) ...[
             const SizedBox(height: AppSpacing.s12),
             Row(
@@ -989,97 +971,306 @@ class _ReasonSection extends StatelessWidget {
   }
 }
 
-/// 10초 구간: counted reps in green with the rejected ones stacked on top in
-/// the warning color, for each third of the round.
+/// 10초 구간 (A20 spec 4.2, `Rp10B`): a row per part of the round, counted
+/// reps in green with the turned-down ones in amber after them; the
+/// legend at the right of the title and the turned-down count under them.
 class _SplitSection extends StatelessWidget {
-  const _SplitSection({required this.report, required this.metrics});
+  const _SplitSection({required this.metrics});
 
-  final FormReport report;
   final ReportMetrics metrics;
-
-  static const _barsHeight = 120.0;
-  static const _barWidth = 52.0;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final bounds = metrics.splitBounds;
     final valid = metrics.splitValid, invalid = metrics.splitInvalid;
-    final most = [
-      for (var i = 0; i < valid.length; i++) valid[i] + invalid[i],
-      1,
-    ].reduce((a, b) => a > b ? a : b);
-    return _Section(
+    final names = [
+      for (var i = 0; i < valid.length; i++) '${bounds[i]}–${bounds[i + 1]}초',
+    ];
+    return ReportSection(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionTitle(
-            // Equal parts (a full round) are named by their length; a KO
-            // round's uneven parts are not.
-            bounds[2] == 2 * bounds[1] && bounds[3] == 3 * bounds[1]
-                ? '${bounds[1]}초 구간'
-                : '구간별 횟수',
-            detail: '초록 인정 · 주황 무효',
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: ReportSectionTitle(
+                  // Equal parts (a full round) are named by their length; a
+                  // KO round's uneven parts are not.
+                  bounds[2] == 2 * bounds[1] && bounds[3] == 3 * bounds[1]
+                      ? '${bounds[1]}초 구간'
+                      : '구간별 횟수',
+                ),
+              ),
+              const ReportSwatchLegend(
+                items: [
+                  (AppColors.statusGood, '인정'),
+                  (AppColors.warning, '무효'),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.s12),
+          const SizedBox(height: AppSpacing.s4),
           Semantics(
+            container: true,
             label: [
               for (var i = 0; i < valid.length; i++)
-                '${bounds[i]}–${bounds[i + 1]}초 인정 ${valid[i]}회 무효 ${invalid[i]}회',
+                '${names[i]} 인정 ${valid[i]}회 무효 ${invalid[i]}회',
             ].join(', '),
             child: ExcludeSemantics(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (var i = 0; i < valid.length; i++)
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            invalid[i] == 0
-                                ? '${valid[i]}'
-                                : '${valid[i]} +${invalid[i]}',
-                            style: text.coachChipNumber,
-                          ),
-                          const SizedBox(height: AppSpacing.s4),
-                          SizedBox(
-                            width: _barWidth,
-                            height: _barsHeight,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              // Without it the bars get no width and the
-                              // chart is empty (phone check, 2026-11-26).
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (invalid[i] > 0)
-                                  SizedBox(
-                                    height: _barsHeight * invalid[i] / most,
-                                    child: const ColoredBox(
-                                      color: AppColors.warning,
-                                    ),
-                                  ),
-                                SizedBox(
-                                  height: _barsHeight * valid[i] / most,
-                                  child: const ColoredBox(
-                                    color: AppColors.statusGood,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.s8),
-                          Text(
-                            '${bounds[i]}–${bounds[i + 1]}초',
-                            style: text.statsAxis,
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
+              child: ReportSplitRows(
+                names: names,
+                valid: valid,
+                invalid: invalid,
               ),
             ),
           ),
+          const SizedBox(height: AppSpacing.s4),
+          Text(
+            '무효 ${metrics.invalidReps}회',
+            style: text.coachSmall.copyWith(color: AppColors.textSecondary),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// 엉덩이 각도 (A20 spec 4.4, `Rp12E`): one sentence on whether the reps
+/// folded alike, the figure at the mean, the three numbers, the dotted
+/// lines' legend and what the angle is.
+class _HipSection extends StatelessWidget {
+  const _HipSection({required this.range});
+
+  final RepAngleRange? range;
+
+  @override
+  Widget build(BuildContext context) {
+    final range = this.range;
+    if (range == null) {
+      return const ReportSection(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ReportSectionTitle('엉덩이 각도'),
+            SizedBox(height: AppSpacing.s12),
+            FeedbackNote(_unseen),
+          ],
+        ),
+      );
+    }
+    final verdict = range.even
+        ? '${range.count}회 모두 비슷한 각도로 앉았어요'
+        : '회마다 앉은 각도가 달랐어요';
+    return _AngleSection(
+      title: '엉덩이 각도',
+      verdict: verdict,
+      range: range,
+      figure: ReportHipFigure(
+        mean: range.mean,
+        deepest: range.deepest,
+        shallowest: range.shallowest,
+      ),
+      legend: '점선: 가장 깊게 · 가장 얕게 앉은 회',
+      note: '상체와 허벅지 사이 각도예요. 서 있으면 180°에 가깝고, 앉을수록 작아져요.',
+    );
+  }
+}
+
+/// 팔꿈치 각도 (A20 spec 4.5, `RpPA`): as [_HipSection], with each arm's
+/// mean and the left-right verdict on a grey line.
+class _ElbowSection extends StatelessWidget {
+  const _ElbowSection({required this.range, required this.balance});
+
+  final ElbowAngleRange? range;
+  final ArmBalance balance;
+
+  /// The analyzer's left-right verdict; none when it cannot tell.
+  static String? balanceWords(ArmBalance balance) => switch (balance) {
+    ArmBalance.even => '좌우 각도가 비슷해요',
+    ArmBalance.leftDeeper => '왼팔이 더 굽혀졌어요',
+    ArmBalance.rightDeeper => '오른팔이 더 굽혀졌어요',
+    ArmBalance.unknown => null,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final range = this.range;
+    if (range == null) {
+      return const ReportSection(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ReportSectionTitle('팔꿈치 각도'),
+            SizedBox(height: AppSpacing.s12),
+            FeedbackNote(_unseen),
+          ],
+        ),
+      );
+    }
+    final verdict = range.even
+        ? '${range.count}회 모두 비슷하게 굽혔어요'
+        : '회마다 굽힌 각도가 달랐어요';
+    final arms = balanceWords(balance);
+    String degrees(double? value) => value == null ? '—' : '${value.round()}°';
+    String heard(double? value) => value == null ? '없음' : '${value.round()}도';
+    return _AngleSection(
+      title: '팔꿈치 각도',
+      verdict: verdict,
+      range: range,
+      figure: ReportElbowFigure(
+        mean: range.mean,
+        deepest: range.deepest,
+        shallowest: range.shallowest,
+      ),
+      legend: '점선: 가장 깊게 · 가장 얕게 굽힌 회',
+      note: '위팔과 아래팔 사이 각도예요. 팔을 쭉 펴면 180°에 가깝고, 깊이 내려갈수록 작아져요.',
+      armsLine: _ArmsLine(
+        left: degrees(range.leftMean),
+        right: degrees(range.rightMean),
+        verdict: arms,
+      ),
+      heardAfter: [
+        '왼팔 평균 ${heard(range.leftMean)}',
+        '오른팔 평균 ${heard(range.rightMean)}',
+        ?arms,
+      ],
+    );
+  }
+}
+
+/// The shared body of the two angle sections.
+class _AngleSection extends StatelessWidget {
+  const _AngleSection({
+    required this.title,
+    required this.verdict,
+    required this.range,
+    required this.figure,
+    required this.legend,
+    required this.note,
+    this.armsLine,
+    this.heardAfter = const [],
+  });
+
+  final String title;
+  final String verdict;
+  final RepAngleRange range;
+  final Widget figure;
+  final String legend;
+  final String note;
+  final Widget? armsLine;
+  final List<String> heardAfter;
+
+  static const _noteHeight = 1.5;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final armsLine = this.armsLine;
+    final deepest = range.deepest.round();
+    final mean = range.mean.round();
+    final shallowest = range.shallowest.round();
+    return ReportSection(
+      child: Semantics(
+        container: true,
+        label: [
+          title,
+          verdict,
+          '가장 깊게 $deepest도',
+          '평균 $mean도',
+          '가장 얕게 $shallowest도',
+          ...heardAfter,
+        ].join(', '),
+        child: ExcludeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ReportSectionTitle(title),
+              const SizedBox(height: AppSpacing.s12),
+              Text(verdict, style: text.reportCardTitle),
+              const SizedBox(height: AppSpacing.s12),
+              figure,
+              const SizedBox(height: AppSpacing.s12),
+              ReportAngleNumbers(
+                deepest: deepest,
+                mean: mean,
+                shallowest: shallowest,
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              ReportDottedLegend(legend),
+              if (armsLine != null) ...[
+                const SizedBox(height: AppSpacing.s12),
+                armsLine,
+              ],
+              const SizedBox(height: AppSpacing.s12),
+              Text(
+                note,
+                style: text.coachSmall.copyWith(
+                  height: _noteHeight,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "왼팔 평균 87° | 오른팔 평균 90°" and the left-right verdict, on grey.
+class _ArmsLine extends StatelessWidget {
+  const _ArmsLine({
+    required this.left,
+    required this.right,
+    required this.verdict,
+  });
+
+  final String left;
+  final String right;
+  final String? verdict;
+
+  static const _radius = 12.0;
+  static const _side = AppSpacing.s12;
+  static const _top = 10.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final name = text.feedbackMeta;
+    final value = text.coachChipNumber;
+    final verdict = this.verdict;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.cardHigh,
+        borderRadius: BorderRadius.all(Radius.circular(_radius)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: _top, horizontal: _side),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.s8,
+          runSpacing: AppSpacing.s4,
+          children: [
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: '왼팔 평균 ', style: name),
+                  TextSpan(text: left, style: value),
+                  TextSpan(
+                    text: '   |   ',
+                    style: name.copyWith(color: AppColors.border),
+                  ),
+                  TextSpan(text: '오른팔 평균 ', style: name),
+                  TextSpan(text: right, style: value),
+                ],
+              ),
+            ),
+            if (verdict != null) Text(verdict, style: text.coachSmallBold),
+          ],
+        ),
       ),
     );
   }

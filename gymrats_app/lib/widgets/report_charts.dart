@@ -704,3 +704,366 @@ class ReportTrendTable extends StatelessWidget {
     );
   }
 }
+
+/// A small colour square and its name, as the charts' legends draw them.
+class ReportSwatchLegend extends StatelessWidget {
+  const ReportSwatchLegend({super.key, required this.items});
+
+  /// Each square's colour and name.
+  final List<(Color, String)> items;
+
+  static const square = 10.0;
+  static const _radius = 3.0;
+  static const _gap = 5.0;
+  static const _between = 14.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.statsAxis
+        .copyWith(color: AppColors.textSecondary);
+    return ExcludeSemantics(
+      child: Wrap(
+        spacing: _between,
+        runSpacing: AppSpacing.s4,
+        children: [
+          for (final (color, name) in items)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: square,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(_radius),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: _gap),
+                Text(name, style: style),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 10초 구간 (A20 spec 4.2, `Rp10B`): a row per part of the round, its
+/// counted reps in green with the turned-down ones in amber right after,
+/// on a bar whose full length is 1.1 times the busiest part, and the
+/// counted number at the right.
+class ReportSplitRows extends StatelessWidget {
+  const ReportSplitRows({
+    super.key,
+    required this.names,
+    required this.valid,
+    required this.invalid,
+  });
+
+  /// e.g. "0–10초", one per part.
+  final List<String> names;
+  final List<int> valid;
+  final List<int> invalid;
+
+  static const nameWidth = 58.0;
+  static const countWidth = 36.0;
+  static const gap = 10.0;
+  static const barHeight = 20.0;
+  static const _radius = 6.0;
+  static const _rowPad = AppSpacing.s8;
+
+  /// The bar's full length in reps: 1.1 times the busiest part.
+  static const headroom = 1.1;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final most = [
+      for (var i = 0; i < valid.length; i++) valid[i] + invalid[i],
+      1,
+    ].reduce(math.max);
+    final full = most * headroom;
+    return Column(
+      children: [
+        for (var i = 0; i < valid.length; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: _rowPad),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: nameWidth,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      names[i],
+                      style: text.logChange.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: gap),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(_radius),
+                    ),
+                    child: SizedBox(
+                      height: barHeight,
+                      child: ColoredBox(
+                        color: AppColors.cardHigh,
+                        child: LayoutBuilder(
+                          builder: (context, box) => Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SizedBox(
+                                key: ValueKey('report-split-valid-$i'),
+                                width: box.maxWidth * valid[i] / full,
+                                child: const ColoredBox(
+                                  color: AppColors.statusGood,
+                                ),
+                              ),
+                              SizedBox(
+                                key: ValueKey('report-split-invalid-$i'),
+                                width: box.maxWidth * invalid[i] / full,
+                                child: const ColoredBox(
+                                  color: AppColors.warning,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: gap),
+                SizedBox(
+                  width: countWidth,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: ReportNumber(
+                      value: '${valid[i]}',
+                      unit: '회',
+                      unitGap: 1,
+                      style: text.logBarValue,
+                      unitStyle: text.feedbackAxis.copyWith(
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// 앉은 깊이 / 깊이 (A20 spec 4.3, `Rp11A`): a bar per rep in time order
+/// at its deepest point, counted in green and turned down in amber (a rep
+/// without a depth leaves its slot empty), over ticks from 0 every 0.5,
+/// with the counted reps' mean as an ink line named "평균 n.nn배" and the
+/// reps' numbers under them.
+class ReportDepthChart extends StatelessWidget {
+  const ReportDepthChart({
+    super.key,
+    required this.depths,
+    required this.counted,
+    required this.mean,
+    this.semanticsLabel,
+  });
+
+  /// Each rep's deepest point in time order; null when not seen.
+  final List<double?> depths;
+
+  /// Whether each rep counted.
+  final List<bool> counted;
+
+  /// The counted reps' mean depth; null without one (no line).
+  final double? mean;
+  final String? semanticsLabel;
+
+  static const height = 170.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      label: semanticsLabel,
+      child: ExcludeSemantics(
+        child: SizedBox(
+          height: height,
+          child: CustomPaint(
+            size: Size.infinite,
+            painter: ReportDepthPainter(
+              depths: depths,
+              counted: counted,
+              mean: mean,
+              tickStyle: text.reportChartLabel.copyWith(
+                color: AppColors.textSecondary,
+              ),
+              meanStyle: text.feedbackAxis.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
+              textScaler: MediaQuery.textScalerOf(context)
+                  .clamp(maxScaleFactor: 1.3),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Paints [ReportDepthChart] at the design's 320 x 170, the area from x 30
+/// to 4 short of the right and from y 12 to 140.
+class ReportDepthPainter extends CustomPainter {
+  ReportDepthPainter({
+    required this.depths,
+    required this.counted,
+    required this.mean,
+    required this.tickStyle,
+    required this.meanStyle,
+    this.textScaler = TextScaler.noScaling,
+  });
+
+  final List<double?> depths;
+  final List<bool> counted;
+  final double? mean;
+  final TextStyle tickStyle;
+  final TextStyle meanStyle;
+  final TextScaler textScaler;
+
+  static const left = 30.0;
+  static const rightGap = 4.0;
+  static const top = 12.0;
+  static const bottom = 140.0;
+  static const nameBaseline = 164.0;
+  static const tickStep = 0.5;
+  static const barGap = 4.0;
+  static const _barRadius = 2.5;
+  static const _meanOver = 6.0;
+
+  /// The least room between two rep numbers under the bars.
+  static const nameRoom = 14.0;
+
+  /// The top tick: the deepest rep rounded up to 0.5, at least 0.5.
+  static double topOf(Iterable<double?> depths) {
+    final most = depths.whereType<double>().fold<double>(0, math.max);
+    return math.max(1, (most / tickStep).ceil()) * tickStep;
+  }
+
+  /// The rep numbers written under the bars: 1, every sixth and the last,
+  /// leaving out any that would sit closer than [nameRoom] to the one
+  /// before (the last is always kept, in place of the one before it).
+  static List<int> namedReps(int count, double slot) {
+    if (count == 0) return const [];
+    final candidates = <int>{
+      1,
+      for (var n = 6; n < count; n += 6) n,
+      count,
+    }.toList()..sort();
+    final kept = <int>[];
+    for (final n in candidates) {
+      if (kept.isNotEmpty && (n - kept.last) * slot < nameRoom) {
+        if (n != count) continue;
+        kept.removeLast();
+      }
+      kept.add(n);
+    }
+    return kept;
+  }
+
+  double _y(double value, double topTick) =>
+      bottom - (bottom - top) * value / topTick;
+
+  TextPainter _layout(String text, TextStyle style) => TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: textScaler,
+    maxLines: 1,
+  )..layout();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final right = size.width - rightGap;
+    final topTick = topOf(depths);
+    final grid = Paint()..strokeWidth = 1;
+    final ticks = (topTick / tickStep).round();
+    for (var t = 0; t <= ticks; t++) {
+      final value = t * tickStep;
+      final y = _y(value, topTick);
+      grid.color = t == 0 ? AppColors.border : AppColors.facetLight;
+      canvas.drawLine(Offset(left, y), Offset(right, y), grid);
+      final label = _layout(value.toStringAsFixed(1), tickStyle);
+      label.paint(canvas, Offset(0, y - label.height / 2));
+      label.dispose();
+    }
+    final count = depths.length;
+    if (count == 0) return;
+    final slot = (right - left) / count;
+    final width = math.max(1.0, slot - barGap);
+    for (var i = 0; i < count; i++) {
+      final depth = depths[i];
+      if (depth == null) continue;
+      final x = left + i * slot + barGap / 2;
+      final rect = Rect.fromLTRB(x, _y(depth, topTick), x + width, bottom);
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          rect,
+          topLeft: const Radius.circular(_barRadius),
+          topRight: const Radius.circular(_barRadius),
+        ),
+        Paint()..color = counted[i] ? AppColors.statusGood : AppColors.warning,
+      );
+    }
+    final mean = this.mean;
+    if (mean != null) {
+      final y = _y(mean, topTick);
+      canvas.drawLine(
+        Offset(left, y),
+        Offset(right, y),
+        Paint()
+          ..color = AppColors.ink
+          ..strokeWidth = 1.5,
+      );
+      final label = _layout('평균 ${mean.toStringAsFixed(2)}배', meanStyle);
+      label.paint(
+        canvas,
+        Offset(right - label.width, y - _meanOver - label.height),
+      );
+      label.dispose();
+    }
+    for (final n in namedReps(count, slot)) {
+      final label = _layout('$n', tickStyle);
+      final baseline = label.computeDistanceToActualBaseline(
+        TextBaseline.alphabetic,
+      );
+      final cx = left + (n - 1) * slot + slot / 2;
+      label.paint(
+        canvas,
+        Offset(
+          (cx - label.width / 2).clamp(0.0, size.width - label.width),
+          nameBaseline - baseline,
+        ),
+      );
+      label.dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(ReportDepthPainter old) =>
+      old.depths != depths ||
+      old.counted != counted ||
+      old.mean != mean ||
+      old.textScaler != textScaler;
+}

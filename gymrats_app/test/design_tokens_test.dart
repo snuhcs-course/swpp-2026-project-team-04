@@ -95,6 +95,7 @@ const _checked = [
   'lib/widgets/match_record_card.dart',
   'lib/widgets/pose_silhouette_squat.dart',
   'lib/widgets/report_charts.dart',
+  'lib/widgets/report_figures.dart',
   'lib/widgets/report_parts.dart',
   'lib/widgets/result_cards.dart',
   'lib/widgets/result_report.dart',

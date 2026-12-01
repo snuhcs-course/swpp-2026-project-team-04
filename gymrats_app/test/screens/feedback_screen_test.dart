@@ -20,6 +20,7 @@ import 'package:gymrats_app/services/user/user_repository.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/viewmodels/feedback_viewmodel.dart';
 import 'package:gymrats_app/widgets/coach_parts.dart';
+import 'package:gymrats_app/widgets/report_figures.dart';
 import 'package:gymrats_app/widgets/report_parts.dart';
 import 'package:gymrats_app/widgets/report_charts.dart';
 import 'package:gymrats_app/services/feedback/coach_script.dart';
@@ -669,8 +670,8 @@ void main() {
       expect(find.textContaining('이렇게 해 보세요'), findsNothing);
     });
 
-    testWidgets('무효 사유 counts each reason; the thirds stack counted and '
-        'rejected reps; no rep table', (tester) async {
+    testWidgets('무효 사유 counts each reason; the parts as rows, turned-down '
+        'reps in amber after the counted; no rep table', (tester) async {
       await show(
         tester,
         feedbackReport(
@@ -689,79 +690,191 @@ void main() {
       expect(find.text('무릎을 바닥에서 떼요'), findsOneWidget);
       expect(find.text('10초 구간'), findsOneWidget);
       // Counted at 2-8 s, rejected at 10, 12 and 14 s.
-      expect(find.text('0 +3'), findsOneWidget);
-      // The bars are drawn as wide as their slot, not only as tall: on the
-      // phone (2026-11-26) they had no width and the chart looked empty.
-      // Only the split chart's bars: 무효 사유 draws warning bars too.
-      Iterable<Size> drawn(Color color) => tester
-          .renderObjectList<RenderBox>(
-            find.descendant(
-              of: find.bySemanticsLabel(RegExp('초 인정')),
-              matching: find.byWidgetPredicate(
-                (w) => w is ColoredBox && w.color == color,
-              ),
-            ),
-          )
-          .map((box) => box.size)
-          .where((size) => size.height > 0);
-      expect(drawn(AppColors.statusGood), isNotEmpty);
-      expect(drawn(AppColors.warning), isNotEmpty);
-      for (final size in [
-        ...drawn(AppColors.statusGood),
-        ...drawn(AppColors.warning),
-      ]) {
-        expect(size.width, greaterThan(40));
-      }
+      expect(
+        find.bySemanticsLabel(
+          '0–10초 인정 4회 무효 0회, 10–20초 인정 0회 무효 3회, 20–30초 인정 0회 무효 0회',
+        ),
+        findsOneWidget,
+      );
+      double width(String key) =>
+          tester.getSize(find.byKey(ValueKey(key))).width;
+      expect(width('report-split-valid-0'), greaterThan(0));
+      expect(width('report-split-invalid-0'), 0);
+      expect(width('report-split-valid-1'), 0);
+      expect(width('report-split-invalid-1'), greaterThan(0));
+      // The busiest part fills 1/1.1 of its bar.
+      final track = tester.getSize(
+        find.ancestor(
+          of: find.byKey(const ValueKey('report-split-valid-0')),
+          matching: find.byType(ClipRRect),
+        ),
+      );
+      expect(width('report-split-valid-0'), closeTo(track.width / 1.1, 0.5));
+      expect(find.text('무효 3회'), findsOneWidget);
       expect(find.text('횟수별 기록'), findsNothing);
     });
 
-    testWidgets('a push-up shows the depth and elbow charts with two-line '
-        'captions', (tester) async {
+    testWidgets('잘한 점 as cards: a check disc, the title and the line behind '
+        'it', (tester) async {
+      await show(tester, feedbackReport(depths: List.filled(6, 1.2)));
+      await openDetail(tester);
+      final form = FeedbackViewModel.fromReport(
+        feedbackReport(depths: List.filled(6, 1.2)),
+      ).state.form!;
+      expect(form.goods, isNotEmpty);
+      for (final good in form.goods) {
+        expect(find.text(good.title), findsOneWidget);
+        expect(find.text(good.detail), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('${good.title}, ${good.detail}'),
+          findsOneWidget,
+        );
+      }
+      expect(
+        tester.widget<Text>(find.text('잘한 점')).style!.fontFamily,
+        AppFonts.headline,
+      );
+    });
+
+    testWidgets('a push-up: 깊이 per shoulder width as a bar per rep, its mean '
+        'and the deepest counted rep; too few reps for the elbows: the note', (
+      tester,
+    ) async {
       await show(tester, _report);
       await openDetail(tester);
-      await tester.scrollUntilVisible(find.text('팔꿈치 각도'), 300);
       expect(find.text('깊이'), findsWidgets);
-      expect(find.byType(LineChart), findsWidgets);
+      expect(find.text('어깨 너비 = 1'), findsOneWidget);
+      final chart = tester.widget<ReportDepthChart>(
+        find.byType(ReportDepthChart),
+      );
+      expect(chart.depths, [for (final r in _report.reps) r.maxDepth]);
+      expect(chart.counted, [for (final r in _report.reps) r.valid]);
+      expect(find.text('가로: 몇 번째 회'), findsOneWidget);
       expect(
-        find.text('위가 쭉 편 팔(180°), 아래로 갈수록 많이 굽힌 팔이에요.\n왼팔이 더 굽혀졌어요.'),
+        find.text('가장 깊게 1.60배 (1회째)', findRichText: true),
         findsOneWidget,
       );
+      await tester.scrollUntilVisible(find.text('팔꿈치 각도'), 300);
+      expect(find.byType(LineChart), findsNothing);
+      expect(find.text('실선 왼팔 · 점선 오른팔'), findsNothing);
+      expect(find.text('이 구간은 카메라에 잡히지 않았어요.'), findsOneWidget);
     });
 
-    testWidgets('a squat is titled 앉은 깊이 and shows its hip angle, no elbow '
-        'chart', (tester) async {
+    testWidgets('a squat is titled 앉은 깊이 and shows its hip angle as the '
+        'figure, no elbow section', (tester) async {
       await show(tester, issue58Squat());
       await openDetail(tester);
-      await tester.scrollUntilVisible(find.text('엉덩이 각도'), 300);
       expect(find.text('앉은 깊이'), findsOneWidget);
+      expect(find.text('허벅지 길이 = 1'), findsOneWidget);
+      // The analyzer's verdict stays under the chart.
+      expect(find.text('후반으로 갈수록 깊이가 줄었어요.'), findsOneWidget);
+      expect(find.textContaining('회색 점선은'), findsNothing);
+      await tester.scrollUntilVisible(find.text('엉덩이 각도'), 300);
       expect(find.text('팔꿈치 각도'), findsNothing);
+      expect(find.byType(ReportHipFigure), findsOneWidget);
+      // Every sample holds 150°: four reps alike.
+      expect(find.text('4회 모두 비슷한 각도로 앉았어요'), findsOneWidget);
+      expect(find.text('150°'), findsNWidgets(3));
+      expect(find.text('점선: 가장 깊게 · 가장 얕게 앉은 회'), findsOneWidget);
       expect(
-        find.text('똑바로 서면 180°에 가깝고, 깊이 앉을수록 작아져요.\n끊긴 곳은 몸이 안 보인 때예요.'),
+        find.text('상체와 허벅지 사이 각도예요. 서 있으면 180°에 가깝고, 앉을수록 작아져요.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('끊긴 곳은'), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          '엉덩이 각도, 4회 모두 비슷한 각도로 앉았어요, 가장 깊게 150도, 평균 150도, '
+          '가장 얕게 150도',
+        ),
         findsOneWidget,
       );
     });
 
-    testWidgets('reps with a depth but no samples over time: the note says '
-        'it was not kept (#59)', (tester) async {
+    testWidgets('reps with a depth but no samples over time still get their '
+        'bars: each comes from the rep itself (#59)', (tester) async {
       await show(tester, feedbackReport(depthSamples: false));
       await openDetail(tester);
-      expect(find.textContaining('시간별 깊이는 저장되지 않았어요.'), findsOneWidget);
+      expect(find.byType(ReportDepthChart), findsOneWidget);
+      expect(find.textContaining('시간별 깊이는 저장되지 않았어요.'), findsNothing);
+    });
+
+    testWidgets('hip angles that differ by more than 30°: "회마다 앉은 각도가 '
+        '달랐어요"', (tester) async {
+      await show(
+        tester,
+        feedbackReport(
+          exercise: ExerciseType.squat,
+          hipAngle: null,
+          extraSamples: [
+            for (final (at, angle) in [(1.5, 60.0), (3.5, 80.0), (5.5, 95.0)])
+              FormSample(
+                at: Duration(milliseconds: (at * 1000).round()),
+                hipAngle: angle,
+              ),
+          ],
+          depths: const [1.0, 1.0, 1.0],
+        ),
+      );
+      await openDetail(tester);
+      await tester.scrollUntilVisible(find.text('엉덩이 각도'), 300);
+      expect(find.text('회마다 앉은 각도가 달랐어요'), findsOneWidget);
+      expect(find.text('60°'), findsOneWidget);
+      expect(find.text('78°'), findsOneWidget);
+      expect(find.text('95°'), findsOneWidget);
     });
 
     for (final (left, right, sentence) in [
-      (100.0, 104.0, '좌우 각도가 비슷해요.'),
-      (120.0, 90.0, '오른팔이 더 굽혀졌어요.'),
+      (100.0, 104.0, '좌우 각도가 비슷해요'),
+      (120.0, 90.0, '오른팔이 더 굽혀졌어요'),
     ]) {
-      testWidgets('the elbow caption says "$sentence"', (tester) async {
+      testWidgets('the elbow line: each arm\'s mean and "$sentence"', (
+        tester,
+      ) async {
         await show(tester, feedbackReport(leftElbow: left, rightElbow: right));
         await openDetail(tester);
         await tester.scrollUntilVisible(find.text('팔꿈치 각도'), 300);
+        expect(find.byType(ReportElbowFigure), findsOneWidget);
+        expect(find.text(sentence), findsOneWidget);
         expect(
-          find.text('위가 쭉 편 팔(180°), 아래로 갈수록 많이 굽힌 팔이에요.\n$sentence'),
+          find.text(
+            '왼팔 평균 ${left.round()}°   |   오른팔 평균 ${right.round()}°',
+            findRichText: true,
+          ),
           findsOneWidget,
         );
+        expect(find.text('4회 모두 비슷하게 굽혔어요'), findsOneWidget);
+        expect(find.text('점선: 가장 깊게 · 가장 얕게 굽힌 회'), findsOneWidget);
+        expect(
+          find.text('위팔과 아래팔 사이 각도예요. 팔을 쭉 펴면 180°에 가깝고, 깊이 내려갈수록 작아져요.'),
+          findsOneWidget,
+        );
+        final mean = ((left + right) / 2).round();
+        expect(
+          find.bySemanticsLabel(
+            '팔꿈치 각도, 4회 모두 비슷하게 굽혔어요, 가장 깊게 $mean도, 평균 $mean도, '
+            '가장 얕게 $mean도, 왼팔 평균 ${left.round()}도, '
+            '오른팔 평균 ${right.round()}도, $sentence',
+          ),
+          findsOneWidget,
+        );
+        expect(find.byType(LineChart), findsNothing);
+        expect(find.text('실선 왼팔 · 점선 오른팔'), findsNothing);
       });
     }
+
+    testWidgets('one arm seen: its mean, the other "—", and no left-right '
+        'verdict when the analyzer cannot tell', (tester) async {
+      await show(tester, feedbackReport(leftElbow: 100, rightElbow: null));
+      await openDetail(tester);
+      await tester.scrollUntilVisible(find.text('팔꿈치 각도'), 300);
+      expect(
+        find.text('왼팔 평균 100°   |   오른팔 평균 —', findRichText: true),
+        findsOneWidget,
+      );
+      for (final words in ['좌우 각도가 비슷해요', '왼팔이 더 굽혀졌어요', '오른팔이 더 굽혀졌어요']) {
+        expect(find.text(words), findsNothing);
+      }
+    });
 
     testWidgets('nothing judged and nothing seen: the notes say so', (
       tester,
@@ -776,7 +889,7 @@ void main() {
       await show(tester, empty);
       expect(find.text('—'), findsWidgets);
       await openDetail(tester);
-      expect(find.byType(LineChart), findsNothing);
+      expect(find.byType(ReportDepthChart), findsNothing);
       expect(find.text('이 구간은 카메라에 잡히지 않았어요.'), findsNWidgets(2));
       expect(find.text('무효 사유'), findsNothing);
     });

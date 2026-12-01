@@ -373,4 +373,132 @@ void main() {
       );
     });
   });
+
+  group('10초 구간 rows (SPEC 4.2)', () {
+    testWidgets('counted in green, turned down in amber after it, on a bar '
+        '1.1 times the busiest part; the count with 회', (tester) async {
+      await _pump(
+        tester,
+        const ReportSplitRows(
+          names: ['0–10초', '10–20초', '20–30초'],
+          valid: [7, 9, 8],
+          invalid: [0, 1, 0],
+        ),
+      );
+      double width(String key) =>
+          tester.getSize(find.byKey(ValueKey(key))).width;
+      final track = tester.getSize(find.byType(ClipRRect).at(1)).width;
+      final full = 10 * ReportSplitRows.headroom;
+      expect(width('report-split-valid-1'), closeTo(track * 9 / full, 0.5));
+      expect(width('report-split-invalid-1'), closeTo(track * 1 / full, 0.5));
+      expect(width('report-split-invalid-0'), 0);
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('report-split-invalid-1')))
+            .dx,
+        closeTo(
+          tester
+              .getTopRight(find.byKey(const ValueKey('report-split-valid-1')))
+              .dx,
+          0.01,
+        ),
+      );
+      expect(find.text('0–10초'), findsOneWidget);
+      expect(find.text('9\uFFFC회', findRichText: true), findsOneWidget);
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('report-split-valid-0')))
+            .height,
+        ReportSplitRows.barHeight,
+      );
+    });
+
+    testWidgets('the legend: green 인정, amber 무효', (tester) async {
+      await _pump(
+        tester,
+        const ReportSwatchLegend(
+          items: [(AppColors.statusGood, '인정'), (AppColors.warning, '무효')],
+        ),
+      );
+      expect(find.text('인정'), findsOneWidget);
+      expect(find.text('무효'), findsOneWidget);
+    });
+  });
+
+  group('the depth bars (SPEC 4.3)', () {
+    test('the top tick rounds the deepest up to 0.5, at least 0.5', () {
+      expect(ReportDepthPainter.topOf([1.31, 1.44, null]), 1.5);
+      expect(ReportDepthPainter.topOf([0.2]), 0.5);
+      expect(ReportDepthPainter.topOf([null]), 0.5);
+      expect(ReportDepthPainter.topOf([1.5]), 1.5);
+    });
+
+    test('the reps named under the bars: 1, every sixth and the last; '
+        'fewer when they would touch', () {
+      // 24 reps at the design's 286 / 24 slot.
+      expect(ReportDepthPainter.namedReps(24, 286 / 24), [1, 6, 12, 18, 24]);
+      // 7 reps: 1, 6 and 7 would put 6 and 7 one slot apart.
+      expect(ReportDepthPainter.namedReps(7, 10), [1, 7]);
+      expect(ReportDepthPainter.namedReps(7, 40), [1, 6, 7]);
+      expect(ReportDepthPainter.namedReps(1, 40), [1]);
+      expect(ReportDepthPainter.namedReps(0, 40), isEmpty);
+    });
+
+    test('a bar per rep with a depth: counted green, turned down amber; the '
+        "mean as an ink line", () {
+      final painter = ReportDepthPainter(
+        depths: const [1.2, null, 0.6, 1.4],
+        counted: const [true, true, false, true],
+        mean: 1.3,
+        tickStyle: const TextStyle(fontSize: 10),
+        meanStyle: const TextStyle(fontSize: 10),
+      );
+      // The design's area: x 30 to 316 for 320, so a slot of 71.5 here.
+      const size = Size(320, ReportDepthChart.height);
+      const slot = (316 - 30) / 4;
+      final top = ReportDepthPainter.topOf(painter.depths);
+      double y(double v) =>
+          ReportDepthPainter.bottom -
+          (ReportDepthPainter.bottom - ReportDepthPainter.top) * v / top;
+      expect(
+        (Canvas c) => painter.paint(c, size),
+        paints
+          ..rrect(
+            color: AppColors.statusGood,
+            rrect: RRect.fromRectAndCorners(
+              Rect.fromLTRB(30 + 2, y(1.2), 30 + slot - 2, 140),
+              topLeft: const Radius.circular(2.5),
+              topRight: const Radius.circular(2.5),
+            ),
+          )
+          ..rrect(color: AppColors.warning)
+          ..rrect(color: AppColors.statusGood)
+          ..line(
+            color: AppColors.ink,
+            strokeWidth: 1.5,
+            p1: Offset(30, y(1.3)),
+            p2: Offset(316, y(1.3)),
+          ),
+      );
+    });
+
+    testWidgets('it is heard by its label and keeps its height', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const ReportDepthChart(
+          depths: [1.2, 1.4],
+          counted: [true, true],
+          mean: 1.3,
+          semanticsLabel: '회마다 가장 깊이 앉은 값, 평균 1.30배',
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(ReportDepthChart)).height,
+        ReportDepthChart.height,
+      );
+      expect(find.bySemanticsLabel('회마다 가장 깊이 앉은 값, 평균 1.30배'), findsOneWidget);
+    });
+  });
 }
