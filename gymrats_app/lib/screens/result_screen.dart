@@ -113,6 +113,7 @@ class ResultScreen extends StatefulWidget {
     bool scored = true,
     ResultCoachEntry? coach,
     FeedbackState? detail,
+    bool detailComparing = false,
   }) {
     final ready = state.history == ResultHistoryPhase.ready;
     final previous = state.previousBest;
@@ -168,7 +169,11 @@ class ResultScreen extends StatefulWidget {
       coach: state.form == null ? null : coach,
       // The detailed report's own numbers, from its view model (A20 spec 2).
       detail: switch ((state.form, detail?.metrics)) {
-        (_?, final metrics?) => previewOf(metrics, detail!.history),
+        (_?, final metrics?) => previewOf(
+          metrics,
+          detail!.history,
+          comparing: detailComparing,
+        ),
         _ => null,
       },
     );
@@ -179,8 +184,9 @@ class ResultScreen extends StatefulWidget {
   /// changes are null without a recent mean, so the chips are left out.
   static ResultDetailPreview previewOf(
     ReportMetrics metrics,
-    ReportHistory history,
-  ) {
+    ReportHistory history, {
+    bool comparing = false,
+  }) {
     final accuracy = metrics.axes[ReportAxis.accuracy];
     final meanReps = history.meanValidReps;
     return ResultDetailPreview(
@@ -190,6 +196,7 @@ class ResultScreen extends StatefulWidget {
       repsChange: meanReps == null ? null : metrics.validReps - meanReps,
       accuracy: accuracy == null ? null : (accuracy * 100).round(),
       accuracyChange: history.axisChange(metrics, ReportAxis.accuracy),
+      comparing: comparing && !history.hasHistory,
     );
   }
 
@@ -267,6 +274,10 @@ class _ResultScreenState extends State<ResultScreen> {
   /// The detailed report's numbers for its preview card, once the form
   /// report is in: the view model the report itself uses (A20 spec 2).
   FeedbackViewModel? _detail;
+
+  /// Whether [_detail] has read the earlier battles: until then the
+  /// card keeps its chips' room.
+  bool _detailCompared = false;
 
   /// The talk's line count the card last showed: the card is redrawn only
   /// when it changes, not on every typed letter.
@@ -383,7 +394,11 @@ class _ResultScreenState extends State<ResultScreen> {
       profiles: Provider.of<UserRepository?>(context, listen: false),
     );
     _detail = detail..addListener(_onDetailChanged);
-    detail.load();
+    unawaited(
+      detail.load().whenComplete(() {
+        if (mounted) setState(() => _detailCompared = true);
+      }),
+    );
   }
 
   void _onDetailChanged() {
@@ -578,6 +593,7 @@ class _ResultScreenState extends State<ResultScreen> {
                     null => null,
                   },
                   detail: _detail?.state,
+                  detailComparing: !_detailCompared,
                 ),
                 onGoHome: _goHome,
                 onRematch: _matchAgain,

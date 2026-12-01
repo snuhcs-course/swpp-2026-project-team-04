@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/battle_rules.dart';
+import '../models/character_rig.dart';
 import '../models/exercise_type.dart';
 import '../models/form_report.dart';
 import '../models/match_record.dart';
@@ -219,6 +220,12 @@ class FeedbackViewModel extends ChangeNotifier {
   bool _disposed = false;
 
   FeedbackState get state => _state;
+
+  /// Who says [report]'s 코치 한마디 (A20 spec 3.7): the character that
+  /// played it; a report that kept none talks as the mouse (the team's
+  /// default character).
+  static CoachVoice voiceOf(FormReport report) =>
+      CoachVoice.of(report.characterId ?? CharacterRig.defaultId);
 
   static FeedbackState _ready(
     FormReport report,

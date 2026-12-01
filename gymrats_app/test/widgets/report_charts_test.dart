@@ -20,6 +20,7 @@ ReportTrendPainter _trend(
   List<num> values, {
   int decimals = 0,
   String unit = '회',
+  TextScaler scaler = TextScaler.noScaling,
 }) => ReportTrendPainter(
   values: values,
   labels: [
@@ -34,6 +35,7 @@ ReportTrendPainter _trend(
   dateStyle: const TextStyle(fontSize: 11),
   nowStyle: const TextStyle(fontSize: 11),
   meanStyle: const TextStyle(fontSize: 10),
+  textScaler: scaler,
 );
 
 void main() {
@@ -163,20 +165,56 @@ void main() {
   });
 
   group('the trend chart (SPEC 3.6)', () {
-    test('the top tick is the highest value rounded up to three steps of '
-        'whole tens, at least 30', () {
+    test('the top tick is the highest value rounded up to ten, at least '
+        'ten (SPEC 3.6); four ticks from 0, written rounded', () {
       expect(ReportTrendPainter.topOf(24), 30);
       expect(ReportTrendPainter.topOf(30), 30);
-      expect(ReportTrendPainter.topOf(31), 60);
-      expect(ReportTrendPainter.topOf(0), 30);
-      expect(ReportTrendPainter.topOf(5.4), 30);
+      expect(ReportTrendPainter.topOf(31), 40);
+      expect(ReportTrendPainter.topOf(0), 10);
+      expect(ReportTrendPainter.topOf(5.4), 10);
+      expect(_trend([12, 47]).texts.take(4), ['0', '17', '33', '50']);
+      expect(_trend([3, 5]).tickValues.last, 10);
     });
 
-    test("points spread from the design's 80 to 270 of 320, at any width", () {
+    test("two points sit at the design's 80 and 270 of 320; more start at "
+        '48 so seven dates have room; any width scales them', () {
       expect(ReportTrendPainter.xOf(0, 2, 320), 80);
       expect(ReportTrendPainter.xOf(1, 2, 320), 270);
-      expect(ReportTrendPainter.xOf(3, 7, 320), 175);
+      expect(ReportTrendPainter.xOf(0, 7, 320), 48);
+      expect(ReportTrendPainter.xOf(6, 7, 320), 270);
+      expect(ReportTrendPainter.xOf(3, 7, 320), 159);
       expect(ReportTrendPainter.xOf(1, 2, 640), 540);
+    });
+
+    test('seven names at 280 wide with 1.3x text: none touch, the long ones '
+        'shrink, all inside the chart', () {
+      final places = _trend([
+        3,
+        15,
+        9,
+        22,
+        18,
+        30,
+        24,
+      ], scaler: const TextScaler.linear(1.3)).namePlaces(280);
+      expect(places, hasLength(7));
+      for (var i = 1; i < places.length; i++) {
+        expect(
+          places[i].$1.left - places[i - 1].$1.right,
+          greaterThanOrEqualTo(0),
+          reason: 'name $i',
+        );
+      }
+      expect(places.any((p) => p.$2 < 1), isTrue);
+      for (final (rect, _) in places) {
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(280));
+      }
+      // Two names keep their full size.
+      expect(
+        _trend([7, 24]).namePlaces(320).map((p) => p.$2),
+        everyElement(1.0),
+      );
     });
 
     test('y: 0 at 128, the top tick at 16', () {

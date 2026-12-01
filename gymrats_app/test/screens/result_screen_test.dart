@@ -20,6 +20,7 @@ import 'package:gymrats_app/screens/coach_screen.dart';
 import 'package:gymrats_app/screens/result_screen.dart';
 import 'package:gymrats_app/services/feedback/feedback_stats.dart';
 import 'package:gymrats_app/services/feedback/goal_store.dart';
+import 'package:gymrats_app/services/feedback/report_metrics.dart';
 import 'package:gymrats_app/services/user/character_store.dart';
 import 'package:gymrats_app/services/user/user_repository.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
@@ -762,6 +763,41 @@ void main() {
         await open(tester, _result());
         expect(find.byType(ResultDetailCard), findsNothing);
         expect(find.text('상세 리포트 보기'), findsNothing);
+      });
+
+      test('while the earlier battles are read the preview keeps its chips\' '
+          'room; once read, or with them in, it does not', () {
+        final state = FeedbackViewModel.fromReport(form).state;
+        final result = ResultViewModel.battle(
+          _result(form: form),
+          history: FakeFeedbackStatsSource(),
+        ).state;
+        expect(
+          ResultScreen.reportOf(
+            result,
+            detail: state,
+            detailComparing: true,
+          ).detail!.comparing,
+          isTrue,
+        );
+        expect(
+          ResultScreen.reportOf(result, detail: state).detail!.comparing,
+          isFalse,
+        );
+        final kept = ReportHistory.of(form, [
+          sampleReport(
+            valid: 7,
+            endedAt: _endedAt.subtract(const Duration(minutes: 5)),
+          ),
+        ]);
+        expect(
+          ResultScreen.previewOf(
+            state.metrics!,
+            kept,
+            comparing: true,
+          ).comparing,
+          isFalse,
+        );
       });
 
       test('previewOf: the form score and the accuracy as the report has '

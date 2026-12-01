@@ -501,6 +501,7 @@ void main() {
       await narrow(tester, const ReportHeaderBand(date: '26.11.30(월) 13:52'));
       expect(tester.takeException(), isNull);
       expect(cut(tester, '26.11.30(월) 13:52'), isFalse);
+      expect(cut(tester, 'REPORT'), isFalse);
       // The back icon is centred 34 from the edge, as the design's.
       expect(tester.getCenter(find.byIcon(Icons.chevron_left_rounded)).dx, 34);
     });

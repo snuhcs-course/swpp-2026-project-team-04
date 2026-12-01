@@ -399,6 +399,46 @@ void main() {
       expect(button.tone, ReportButtonTone.lime);
     });
 
+    testWidgets('while the earlier battles are read, the chips\' row is '
+        'kept empty, so the card does not grow when they come', (tester) async {
+      await show(
+        tester,
+        ResultDetailCard(
+          preview: const ResultDetailPreview(
+            score: 87,
+            validReps: 24,
+            accuracy: 100,
+            comparing: true,
+          ),
+          onOpen: () {},
+        ),
+      );
+      expect(find.byType(ReportDeltaChip), findsNothing);
+      expect(
+        find.byKey(const ValueKey('result-detail-chip-room')),
+        findsNWidgets(3),
+      );
+      final waiting = tester.getSize(find.byType(ResultDetailCard)).height;
+      await show(
+        tester,
+        ResultDetailCard(
+          preview: const ResultDetailPreview(
+            score: 87,
+            scoreChange: 12,
+            validReps: 24,
+            repsChange: 17,
+            accuracy: 100,
+            accuracyChange: 22,
+          ),
+          onOpen: () {},
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(ResultDetailCard)).height,
+        closeTo(waiting, 0.5),
+      );
+    });
+
     testWidgets('without earlier battles: no chips', (tester) async {
       await show(
         tester,

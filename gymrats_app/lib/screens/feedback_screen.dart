@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/character_rig.dart';
 import '../models/exercise_type.dart';
 import '../models/exercise_type_korean.dart';
 import '../models/form_report.dart';
@@ -120,9 +119,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       history = state.history;
     }
     final report = widget.report;
-    // The character that played; a report that kept none talks as the
-    // mouse, as the team's rule (A20 spec 3.7).
-    final voice = CoachVoice.of(report.characterId ?? CharacterRig.defaultId);
+    final voice = FeedbackViewModel.voiceOf(report);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(

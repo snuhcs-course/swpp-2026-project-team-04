@@ -489,6 +489,7 @@ class ResultDetailPreview {
     this.scoreChange,
     this.repsChange,
     this.accuracyChange,
+    this.comparing = false,
   });
 
   /// 0 to 100; null when no part of the form was measured.
@@ -502,6 +503,10 @@ class ResultDetailPreview {
   final num? scoreChange;
   final num? repsChange;
   final num? accuracyChange;
+
+  /// Whether the earlier battles are still being read: the chips' row is
+  /// kept empty, so the cards under the card do not move when they come.
+  final bool comparing;
 }
 
 /// 상세 리포트 보기 as a preview card (A20 spec 2, `Rp0C`): DETAIL REPORT on
@@ -571,7 +576,11 @@ class ResultDetailCard extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: ReportDeltaChip.of(change, unit: changeUnit),
             ),
-          ],
+          ] else if (p.comparing)
+            const SizedBox(
+              key: ValueKey('result-detail-chip-room'),
+              height: _valueGap + ReportDeltaChip.height,
+            ),
         ],
       ),
     );

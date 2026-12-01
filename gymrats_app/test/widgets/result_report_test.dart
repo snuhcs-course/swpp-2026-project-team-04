@@ -165,20 +165,21 @@ void main() {
   /// Every color text is painted in; icons left out.
   Set<Color> textColors(WidgetTester tester) {
     final colors = <Color>{};
-    void walk(InlineSpan span, Color? around) {
+    void walk(InlineSpan span, Color? around, Set<Color> into) {
       if (span is! TextSpan) return;
       final color = span.style?.color ?? around;
       final isIcon = span.style?.fontFamily == Icons.home.fontFamily;
       if (!isIcon && (span.text ?? '').trim().isNotEmpty && color != null) {
-        colors.add(color);
+        into.add(color);
       }
       for (final child in span.children ?? const <InlineSpan>[]) {
-        walk(child, color);
+        walk(child, color, into);
       }
     }
 
     for (final element in find.byType(RichText).evaluate()) {
-      // A20 spec 1: a tag on an ink band may be lime, as the arcade's are.
+      // A20 spec 1: a tag on an ink band may be lime, as the arcade's are;
+      // no other fill color, there or anywhere.
       var onInk = false;
       element.visitAncestorElements((above) {
         final widget = above.widget;
@@ -189,8 +190,9 @@ void main() {
                 (widget.decoration as BoxDecoration).color == AppColors.ink);
         return !onInk;
       });
-      if (onInk) continue;
-      walk((element.renderObject! as RenderParagraph).text, null);
+      final own = <Color>{};
+      walk((element.renderObject! as RenderParagraph).text, null, own);
+      colors.addAll(onInk ? own.difference({AppColors.accent}) : own);
     }
     return colors;
   }

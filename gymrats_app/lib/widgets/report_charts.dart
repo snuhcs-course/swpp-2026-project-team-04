@@ -396,9 +396,16 @@ class ReportTrendPainter extends CustomPainter {
   static const topY = 16.0;
   static const nameBaseline = 146.0;
 
-  /// Four ticks from 0, at a step of a whole number of [unit]s of ten.
+  /// Four ticks from 0 to the top (SPEC 3.6), the top a multiple of ten.
   static const ticks = 4;
   static const tickUnit = 10;
+
+  /// With more than two points the first moves left of the design's 80,
+  /// next to the tick numbers, so seven dates have room under them.
+  static const manyFirstX = 48.0;
+
+  /// The least gap between two names under the points.
+  static const nameGap = 2.0;
 
   static const _line = 2.0;
   static const _dot = 5.0;
@@ -408,19 +415,42 @@ class ReportTrendPainter extends CustomPainter {
   static const _meanOver = 4.0;
   static const _meanUnder = 4.0;
 
-  /// The top tick for a highest value of [highest]: three equal steps of
-  /// whole tens, at least one.
-  static int topOf(num highest) {
-    final step =
-        math.max(1, (highest / ((ticks - 1) * tickUnit)).ceil()) * tickUnit;
-    return step * (ticks - 1);
-  }
+  /// The top tick for a highest value of [highest] (SPEC 3.6): rounded up
+  /// to a multiple of ten, at least ten.
+  static int topOf(num highest) =>
+      math.max(1, (highest / tickUnit).ceil()) * tickUnit;
 
   /// Where the [i]th of [count] points sits across a chart [width] wide.
   static double xOf(int i, int count, double width) {
     final scale = width / designWidth;
     if (count < 2) return lastX * scale;
-    return (firstX + (lastX - firstX) * i / (count - 1)) * scale;
+    final first = count > 2 ? manyFirstX : firstX;
+    return (first + (lastX - first) * i / (count - 1)) * scale;
+  }
+
+  /// Where the names under the points go and the scale each is drawn at:
+  /// centred under its point inside the chart, shrunk so that it keeps
+  /// [nameGap] from its neighbours' points' halfway lines.
+  List<(Rect, double)> namePlaces(double width) {
+    final count = values.length;
+    final places = <(Rect, double)>[];
+    for (var i = 0; i < count; i++) {
+      final x = xOf(i, count, width);
+      final room = count < 2
+          ? width
+          : (i == 0 ? xOf(1, count, width) - x : x - xOf(i - 1, count, width)) -
+                nameGap;
+      final painter = _layout(
+        i < labels.length ? labels[i] : '',
+        i == count - 1 ? nowStyle : dateStyle,
+      );
+      final shrink = painter.width <= room ? 1.0 : room / painter.width;
+      final size = painter.size * shrink;
+      painter.dispose();
+      final left = (x - size.width / 2).clamp(0.0, width - size.width);
+      places.add((Offset(left, nameBaseline) & size, shrink));
+    }
+    return places;
   }
 
   /// [value]'s height for a top tick of [top].
@@ -433,9 +463,11 @@ class ReportTrendPainter extends CustomPainter {
   double get mean => values.fold<double>(0, (a, b) => a + b) / values.length;
 
   /// The tick values, from 0 up to [topOf] the highest.
-  List<int> get tickValues {
+  /// The ticks' heights in values: 0 and three equal steps to [topOf] the
+  /// highest; each is written rounded.
+  List<double> get tickValues {
     final top = topOf(values.reduce(math.max));
-    return [for (var t = 0; t < ticks; t++) top * t ~/ (ticks - 1)];
+    return [for (var t = 0; t < ticks; t++) top * t / (ticks - 1)];
   }
 
   /// Everything the chart writes: the ticks, the first and this battle's
@@ -443,7 +475,7 @@ class ReportTrendPainter extends CustomPainter {
   List<String> get texts => values.isEmpty
       ? const []
       : [
-          for (final t in tickValues) '$t',
+          for (final t in tickValues) '${t.round()}',
           if (values.length > 1) _written(values.first),
           _written(values.last),
           ...labels.take(values.length),
@@ -489,7 +521,7 @@ class ReportTrendPainter extends CustomPainter {
       final y = yOf(value, top);
       grid.color = t == 0 ? AppColors.border : AppColors.facetLight;
       canvas.drawLine(Offset(tickColumn, y), Offset(w, y), grid);
-      final tick = _layout('$value', tickStyle);
+      final tick = _layout('${value.round()}', tickStyle);
       tick.paint(canvas, Offset(0, y - tick.height / 2));
       tick.dispose();
     }
@@ -558,23 +590,22 @@ class ReportTrendPainter extends CustomPainter {
     if (points.length > 1) value(0, firstStyle);
     value(points.length - 1, lastStyle);
 
-    // The names under the points.
-    for (final (i, p) in points.indexed) {
+    // The names under the points, shrunk where seven would touch.
+    for (final (i, (place, shrink)) in namePlaces(w).indexed) {
       final last = i == points.length - 1;
-      final painter = _layout(
-        i < labels.length ? labels[i] : '',
-        last ? nowStyle : dateStyle,
-      );
+      final style = last ? nowStyle : dateStyle;
+      final size = style.fontSize!;
+      final painter = TextPainter(
+        text: TextSpan(text: i < labels.length ? labels[i] : '', style: style),
+        textDirection: TextDirection.ltr,
+        // The user's text size, shrunk where the names would touch.
+        textScaler: TextScaler.linear(textScaler.scale(size) / size * shrink),
+        maxLines: 1,
+      )..layout();
       final baseline = painter.computeDistanceToActualBaseline(
         TextBaseline.alphabetic,
       );
-      painter.paint(
-        canvas,
-        Offset(
-          (p.dx - painter.width / 2).clamp(0.0, w - painter.width),
-          nameBaseline - baseline,
-        ),
-      );
+      painter.paint(canvas, Offset(place.left, nameBaseline - baseline));
       painter.dispose();
     }
 
