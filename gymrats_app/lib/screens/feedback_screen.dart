@@ -16,6 +16,7 @@ import '../services/user/user_repository.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/feedback_viewmodel.dart';
 import '../widgets/body_weight_note.dart';
+import '../widgets/coach_parts.dart';
 import '../widgets/report_charts.dart';
 import '../widgets/report_figures.dart';
 import '../widgets/report_parts.dart';
@@ -861,8 +862,9 @@ class _GoodCard extends StatelessWidget {
                   children: [
                     Text(finding.title, style: text.reportCardTitle),
                     const SizedBox(height: _lineGap),
+                    // Whole words per line, as the boards (keep-all).
                     Text(
-                      finding.detail,
+                      CoachMarkedText.keepWords(finding.detail),
                       style: text.coachSmall.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -1203,8 +1205,10 @@ class _AngleSection extends StatelessWidget {
                 armsLine,
               ],
               const SizedBox(height: AppSpacing.s12),
+              // Whole words per line, as the boards (keep-all): not
+              // '앉을수 / 록'.
               Text(
-                note,
+                CoachMarkedText.keepWords(note),
                 style: text.feedbackCaption.copyWith(
                   color: AppColors.textSecondary,
                 ),

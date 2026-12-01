@@ -721,7 +721,11 @@ void main() {
       expect(form.goods, isNotEmpty);
       for (final good in form.goods) {
         expect(find.text(good.title), findsOneWidget);
-        expect(find.text(good.detail), findsOneWidget);
+        // Shown with whole words per line (keep-all).
+        expect(
+          find.text(CoachMarkedText.keepWords(good.detail)),
+          findsOneWidget,
+        );
         expect(
           find.bySemanticsLabel('${good.title}, ${good.detail}'),
           findsOneWidget,
@@ -774,7 +778,11 @@ void main() {
       expect(find.text('150°'), findsNWidgets(3));
       expect(find.text('점선: 가장 깊게 · 가장 얕게 앉은 회'), findsOneWidget);
       expect(
-        find.text('상체와 허벅지 사이 각도예요. 서 있으면 180°에 가깝고, 앉을수록 작아져요.'),
+        find.text(
+          CoachMarkedText.keepWords(
+            '상체와 허벅지 사이 각도예요. 서 있으면 180°에 가깝고, 앉을수록 작아져요.',
+          ),
+        ),
         findsOneWidget,
       );
       expect(find.textContaining('끊긴 곳은'), findsNothing);
@@ -843,7 +851,11 @@ void main() {
         expect(find.text('4회 모두 비슷하게 굽혔어요'), findsOneWidget);
         expect(find.text('점선: 가장 깊게 · 가장 얕게 굽힌 회'), findsOneWidget);
         expect(
-          find.text('위팔과 아래팔 사이 각도예요. 팔을 쭉 펴면 180°에 가깝고, 깊이 내려갈수록 작아져요.'),
+          find.text(
+            CoachMarkedText.keepWords(
+              '위팔과 아래팔 사이 각도예요. 팔을 쭉 펴면 180°에 가깝고, 깊이 내려갈수록 작아져요.',
+            ),
+          ),
           findsOneWidget,
         );
         final mean = ((left + right) / 2).round();
