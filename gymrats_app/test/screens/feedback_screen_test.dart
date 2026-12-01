@@ -19,6 +19,7 @@ import 'package:gymrats_app/services/feedback/report_metrics.dart';
 import 'package:gymrats_app/services/user/user_repository.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/viewmodels/feedback_viewmodel.dart';
+import 'package:gymrats_app/widgets/coach_parts.dart';
 
 import '../support/fakes.dart';
 import '../widgets/feedback_test_reports.dart';
@@ -335,7 +336,14 @@ void main() {
         (f) => f.kind == FindingKind.issue,
       );
       expect(find.text('코치 한마디'), findsOneWidget);
-      expect(find.text(issue.fix ?? issue.detail), findsOneWidget);
+      // A20 spec 3.7: the issue named, then how to fix it, as it is.
+      final said = tester
+          .widget<CoachMarkedText>(find.byType(CoachMarkedText))
+          .pieces
+          .map((p) => p.text)
+          .join();
+      expect(said, contains('‘${issue.title}’'));
+      expect(said, endsWith(issue.fix ?? issue.detail));
     });
 
     testWidgets("opened with only a report, it reads the kept battles from the "

@@ -1,0 +1,207 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymrats_app/models/exercise_type.dart';
+import 'package:gymrats_app/services/feedback/coach_script.dart';
+import 'package:gymrats_app/services/feedback/form_analyzer.dart';
+import 'package:gymrats_app/services/feedback/report_coach_line.dart';
+import 'package:gymrats_app/services/feedback/report_metrics.dart';
+
+/// A battle's numbers with [axes] as measured, [valid] counted and
+/// [invalid] turned-down reps.
+ReportMetrics _metrics({
+  ExerciseType exercise = ExerciseType.squat,
+  Map<ReportAxis, double> axes = const {},
+  int valid = 24,
+  int invalid = 0,
+}) => ReportMetrics(
+  exercise: exercise,
+  roundLength: const Duration(seconds: 30),
+  axes: axes,
+  score: ReportMetrics.scoreOf(axes),
+  activeTime: const Duration(seconds: 29),
+  kcal: 4.8,
+  liftedKg: 1428,
+  weightKg: 70,
+  weightAssumed: false,
+  splitValid: [valid, 0, 0],
+  splitInvalid: [invalid, 0, 0],
+  rejectCounts: const [],
+  pace: ReportPace.steady,
+);
+
+/// Every axis 우수 but [low], which is 부족.
+Map<ReportAxis, double> _lowOnly(Iterable<ReportAxis> low) => {
+  for (final axis in ReportAxis.values) axis: low.contains(axis) ? 0.3 : 0.9,
+};
+
+FormFinding _issue(String title, {String? fix}) => FormFinding(
+  kind: FindingKind.issue,
+  title: title,
+  detail: '$title 설명',
+  fix: fix,
+);
+
+const _good = FormFinding(
+  kind: FindingKind.good,
+  title: '자세 유지',
+  detail: '경기 내내 고칠 점이 보이지 않았어요.',
+);
+
+final _seal = CoachVoice.of('seal');
+
+String _said(List<CoachPiece> pieces) => pieces.map((p) => p.text).join();
+
+List<String> _marked(List<CoachPiece> pieces) => [
+  for (final p in pieces)
+    if (p.marked) p.text,
+];
+
+void main() {
+  test("the design's example: 24 counted, none turned down, tempo 부족", () {
+    final line = ReportCoachLine.match(
+      findings: const [_good],
+      metrics: _metrics(axes: _lowOnly([ReportAxis.tempo])),
+      voice: _seal,
+    );
+    expect(_said(line), '24번 모두 인정받았다범! 다음엔 내려갈 때 조금만 더 천천히 앉아 보자.');
+    expect(_marked(line), ['24번 모두', '천천히']);
+  });
+
+  group('first sentence', () {
+    test('a thing to fix: its title marked, then its fix as it is, and no '
+        'second sentence', () {
+      final line = ReportCoachLine.match(
+        findings: [
+          _good,
+          _issue('얕은 깊이 3회', fix: '엉덩이를 무릎 높이까지 내려 보자.'),
+          _issue('내려가는 속도'),
+        ],
+        metrics: _metrics(axes: _lowOnly([ReportAxis.depth]), invalid: 3),
+        voice: _seal,
+      );
+      expect(_said(line), '‘얕은 깊이 3회’ 하나만 고치면 된다범! 엉덩이를 무릎 높이까지 내려 보자.');
+      expect(_marked(line), ['얕은 깊이 3회']);
+    });
+
+    test('a thing to fix without a fix: its detail', () {
+      final line = ReportCoachLine.match(
+        findings: [_issue('후반 깊이 감소')],
+        metrics: _metrics(),
+        voice: _seal,
+      );
+      expect(_said(line), '‘후반 깊이 감소’ 하나만 고치면 된다범! 후반 깊이 감소 설명');
+    });
+
+    test('n번 모두 only with none turned down and at least 5 counted', () {
+      String first(int valid, int invalid) => _said(
+        ReportCoachLine.match(
+          findings: const [],
+          metrics: _metrics(
+            axes: _lowOnly(const []),
+            valid: valid,
+            invalid: invalid,
+          ),
+          voice: _seal,
+        ),
+      ).split('! ').first;
+      expect(first(5, 0), '5번 모두 인정받았다범');
+      expect(ReportCoachLine.allCountedFrom, 5);
+      expect(first(4, 0), '수고했다범');
+      expect(first(24, 1), '수고했다범');
+      expect(first(0, 0), '수고했다범');
+    });
+  });
+
+  group('second sentence: the 부족 axis of the largest weight', () {
+    String next(Iterable<ReportAxis> low, ExerciseType exercise) => _said(
+      ReportCoachLine.match(
+        findings: const [],
+        metrics: _metrics(exercise: exercise, axes: _lowOnly(low), valid: 3),
+        voice: _seal,
+      ),
+    ).replaceFirst('수고했다범! ', '');
+
+    test('each axis, squat and push-up', () {
+      for (final (axis, squat, pushUp) in [
+        (
+          ReportAxis.tempo,
+          '다음엔 내려갈 때 조금만 더 천천히 앉아 보자.',
+          '다음엔 내려갈 때 조금만 더 천천히 내려가 보자.',
+        ),
+        (ReportAxis.depth, '다음엔 조금 더 깊이 앉아 보자.', '다음엔 조금 더 깊이 내려가 보자.'),
+        (
+          ReportAxis.lateHold,
+          '다음엔 후반에도 처음 속도를 지켜 보자.',
+          '다음엔 후반에도 처음 속도를 지켜 보자.',
+        ),
+        (ReportAxis.balance, '다음엔 양팔을 고르게 써 보자.', '다음엔 양팔을 고르게 써 보자.'),
+      ]) {
+        expect(next([axis], ExerciseType.squat), squat, reason: '$axis');
+        expect(next([axis], ExerciseType.pushUp), pushUp, reason: '$axis');
+      }
+    });
+
+    test('accuracy is left out: a turned-down rep is already a thing to '
+        'fix', () {
+      expect(
+        next([ReportAxis.accuracy], ExerciseType.squat),
+        '이 자세 그대로 다음 판도 가 보자.',
+      );
+      expect(
+        ReportCoachLine.weakest(
+          _metrics(axes: _lowOnly([ReportAxis.accuracy])),
+        ),
+        isNull,
+      );
+    });
+
+    test('nothing 부족, squat and push-up: keep the form', () {
+      for (final exercise in ExerciseType.values) {
+        expect(next(const [], exercise), '이 자세 그대로 다음 판도 가 보자.');
+      }
+    });
+
+    test('the largest weight wins: depth, then late hold, balance, tempo', () {
+      ReportAxis? pick(List<ReportAxis> low) =>
+          ReportCoachLine.weakest(_metrics(axes: _lowOnly(low)));
+      expect(pick(ReportAxis.values), ReportAxis.depth);
+      expect(
+        pick([ReportAxis.tempo, ReportAxis.balance, ReportAxis.lateHold]),
+        ReportAxis.lateHold,
+      );
+      expect(pick([ReportAxis.tempo, ReportAxis.balance]), ReportAxis.balance);
+      expect(pick([ReportAxis.tempo]), ReportAxis.tempo);
+    });
+
+    test('an axis not measured is not 부족', () {
+      expect(
+        ReportCoachLine.weakest(_metrics(axes: {ReportAxis.accuracy: 1.0})),
+        isNull,
+      );
+    });
+  });
+
+  test("each character's ending: 범, 찍, 깡, 곰, 펭; an unknown one is the "
+      'mouse', () {
+    for (final (id, ending) in [
+      ('seal', '범'),
+      ('mouse', '찍'),
+      ('kangaroo', '깡'),
+      ('bear', '곰'),
+      ('penguin', '펭'),
+      ('nobody', '찍'),
+    ]) {
+      final line = ReportCoachLine.match(
+        findings: [_issue('손 간격', fix: '손을 어깨너비로.')],
+        metrics: _metrics(),
+        voice: CoachVoice.of(id),
+      );
+      expect(_said(line), contains('하나만 고치면 된다$ending!'), reason: id);
+      final praise = ReportCoachLine.match(
+        findings: const [],
+        metrics: _metrics(axes: _lowOnly(const [])),
+        voice: CoachVoice.of(id),
+      );
+      expect(_said(praise), startsWith('24번 모두 인정받았다$ending!'), reason: id);
+    }
+  });
+}

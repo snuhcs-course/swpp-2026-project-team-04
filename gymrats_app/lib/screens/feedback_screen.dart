@@ -2,11 +2,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/character_rig.dart';
 import '../models/exercise_type.dart';
 import '../models/exercise_type_korean.dart';
 import '../models/form_report.dart';
 import '../models/reject_reason_korean.dart';
 import '../models/rep_event.dart';
+import '../services/feedback/coach_script.dart';
 import '../services/feedback/form_analyzer.dart';
 import '../services/feedback/form_report_store.dart';
 import '../services/feedback/report_metrics.dart';
@@ -14,6 +16,7 @@ import '../services/user/user_repository.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/feedback_viewmodel.dart';
 import '../widgets/body_weight_note.dart';
+import '../widgets/coach_parts.dart';
 import '../widgets/feedback_charts.dart';
 import '../widgets/feedback_parts.dart';
 import '../widgets/form_fault_clip.dart';
@@ -133,7 +136,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             _TrendSection(history: history),
             _gap,
             _CoachSection(
-              line: form.coachLine,
+              line: form.coachLine(
+                metrics,
+                CoachVoice.of(report.characterId ?? CharacterRig.defaultId),
+              ),
               onDetail: () => Navigator.push<void>(
                 context,
                 MaterialPageRoute(
@@ -1286,7 +1292,7 @@ class ReportTrendPainter extends CustomPainter {
 class _CoachSection extends StatelessWidget {
   const _CoachSection({required this.line, required this.onDetail});
 
-  final String line;
+  final List<CoachPiece> line;
   final VoidCallback onDetail;
 
   static const _avatar = 48.0;
@@ -1330,7 +1336,12 @@ class _CoachSection extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.s12),
-                    Expanded(child: Text(line, style: text.feedbackBody)),
+                    Expanded(
+                      child: CoachMarkedText(
+                        pieces: line,
+                        style: text.feedbackBody,
+                      ),
+                    ),
                   ],
                 ),
               ],
