@@ -466,7 +466,7 @@ class ReportTrendPainter extends CustomPainter {
   /// The ticks' heights in values: 0 and three equal steps to [topOf] the
   /// highest; each is written rounded.
   List<double> get tickValues {
-    final top = topOf(values.reduce(math.max));
+    final top = topOf(values.fold<num>(values.first, math.max));
     return [for (var t = 0; t < ticks; t++) top * t / (ticks - 1)];
   }
 
@@ -515,7 +515,7 @@ class ReportTrendPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
     final w = size.width;
-    final top = topOf(values.reduce(math.max));
+    final top = topOf(values.fold<num>(values.first, math.max));
     final grid = Paint()..strokeWidth = 1;
     for (final (t, value) in tickValues.indexed) {
       final y = yOf(value, top);

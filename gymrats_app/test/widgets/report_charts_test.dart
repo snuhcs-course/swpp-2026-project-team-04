@@ -252,6 +252,19 @@ void main() {
       expect(written, containsAll(['11.20', '11.21', '11.22', '이번']));
     });
 
+    test('a list of doubles (a hold\'s seconds) draws as well as one of '
+        'ints', () {
+      final painter = _trend(<double>[18.2, 24.6], decimals: 1, unit: '초');
+      expect(painter.tickValues.last, 30);
+      expect(
+        (Canvas c) => painter.paint(c, const Size(320, 150)),
+        paints
+          ..circle(x: 80, radius: 5, color: AppColors.card)
+          ..circle(x: 80, radius: 5, color: AppColors.ink)
+          ..circle(x: 270, radius: 7, color: AppColors.accent),
+      );
+    });
+
     test("a hold's seconds keep one decimal", () {
       final written = _trend([18.2, 24.6], decimals: 1, unit: '초').texts;
       expect(written, containsAll(['18.2초', '24.6초', '평균 21.4초']));

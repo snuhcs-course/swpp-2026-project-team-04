@@ -283,7 +283,7 @@ class ReportTile extends StatelessWidget {
 class ReportStatTile extends StatelessWidget {
   const ReportStatTile({
     super.key,
-    required this.icon,
+    this.icon,
     required this.name,
     required this.value,
     required this.unit,
@@ -292,7 +292,8 @@ class ReportStatTile extends StatelessWidget {
     this.valueStyle,
   });
 
-  final IconData icon;
+  /// The 18 icon over the name; none on the hold report's grade cards.
+  final IconData? icon;
   final String name;
   final String value;
   final String unit;
@@ -325,10 +326,12 @@ class ReportStatTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ExcludeSemantics(
-                child: Icon(icon, size: iconSize, color: AppColors.ink),
-              ),
-              const SizedBox(height: _gap),
+              if (icon case final icon?) ...[
+                ExcludeSemantics(
+                  child: Icon(icon, size: iconSize, color: AppColors.ink),
+                ),
+                const SizedBox(height: _gap),
+              ],
               ExcludeSemantics(
                 child: Text(
                   name,
@@ -718,7 +721,9 @@ class ReportScorePanel extends StatelessWidget {
               const SizedBox(height: _chipGap),
               Align(
                 alignment: Alignment.centerLeft,
+                // Its own node, not merged into the tag's words above.
                 child: Semantics(
+                  container: true,
                   label: '최근 평균보다 ${reportSigned(change, unit: '점')}',
                   child: ExcludeSemantics(
                     child: ConstrainedBox(
