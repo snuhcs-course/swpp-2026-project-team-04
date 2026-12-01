@@ -400,8 +400,12 @@ class ReportTrendPainter extends CustomPainter {
   static const ticks = 4;
   static const tickUnit = 10;
 
-  /// With more than two points the first moves left of the design's 80,
-  /// next to the tick numbers, so seven dates have room under them.
+  /// Three or four points start at 70, as the hold report's board (`RpH`)
+  /// draws four.
+  static const fewFirstX = 70.0;
+
+  /// With five to seven points the first moves further left, next to the
+  /// tick numbers, so seven dates have room under them.
   static const manyFirstX = 48.0;
 
   /// The least gap between two names under the points.
@@ -424,7 +428,11 @@ class ReportTrendPainter extends CustomPainter {
   static double xOf(int i, int count, double width) {
     final scale = width / designWidth;
     if (count < 2) return lastX * scale;
-    final first = count > 2 ? manyFirstX : firstX;
+    final first = switch (count) {
+      2 => firstX,
+      3 || 4 => fewFirstX,
+      _ => manyFirstX,
+    };
     return (first + (lastX - first) * i / (count - 1)) * scale;
   }
 

@@ -370,7 +370,7 @@ class HoldTimeline extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.s8),
+        const SizedBox(height: AppSpacing.s12),
         ExcludeSemantics(
           child: Wrap(
             alignment: WrapAlignment.center,
@@ -482,16 +482,20 @@ class HoldTimelinePainter extends CustomPainter {
       ..drawRRect(rounded, Paint()..color = AppColors.cardHigh)
       ..save()
       ..clipRRect(rounded);
-    // Held time: the spans the hold kept; a record kept before them
-    // shows everything but the pauses (PR #106 Codex review).
+    // Held time: the spans the hold kept, each with round ends (RpH); a
+    // record kept before them shows everything but the pauses (PR #106
+    // Codex review).
     final held = Paint()..color = AppColors.statusGood;
     final spans = record.heldSpans;
     if (spans == null) {
-      canvas.drawRect(bar, held);
+      canvas.drawRRect(rounded, held);
     } else {
       for (final s in spans) {
-        canvas.drawRect(
-          Rect.fromLTRB(xOf(s.start, w), _barTop, xOf(s.end, w), bar.bottom),
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(xOf(s.start, w), _barTop, xOf(s.end, w), bar.bottom),
+            const Radius.circular(AppRadius.bar),
+          ),
           held,
         );
       }
@@ -505,7 +509,7 @@ class HoldTimelinePainter extends CustomPainter {
         bar.bottom,
       );
       canvas
-        ..drawRect(box, Paint()..color = AppColors.card)
+        ..drawRect(box, Paint()..color = AppColors.cardHigh)
         ..drawRect(
           box,
           Paint()..color = AppColors.warning.withValues(alpha: pauseAlpha),
@@ -797,12 +801,15 @@ class _CoachSection extends StatelessWidget {
   final HoldMetrics metrics;
   final CoachVoice voice;
 
+  /// The title to the bubble, as the detailed report's (RpH, Rp8A).
+  static const _gap = 14.0;
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const ReportSectionTitle('코치 한마디'),
-      const SizedBox(height: AppSpacing.s12),
+      const SizedBox(height: _gap),
       ReportCoachBubble(
         characterId: voice.characterId,
         name: voice.name,

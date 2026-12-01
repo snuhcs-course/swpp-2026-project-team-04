@@ -10,7 +10,6 @@ import 'package:gymrats_app/widgets/report_parts.dart';
 import 'package:gymrats_app/widgets/report_charts.dart';
 import 'package:gymrats_app/services/user/character_store.dart';
 import 'package:gymrats_app/viewmodels/character_viewmodel.dart';
-import 'package:gymrats_app/services/feedback/hold_metrics.dart';
 
 import '../models/hold_record_test.dart' show holdRecord;
 import '../widgets/battle_test_support.dart';
@@ -75,7 +74,7 @@ void main() {
     testWidgets('REPORT and the date once on ink, the hold score on its bar, '
         'the pose, floor and stars', (tester) async {
       await open(tester);
-      final score = HoldMetrics.of(record).score;
+      final score = (100 * 0.7 * 24.6 / 26.7).round();
       expect(find.text('REPORT'), findsOneWidget);
       expect(find.text('26.11.26(목) 21:10'), findsOneWidget);
       expect(find.text('HOLD SCORE'), findsOneWidget);
@@ -258,8 +257,48 @@ void main() {
       expect(chart.labels.last, '이번');
       expect(chart.unit, '초');
       expect(chart.decimals, 1);
-      expect(find.text('오늘'), findsNothing);
       expect(find.bySemanticsLabel('개인 최고 기록'), findsOneWidget);
+      // Above the mean: rising; a best: the trophy (A20 spec 5.4).
+      await scrollTo(tester, find.text('이번 기록 성과'));
+      for (final (words, icon) in [
+        ('최근 평균보다', ReportIcons.rising),
+        ('개인 최고 기록', ReportIcons.trophy),
+      ]) {
+        final badge = tester.widget<ReportBadgeCard>(
+          find.byWidgetPredicate(
+            (w) => w is ReportBadgeCard && w.text.startsWith(words),
+          ),
+        );
+        expect((badge.icon, badge.achieved), (icon, true));
+      }
+    });
+
+    testWidgets('a first record with every star and no clean start has no '
+        'badge: "다음 기록부터 비교해 드릴게요."', (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: HoldReportScreen(
+            record: holdRecord(
+              stars: 3,
+              warnings: const [
+                HoldRecordWarning(
+                  at: Duration(seconds: 2),
+                  faultId: 'plank.kneeDown',
+                  words: '무릎 떼요',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await scrollTo(tester, find.text('다음 기록부터 비교해 드릴게요.'));
+      expect(find.text('다음 기록부터 비교해 드릴게요.'), findsOneWidget);
+      expect(find.byType(ReportBadgeCard), findsNothing);
     });
 
     testWidgets('back returns', (tester) async {
@@ -269,14 +308,16 @@ void main() {
       expect(find.text('open'), findsOneWidget);
     });
 
-    for (final scale in [1.3, 2.0]) {
-      testWidgets('fits a 360 x 780 phone at ${scale}x text', (tester) async {
+    for (final (width, scale) in [(360.0, 1.3), (360.0, 2.0), (320.0, 1.3)]) {
+      testWidgets('fits a ${width.round()} x 780 phone at ${scale}x text', (
+        tester,
+      ) async {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         final store = InMemoryHoldRecordStore();
         await store.save(_earlier(25, 23000));
         await store.save(record);
-        await open(tester, store: store, size: const Size(360, 780));
+        await open(tester, store: store, size: Size(width, 780));
         expect(tester.takeException(), isNull);
         await tester.drag(vertical.first, const Offset(0, -3000));
         await tester.pumpAndSettle();
@@ -408,8 +449,8 @@ void main() {
         (Canvas c) => painterOf(record).paint(c, const Size(267, 110)),
         paints
           ..rrect(color: AppColors.cardHigh)
-          ..rect(color: AppColors.statusGood)
-          ..rect(color: AppColors.card)
+          ..rrect(color: AppColors.statusGood)
+          ..rect(color: AppColors.cardHigh)
           ..rect(
             color: AppColors.warning.withValues(
               alpha: HoldTimelinePainter.pauseAlpha,
@@ -448,6 +489,8 @@ void main() {
       final pills = _PillCanvas();
       // The 20 s star at 22.1 of 26.7 s: x 82.8 on a 100 bar.
       painterOf(record).paint(pills, const Size(100, 110));
+      // One pill per star reached: two of three.
+      expect(pills.rrects, hasLength(2));
       expect(
         pills.rrects.map((r) => r.right),
         everyElement(lessThanOrEqualTo(100)),
@@ -502,12 +545,17 @@ void main() {
   });
 }
 
-/// Keeps the rectangles a painter draws; ignores everything else.
+/// Keeps the held time's green boxes a painter draws (round-ended since
+/// A20); ignores everything else.
 class _RecordingCanvas implements Canvas {
   final rects = <Rect>[];
 
   @override
-  void drawRect(Rect rect, Paint paint) => rects.add(rect);
+  void drawRRect(RRect rrect, Paint paint) {
+    if (paint.color.toARGB32() == AppColors.statusGood.toARGB32()) {
+      rects.add(rrect.outerRect);
+    }
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;

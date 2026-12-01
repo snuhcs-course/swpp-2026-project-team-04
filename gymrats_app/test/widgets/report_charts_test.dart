@@ -180,6 +180,14 @@ void main() {
         '48 so seven dates have room; any width scales them', () {
       expect(ReportTrendPainter.xOf(0, 2, 320), 80);
       expect(ReportTrendPainter.xOf(1, 2, 320), 270);
+      // Three or four from 70 (RpH's four: 70, 136.7, 203.3, 270).
+      for (final (i, x) in [(0, 70.0), (1, 136.7), (2, 203.3), (3, 270.0)]) {
+        expect(ReportTrendPainter.xOf(i, 4, 320), closeTo(x, 0.05));
+      }
+      expect(ReportTrendPainter.xOf(0, 3, 320), 70);
+      expect(ReportTrendPainter.xOf(1, 3, 320), 170);
+      // Five to seven from 48.
+      expect(ReportTrendPainter.xOf(0, 5, 320), 48);
       expect(ReportTrendPainter.xOf(0, 7, 320), 48);
       expect(ReportTrendPainter.xOf(6, 7, 320), 270);
       expect(ReportTrendPainter.xOf(3, 7, 320), 159);
