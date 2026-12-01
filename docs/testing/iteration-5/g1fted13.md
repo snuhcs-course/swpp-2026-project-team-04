@@ -2785,7 +2785,20 @@ No server, camera or device is needed:
   - `bf8c862` (A19 #130, '푸쉬업' → '푸시업'): four test and widget files conflicted. Each was resolved to A18's side with A19's spelling, and against the commit before it each differs only by that spelling (2, 11, 7 and 6 lines).
   - `953b977` (#129, the clothing tip): no conflict. `design_tokens_test.dart` keeps both sides' lines.
   - `git grep -n "푸쉬업" -- gymrats_app/lib gymrats_app/test ":!gymrats_app/test/ai_eval"` is empty. The one recording note under `test/ai_eval/cases` stays, as A19 left it.
-- **Coverage:** not measured on this PC (the local rule). TODO(g1fted13): the numbers from the PR's CI comment "Tests and coverage (GitHub Actions)", added in a notes commit after it runs.
+- **Coverage:** not measured on this PC (the local rule). The numbers come from the PR #131 CI comment "Tests and coverage (GitHub Actions)" on `27ae2a8` (2026-12-01 20:12 KST, [run 46629755072](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/46629755072), [comment](https://github.com/snuhcs-course/swpp-2026-project-team-04/pull/131#issuecomment-7309143881); the comment now shows `1af7581`, and this run's version is in its edit history). Its app code is the same as `d46a2a5`; `27ae2a8` adds only the notes.
+
+  | Component | Frameworks | Target | Actual | Date | Command / Report |
+  |---|---|---|---|---|---|
+  | Model | flutter_test | 90% | 99.6% (1124/1129) | 12/01 | CI `coverage_per_file.sh` + `coverage_by_layer.py` |
+  | ViewModel | flutter_test, fakes | 90% | 98.8% (3211/3249) | 12/01 | same |
+  | Service | flutter_test, MockClient, fakes | 85% | 97.7% (5825/5965) | 12/01 | same |
+  | View | flutter_test (widget) | 75% | 98.3% (21122/21491) | 12/01 | same |
+  | API server | pytest, pytest-django, pytest-cov | 90% | 98% (430 passed; `server/` unchanged) | 12/01 | CI `pytest --cov=accounts --cov=matches --cov=gymrats` |
+
+  - Every target is met; the total is 98.2% (31991/32582).
+  - CI's `flutter test` gave 5983 passed, 10 skipped, 0 failed.
+  - The run's first attempt failed one test outside this change, `test/services/online/online_battle_integration_test.dart` "a ready player's setup time stands still and runs again when they are no longer ready (2026-11-29)". That test runs a real server timer, and the time left differed by 1 ms (2688 expected, 2687 actual). A18 changes nothing under `services/online`, that test or `server/`. A rerun of the job passed with no change.
+  - CI left five files out of the coverage numbers after a 240 s timeout, none of them this change's: `online_battle_session_test.dart`, `simulated_player_test.dart`, `social_signup_screen_test.dart`, `arcade_progress_store_test.dart` and `iter5_pose_evaluation_test.dart`. They ran in its `flutter test`.
 - **Review:** the `reviewer` subagent reviewed every phase, 15 runs in all; every phase ended with APPROVE.
   - 가 (idle data):
     - Run 1: CHANGES_REQUESTED. Major: no Design doc changes entry. Minor: a whole-picture `global` move would be dropped silently; no `motionFor` check for RepBot.
@@ -2854,3 +2867,56 @@ No server, camera or device is needed:
 - 7.7 Tutorial → tutorial_modes_test 'the hold tiles are amber, the rep tiles white (A18 spec 6)' and the wording tests
 - 7.8 Tokens → design_tokens_test; app_theme_test
 - 7.9 Full run → the results above
+
+#### 2026-12-01 · code at commit `1af7581` (on PR #131 `27ae2a8`) · step A18 `feat/iter5-ui-refresh`, the bar chart's average label and the PR's screenshots
+The PR's screenshots are rendered from the branch's widgets by code, not taken on the phone (the user's decision). Rendering 운동일지 showed a defect that the tests and both phone checks had missed. The 경기별 점수 chart drew the newest bar's value (240) on top of its '평균 266' label.
+- **Why:** the design `Ui12LogA_All` puts '평균 N' over the dashed mean line at the right, 18 above it. Its example has only two bars, so that place is empty. With more bars the newest one stands at the right end, and when its value is near the mean the two labels overlap. That is common with steady scores.
+- **The fix:** the user decided to fix it in this PR. `ArchiveBarPainter.meanLabelRect` keeps the design's place when nothing is in the way. Otherwise the label goes under the line at the right, then over or under it at the left, always inside the chart. If none of these is clear, it stays at the design's place.
+
+I ran these on Windows:
+
+```sh
+cd gymrats_app
+flutter analyze
+flutter test
+flutter test test/widgets/archive_chart_test.dart
+```
+
+- **Tests on `1af7581`:**
+  - `flutter analyze` found no issues.
+  - The full `flutter test`: 5989 passed, 0 failed, 11 skipped (the same skips as above).
+  - `archive_chart_test.dart`: 18 passed.
+  - The drawn test fails when the function always returns the design's place: the label box (258.8, 73.3)–(302, 90.3) lies on the '240' box. The base-line test fails without the base-line rule.
+- **Coverage:** not measured on this PC. The numbers come from the PR #131 CI comment "Tests and coverage (GitHub Actions)" on `1af7581` (2026-12-01 21:02 KST, [run 46639112431](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/46639112431), [comment](https://github.com/snuhcs-course/swpp-2026-project-team-04/pull/131#issuecomment-7309143881)).
+
+  | Component | Frameworks | Target | Actual | Date | Command / Report |
+  |---|---|---|---|---|---|
+  | Model | flutter_test | 90% | 99.6% (1124/1129) | 12/01 | CI `coverage_per_file.sh` + `coverage_by_layer.py` |
+  | ViewModel | flutter_test, fakes | 90% | 98.8% (3211/3249) | 12/01 | same |
+  | Service | flutter_test, MockClient, fakes | 85% | 97.7% (5825/5965) | 12/01 | same |
+  | View | flutter_test (widget) | 75% | 98.3% (21142/21511) | 12/01 | same |
+  | API server | pytest, pytest-django, pytest-cov | 90% | 98% (430 passed; `server/` unchanged) | 12/01 | CI `pytest --cov=accounts --cov=matches --cov=gymrats` |
+
+  - Every target is met; the total is 98.2% (32011/32602).
+  - CI's `flutter test` gave 5989 passed, 10 skipped, 0 failed, on the first attempt.
+  - The same five files as on `27ae2a8` timed out of the coverage numbers, and they ran in its `flutter test`.
+- **Review:** the `reviewer` subagent returned APPROVE with two Minors.
+  - The base-line half of the "inside the chart" rule was untested. A test was added.
+  - The notes and the PR's numbers had to follow the new HEAD. This entry does that.
+- **Screenshots:** the seven screens of the PR body, rendered from the widgets at `1af7581` by a temporary widget test kept outside the repo. They are not phone photos.
+  - Rendering: 360 × 780 at pixel ratio 3, scaled to 540 wide, with the app's fonts and light theme.
+  - Data: made up, with a body weight of 70 kg. The renders have no status bar.
+  - On the hold report, the 변화 chart's '평균 21' sits on '18.2'. That chart is P13's `ArchiveTrendPainter`, which A18 did not change, so it is left as it is.
+
+![캐릭터 선택](../../images/testing/a18-ui-refresh/01-character-select.png) ![매칭 대기](../../images/testing/a18-ui-refresh/02-matching.png) ![운동일지 전체](../../images/testing/a18-ui-refresh/03-archive-all.png) ![운동일지 경기](../../images/testing/a18-ui-refresh/04-archive-matches.png) ![상세 리포트 운동 분석](../../images/testing/a18-ui-refresh/05-match-report.png) ![버티기 리포트 운동 분석](../../images/testing/a18-ui-refresh/06-hold-report.png) ![튜토리얼 게임 소개 2장](../../images/testing/a18-ui-refresh/07-tutorial-modes.png)
+
+*From the left: 캐릭터 선택, 매칭 대기 (online search), 운동일지 전체 (운동량 with the legend and the weight sentence, and 경기별 점수 with the fixed label), 운동일지 경기, the match report's 운동 분석, the hold report's 운동 분석, 튜토리얼 게임 소개 2장.*
+
+| Layer | File | What it covers |
+|---|---|---|
+| View | `test/widgets/archive_chart_test.dart` (updated) | '평균 N' at the design's place when clear; else under the line at the right, then over and under it at the left; the design's place when none is clear; never above the chart's top or under its base line; drawn with the app's styles: 150, 185, 490, 240 (평균 266) with no overlap, and the design's two bars keep the design's place |
+
+Acceptance criteria → tests (the user's decision to fix the overlap):
+- '평균 N' covers no bar and no value → '"평균 N" keeps clear of the bars and their values' group: 'drawn: the newest value near the mean (150, 185, 490, 240: 평균 266) no longer sits on "평균 N"', 'a value on that place moves it under the line at the right; …'
+- The design's place is kept when clear → 'with nothing in the way it sits where the design puts it', "drawn: the design's two bars keep the design's place"
+- It stays inside the chart → 'a place under the base line is not taken: …', 'a place outside the chart is not taken: …'

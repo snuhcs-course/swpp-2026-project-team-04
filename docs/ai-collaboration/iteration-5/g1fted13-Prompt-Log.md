@@ -1555,3 +1555,70 @@ main에 #129(진영이형 옷차림 안내, 머지 커밋 6646db1, 12/1 14:38)�
 5. PR은 명세 10절대로 열어. 본문은 영어이고 하네스 pull-request 스킬의 팀 형식을 그대로 따르며, 따로 체크리스트 절을 만들지 않아. Exceptions에는 PM 승인 파일(12/1, 12/1 오후)과 선조치 후보고 두 테스트 파일(battle_arena_test.dart, main_test.dart)을 나눠 적고, feedback_screen.dart(P14 송현우)와 hold_report_screen.dart(A4 송우현)는 바뀐 것을 파일마다 적어.
 6. 로컬 커버리지는 돌리지 말고, 숫자는 PR CI 댓글에서 가져와 노트 커밋 하나로 push해. Codex 리뷰는 상우가 마지막 HEAD에서 한 번 돌릴 거라, 그 노트 커밋까지 끝낸 뒤 최종 HEAD와 함께 알려 줘.
 </pasted_content id=\"0752\">"
+
+## 2026-12-01 · Woohyun Song · feat/iter5-ui-refresh
+<!-- Cut: the 15:52 entry again, the context summary the client sent when the conversation was compacted (not the user's text); its key stays below so a later export does not add it again. Left out at the user's word: part 1) of the 19:56 prompt, marked […]. Redacted by hand: the phone's device id. -->
+<!-- eab85fc2 2026-12-01T06:52:02.117Z -->
+
+<!-- eab85fc2 2026-12-01T10:56:18.869Z -->
+[Woohyun Song, 12-01 19:56] "<pasted_content id=\"0752\">
+PR #131 마무리에 두 가지를 추가로 해 줘.
+
+[…]
+
+2) PR 본문의 스크린샷은 네가 직접 찍어서 넣어. 사용자가 넣지 않아.
+
+찍을 화면 (PR 본문 Screenshots 목록과 같음):
+- 캐릭터 선택
+- 매칭 대기
+- 운동일지 전체, 운동일지 경기 (2장)
+- 상세 리포트의 운동 분석 칸, 버티기 리포트의 운동 분석 칸 (2장)
+- 튜토리얼 게임 소개 2장
+
+찍는 방법:
+- 폰 [REDACTED:device_id]이 USB로 연결돼 있어. 설치된 앱은 폰 확인을 통과한 빌드야.
+  - 그 뒤에 코드 커밋이 없으면 그대로 써.
+  - 코드가 바뀌었으면, 폰 확인 때와 같은 방법으로 현재 HEAD 빌드를 먼저 설치해.
+- 화면 이동은 adb로 직접 해.
+  - `adb -s [REDACTED:device_id] shell uiautomator dump`로 화면 요소를 읽어.
+  - `adb -s [REDACTED:device_id] shell input tap x y`로 눌러.
+  - 한 화면에 두 번 시도해도 못 가면, 그 화면 이름을 말하고 사용자에게 열어 달라고 한 뒤 찍어.
+- 매칭 대기는 매칭을 시작해서 찍고, 찍은 즉시 취소해. 실제 상대와 경기가 잡히면 안 돼.
+- 캡처는 PowerShell 리다이렉트를 쓰지 마. `adb exec-out screencap -p > 파일`은 PNG를 깨뜨려. 대신 이렇게 해:
+  - `adb -s [REDACTED:device_id] shell screencap -p /sdcard/a18_NN.png`
+  - `adb -s [REDACTED:device_id] pull /sdcard/a18_NN.png <경로>`
+  - 다 받은 뒤 `adb shell rm`으로 폰의 파일을 지워.
+
+공개 저장소에 올라가니 지킬 것:
+- 맨 위 상태 표시줄(시계, 알림 아이콘)을 잘라 내.
+- 화면에 나오는 체중은 실제 값이어도 공개돼도 괜찮아. 체중은 바꾸지 말고 그대로 찍어.
+- 이메일, 비밀번호, 토큰이 화면에 있으면 그 화면은 다시 찍어.
+
+이미지 처리와 저장:
+- 폭 540으로 줄이고, 한 장에 400 KB 아래로 만들어.
+- 저장 위치: `docs/images/testing/a18-ui-refresh/` (예: `01-character-select.png`, `02-matching.png` …)
+- 저장한 뒤 이미지를 한 장씩 직접 열어 봐. 잘린 곳, 상태 표시줄, 이메일·비밀번호·토큰이 없는지 확인해.
+- 하네스가 이 폴더를 범위 밖으로 막으면 PR Exceptions에 한 줄을 추가해: 폴더 이름과 이유(PR 본문용 스크린샷, A15와 같은 위치).
+
+커밋과 PR 본문:
+- 이미지를 테스트 노트에 넣어.
+  - 이번 테스트 노트의 A18 부분에 상대 경로로 넣어. A15의 `![...](../../images/testing/...)`와 같은 형식이야.
+  - CI 커버리지 숫자를 옮기는 노트 커밋과 하나의 docs 커밋으로 묶어서 push해.
+- push한 커밋의 SHA로 PR 본문의 Screenshots 칸을 채워.
+  - \"(to be added by the author)\"를 지우고, 항목마다 이 형식으로 이미지를 넣어:
+    `<img width=\"270\" alt=\"...\" src=\"https://github.com/snuhcs-course/swpp-2026-project-team-04/blob/<SHA>/docs/images/testing/a18-ui-refresh/<파일>?raw=true\" />`
+  - 브랜치 이름 말고 SHA를 써. 머지 뒤 브랜치를 지워도 링크가 살아 있어야 해.
+  - 두 장짜리 항목은 한 줄에 나란히 둬.
+  - 나머지 본문은 그대로 영어, 팀 형식으로 두고, 별도 PR Checklist 칸은 만들지 마.
+- `gh pr edit 131 --body-file <파일>`로 본문을 바꿔.
+- 이미지마다 그 SHA에 파일이 있는지 확인해: `gh api \"repos/snuhcs-course/swpp-2026-project-team-04/contents/<경로>?ref=<SHA>\"`
+
+끝나면 보고할 것:
+- 최종 HEAD
+- 올린 이미지 목록과 각 크기
+- 사용자에게 열어 달라고 요청한 화면이 있었는지
+- PR 본문의 Screenshots 칸이 바뀐 결과
+</pasted_content id=\"0752\">"
+
+<!-- eab85fc2 2026-12-01T11:14:01.537Z -->
+[Woohyun Song, 12-01 20:14] "스크린샷을 폰을 연결해서 찍는 게 아니라 너가 에뮬레이터를 돌려서 찍던가 코드를 통해서 사진을 만들라는 거야"

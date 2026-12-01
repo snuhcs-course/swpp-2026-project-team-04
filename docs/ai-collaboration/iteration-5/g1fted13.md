@@ -1569,7 +1569,8 @@ These were made from the A5 session at the user's word; their full evidence is i
     - `9ec28e6`: `lib/widgets/body_weight_note.dart`, used on 운동일지, the match report and the hold report.
     - `d46a2a5`: the 운동량 legend.
 - **The merges:** `bf8c862` merged A19 (#130) and `953b977` merged #129. Claude Code resolved the four A19 conflicts and checked each file line by line against the commit before.
-- **Review:** the `reviewer` subagent ran 15 times, at least once per phase (item d).
+- **After the PR opened:** Claude Code rendered the PR's seven screenshots from the widgets. A temporary capture test kept in the scratchpad drew them with the app's fonts and made-up data, and PIL scaled them to 540 wide. The renders showed the 경기별 점수 label overlap, and Claude Code fixed it in `1af7581` (`ArchiveBarPainter.meanLabelRect`, with tests).
+- **Review:** the `reviewer` subagent ran 15 times on the code phases (at least once per phase) and twice on the notes before the push, then once more for `1af7581` and twice for these notes (the first asked for changes) (item d).
 - **Not done by AI:**
   - The PM approved the scope twice (12/1, then 18:00 for SPEC 12, with two conditions).
   - Woohyun Song made the decisions in item e and both phone checks (Galaxy S26+, release builds `953b977` and `d46a2a5`).
@@ -1586,6 +1587,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **Merges checked, not trusted:** after resolving A19's four conflicts to A18's side, each file was compared with the commit before the merge. Each differed only by the spelling (2, 11, 7 and 6 lines). '푸쉬업' was then searched with the user's exclusion of the recorded `ai_eval` note.
 - **One sentence for three screens without touching the numbers:** `bodyWeightSentence` replaced three separately built strings. The reviewer confirmed that the hold report's default weight (now `metrics.weightKg.round()`, before `HoldMetrics.defaultWeightKg.round()`) is the same 65, because `HoldMetrics.of` sets the weight to the default when none is given.
 - **Others' tests kept as they were where possible:** `feedback_screen_test` (P14's) finds the 운동일지 tabs as `Tab` widgets, so the new pill keeps its words in `Tab`. My edit of the tab finder in `history_screen_test` was undone.
+- **Rendering the screens found what the tests and two phone checks missed:** the screenshot render showed the 경기별 점수 chart's newest value (240) on its '평균 266' label. The fix's drawn test was checked to fail without the fix (the label box on the '240' box). A reviewer Minor added a test for the base-line rule, which was checked to fail without that rule.
 - **A side effect found while coding SPEC 12:** keeping the button at 710 left 10 under the name tag, too little for the '저장된 캐릭터를 불러오는 중…' line. The line moved into the tag's row while the saved character is read, and the change was recorded in Decisions.
 
 ### d. Hallucinations / errors
@@ -1600,6 +1602,8 @@ These were made from the A5 session at the user's word; their full evidence is i
   - Python edit scripts written through Bash heredocs lost their `\'`, `\n` and `\\` escapes three times; the scripts moved to files in the scratchpad.
   - A `cat >` waited on input until stopped.
   - A JSON rewrite of `ownership.json` changed every CRLF to LF. The diff showed it, and the line endings were restored before anything else.
+- **The bar chart's average label, ported without a collision check:** the design's example has two bars, and the port copied its '평균 N' place without checking it against the bars. With four or more bars and the newest near the mean, its value sat on the label. Neither the reviewer runs nor the phone checks caught it; the screenshot render did, after the PR opened. The user chose to fix it in this PR (`1af7581`). Cost: one more code commit, a CI run and a review.
+- **Screenshots first planned on the phone:** the phone was not connected (`adb devices` empty), and Claude Code asked the user to reconnect it instead of offering to render the screens by code. It also first wrote the capture test under `gymrats_app/test/`, which the ownership guard refused; the test moved to the scratchpad, and the guard was not bypassed.
 - **A test that guessed the screen-reader tree:** the 운동량 legend test expected the sentence as its own node. In the old and new code it was merged with the section's title. The failing run showed this; the reviewer then asked for its own node, which now comes after the card's rows.
 
 ### e. Prompt revisions
@@ -1615,6 +1619,10 @@ These were made from the A5 session at the user's word; their full evidence is i
   - Before: the plan followed the source's 712.
   - After: "712로 옮기지 말고 지금처럼 710에 둬."
   - Why it worked: the four screen-fit tests and the 18 under the button stayed. The cost, the loading line's place, was found and handled while coding (item c).
+- **The screenshots:**
+  - Before (12-01): "폰 [REDACTED:device_id]이 USB로 연결돼 있어. … 화면 이동은 adb로 직접 해." (as in the Prompt Log)
+  - After: "스크린샷을 폰을 연결해서 찍는 게 아니라 너가 에뮬레이터를 돌려서 찍던가 코드를 통해서 사진을 만들라는 거야"
+  - Why it worked: no device was needed. The screens are drawn from the branch's widgets by a temporary test (not committed), show made-up data only, and have no status bar or account details to crop.
 
 ### f. Manual fixes and why
 - **Code:** none. No code was edited by hand, so there are no manual-fix markers. Woohyun Song's part was the decisions in item e and the two phone checks.
@@ -1622,8 +1630,9 @@ These were made from the A5 session at the user's word; their full evidence is i
   - the client's injected `<browser_instruction>` notice in front of three prompts (02:57, 11:23, 14:50);
   - the 15:52 entry, the context summary the client sent when the conversation was compacted.
 
-  The phone's device id was redacted by hand.
+  The phone's device id was redacted by hand. The next export added the 15:52 summary back, as its key was not in the log; it was cut again, and this time its key stays. Part of the 19:56 prompt is left out at the user's word, marked […].
 
 ### Takeaway
 - Format files by name, never by folder. This is the fourth time.
 - Write the Design doc changes entry in the same edit that adds a public class or file, before the reviewer runs.
+- Render the changed screens with realistic data before the phone check. A design example with few items hides layout collisions.
