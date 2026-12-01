@@ -2944,7 +2944,20 @@ flutter test test/widgets/report_parts_test.dart test/widgets/report_charts_test
   - The full `flutter test`: 6057 passed, 0 failed, 10 skipped (the suite's usual skips; none in this change).
   - Every commit passed `flutter analyze` and the full suite before it was made: `2f74e05` 6005, `4a90f02` 6015, `13f0d1d` 6019, `62d9b39` 6030, `722114f` 6053, `f8f9ef5` 6053, `cc9861f` 6057 passed (0 failed, 10 skipped each). One earlier run on `4a90f02` had one failure that did not repeat on the next full run.
   - No fake was added. The tests use the existing `InMemoryFormReportStore`, `FakeUserRepository` and `FakeFeedbackStatsSource`; no network, server, camera or ML Kit.
-- **Coverage:** not measured on this PC. TODO(Woohyun Song): copy the PR's CI comment "Tests and coverage (GitHub Actions)" on the pushed HEAD (Model, ViewModel, Service, View, server; date, run link).
+- **Coverage:** not measured on this PC. The numbers come from the PR #132 CI comment "Tests and coverage (GitHub Actions)" on `628f5e1` (2026-12-02 03:57 KST, [run 46716968305](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/46716968305), [comment](https://github.com/snuhcs-course/swpp-2026-project-team-04/pull/132#issuecomment-7321259173)). Its app code is the same as `cc9861f`; `628f5e1` adds only the notes and the screenshots.
+
+  | Component | Frameworks | Target | Actual | Date | Command / Report |
+  |---|---|---|---|---|---|
+  | Model | flutter_test | 90% | 99.6% (1124/1129) | 12/02 | CI `coverage_per_file.sh` + `coverage_by_layer.py` |
+  | ViewModel | flutter_test, fakes | 90% | 98.8% (3211/3249) | 12/02 | same |
+  | Service | flutter_test, MockClient, fakes | 85% | 97.7% (5862/6002) | 12/02 | same |
+  | View | flutter_test (widget) | 75% | 98.3% (21497/21864) | 12/02 | same |
+  | API server | pytest, pytest-django, pytest-cov | 90% | 98% (430 passed; `server/` unchanged) | 12/02 | CI `pytest --cov=accounts --cov=matches --cov=gymrats` |
+
+  - Every target is met; the total is 98.2% (32416/33004).
+  - CI's `flutter test` gave 6057 passed, 10 skipped, 0 failed; every required check passed.
+  - CI left five files out of the coverage numbers after a 240 s timeout, none of them this change's: `iter5_pose_evaluation_test.dart`, `online_battle_session_test.dart`, `social_signup_screen_test.dart`, `arcade_progress_store_test.dart` and `simulated_player_test.dart`. They ran in its `flutter test`.
+  - The run on `3a3678a` was cancelled by the next push; its partial numbers are not used.
 - **Review:** the `reviewer` subagent reviewed four phases in two reviewers.
   - Phase 1 (`2f74e05`, shared parts and text styles): run 1 CHANGES_REQUESTED. Major: no Design doc changes entry; the head band cut the date at 320 × 1.3. Minor: a section title's line wrapped at 320 × 1.3, the head band's spacing, the face 2 off, the ink arrow's gap, test gaps. Fixed in `13f0d1d`; run 2 APPROVE.
   - Phase 2 (`4a90f02`, the coach line rules and the highlight kinds): APPROVE with two Minors (the 'REPORT' title at 320 × 1.3 had no test; the screen chose the coach's voice), both fixed in `cc9861f`.
@@ -2954,7 +2967,7 @@ flutter test test/widgets/report_parts_test.dart test/widgets/report_charts_test
 - **Changed existing tests:** only the parts bound to the old look; what they checked (values, words, behaviour) is kept.
   - P14/P15 송현우's tests, under the A20 exception lines (PM approval 12/1): `feedback_screen_test` (the pentagon, the tabs and the average bars are gone, so those checks became the bar rows, the legend and the changes; the date once; the coach line read from its pieces), `result_report_test` (the reps under the scores; the cards' order; the design's report now scrolls; the colour test lets only lime on an ink band), `result_cards_test` (the best chip, the one-row story card, the preview card in place of the link), `result_screen_test` (the reps sentence, the best chip, the story card's line), `feedback_viewmodel_test` (the coach line's expected values follow the new rule), `report_metrics_test` (the highlight kinds added).
   - My own `hold_stage_screen_test` (the link's label, tap and height kept; the full-width white button added).
-- **Screenshots:** rendered from the branch's widgets at `cc9861f` by a temporary widget test kept outside the repo (360 wide at pixel ratio 1.5 = 540 px, the app's fonts and light theme, made-up data with a body weight of 70 kg). They are not phone photos and have no status bar.
+- **Screenshots:** rendered from the branch's widgets at `cc9861f` by a temporary widget test kept outside the repo (360 wide at pixel ratio 1.5 = 540 px, the app's fonts and light theme, made-up data with a body weight of 70 kg). They are not phone photos and have no status bar. The arcade hold result was drawn again in `628f5e1`: the first capture left out the `Scaffold` that paints the screen's background, so the PNG was transparent there and showed black on GitHub. Every saved PNG is now checked to have no transparent pixel.
 
 ![게임 리포트](../../images/testing/a20-report-redesign/game-report.png) ![상세 리포트 위](../../images/testing/a20-report-redesign/detailed-report-top.png) ![상세 리포트 아래](../../images/testing/a20-report-redesign/detailed-report-bottom.png) ![아케이드 버티기 결과](../../images/testing/a20-report-redesign/arcade-hold-result.png)
 
