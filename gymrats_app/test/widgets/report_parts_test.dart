@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymrats_app/services/feedback/coach_script.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
@@ -361,16 +365,16 @@ void main() {
             onPressed: () => taps++,
             tone: ReportButtonTone.lime,
           ),
-          const ReportWideButton(
-            label: '버튼',
-            onPressed: null,
+          ReportWideButton(
+            label: '버티기 리포트',
+            onPressed: () => taps++,
             tone: ReportButtonTone.white,
           ),
         ],
       ),
     );
     // The drawn button; Material pads its tap target to 48 around it.
-    Size drawn(int i) => tester.getSize(
+    Material drawn(int i) => tester.widget<Material>(
       find
           .descendant(
             of: find.byType(ReportWideButton).at(i),
@@ -378,15 +382,145 @@ void main() {
           )
           .first,
     );
-    expect(drawn(0).height, ReportWideButton.inkHeight);
-    expect(drawn(1).height, ReportWideButton.height);
+    Size size(int i) => tester.getSize(
+      find
+          .descendant(
+            of: find.byType(ReportWideButton).at(i),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    BorderSide side(int i) => (drawn(i).shape! as RoundedRectangleBorder).side;
+    expect(size(0).height, ReportWideButton.inkHeight);
+    expect(size(1).height, ReportWideButton.height);
+    expect(size(2).height, ReportWideButton.height);
+    expect(drawn(0).color, AppColors.ink);
+    expect(side(0), BorderSide.none);
+    expect(drawn(1).color, AppColors.accent);
+    expect(drawn(2).color, AppColors.card);
+    for (final i in [1, 2]) {
+      expect((side(i).color, side(i).width), (AppColors.ink, 2.0));
+    }
     expect(
       tester.widget<Text>(find.text('자세 분석 자세히 보기')).style!.color,
       AppColors.onInk,
     );
+    expect(
+      tester.widget<Text>(find.text('버티기 리포트')).style!.color,
+      AppColors.ink,
+    );
     await tester.tap(find.text('자세 분석 자세히 보기'));
     await tester.tap(find.text('상세 리포트 보기'));
-    expect(taps, 2);
+    await tester.tap(find.text('버티기 리포트'));
+    expect(taps, 3);
     expect(find.byIcon(ReportIcons.arrow), findsNWidgets(3));
+  });
+
+  testWidgets('a section is a white band 20 inside', (tester) async {
+    await _pump(tester, const ReportSection(child: SizedBox(height: 10)));
+    expect(
+      tester.widget<ColoredBox>(find.byType(ColoredBox).last).color,
+      AppColors.card,
+    );
+    expect(tester.getSize(find.byType(ReportSection)), const Size(360, 50));
+  });
+
+  testWidgets('a stat tile with a grade pill instead of a chip reads its '
+      'grade, in the given value style', (tester) async {
+    await _pump(
+      tester,
+      Builder(
+        builder: (context) => ReportStatTile(
+          icon: ReportIcons.clock,
+          name: '유지율',
+          value: '91',
+          unit: '%',
+          grade: const ReportGradePill(grade: ReportGrade.high, label: '우수'),
+          valueStyle: Theme.of(context).textTheme.archiveScore,
+        ),
+      ),
+      width: 110,
+    );
+    expect(find.bySemanticsLabel('유지율 91%, 우수'), findsOneWidget);
+    expect(find.text('우수'), findsOneWidget);
+    expect(find.byType(ReportDeltaChip), findsNothing);
+    final value = tester.widget<Text>(find.byType(Text).at(1));
+    expect(value.textSpan!.toPlainText(), contains('91'));
+  });
+
+  group("at 320 wide with text at 1.3x, in the app's fonts (SPEC 1)", () {
+    setUpAll(() async {
+      for (final (family, files) in [
+        (AppFonts.number, ['Oxanium-Bold.ttf', 'Oxanium-ExtraBold.ttf']),
+        (AppFonts.headline, ['BlackHanSans-Regular.ttf']),
+        (
+          AppFonts.body,
+          [
+            'IBMPlexSansKR-Regular.ttf',
+            'IBMPlexSansKR-Medium.ttf',
+            'IBMPlexSansKR-SemiBold.ttf',
+            'IBMPlexSansKR-Bold.ttf',
+          ],
+        ),
+      ]) {
+        final loader = FontLoader(family);
+        for (final file in files) {
+          final bytes = File('assets/fonts/$file').readAsBytesSync();
+          loader.addFont(Future.value(ByteData.sublistView(bytes)));
+        }
+        await loader.load();
+      }
+    });
+
+    Future<void> narrow(WidgetTester tester, Widget child) => tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(320, 640),
+          textScaler: TextScaler.linear(1.3),
+        ),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(width: 320, child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    bool cut(WidgetTester tester, String words) => tester
+        .renderObject<RenderParagraph>(find.text(words))
+        .didExceedMaxLines;
+
+    testWidgets('the head band keeps the whole date', (tester) async {
+      await narrow(tester, const ReportHeaderBand(date: '26.11.30(월) 13:52'));
+      expect(tester.takeException(), isNull);
+      expect(cut(tester, '26.11.30(월) 13:52'), isFalse);
+      // The back icon is centred 34 from the edge, as the design's.
+      expect(tester.getCenter(find.byIcon(Icons.chevron_left_rounded)).dx, 34);
+    });
+
+    testWidgets("a section title's line stays one line beside the title", (
+      tester,
+    ) async {
+      await narrow(
+        tester,
+        const Padding(
+          padding: EdgeInsets.all(20),
+          child: ReportSectionTitle(
+            '변화',
+            detail: '최근 5경기 · 인정 횟수',
+            smallDetail: true,
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(cut(tester, '최근 5경기 · 인정 횟수'), isFalse);
+      final line = tester.getSize(find.text('최근 5경기 · 인정 횟수'));
+      final title = tester.getSize(find.text('변화'));
+      expect(line.height, lessThan(title.height));
+    });
   });
 }

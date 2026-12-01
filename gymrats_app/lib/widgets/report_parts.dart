@@ -82,21 +82,26 @@ class ReportSectionTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(title, style: text.reportSectionTitle),
-          ),
+        // The title keeps its width; the line at the right takes the rest
+        // on one line, shrinking when it must (the designs' nowrap).
+        Semantics(
+          header: true,
+          child: Text(title, style: text.reportSectionTitle),
         ),
         if (detail != null) ...[
           const SizedBox(width: AppSpacing.s8),
-          Flexible(
-            child: Text(
-              detail,
-              textAlign: TextAlign.end,
-              style: smallDetail
-                  ? text.coachSmall.copyWith(color: AppColors.textSecondary)
-                  : text.feedbackMeta,
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                detail,
+                maxLines: 1,
+                softWrap: false,
+                style: smallDetail
+                    ? text.coachSmall.copyWith(color: AppColors.textSecondary)
+                    : text.feedbackMeta,
+              ),
             ),
           ),
         ],
@@ -472,7 +477,14 @@ class ReportHeaderBand extends StatelessWidget {
 
   static const height = 56.0;
   static const _iconSize = 22.0;
-  static const _side = AppSpacing.s4;
+
+  /// The design's 36 back button 16 from the edge, its icon centred at
+  /// 34: the 48 tap target starts at 10.
+  static const _side = 10.0;
+
+  /// The design's 10 after the 36 button, less the tap target's extra 6.
+  static const _titleGap = AppSpacing.s4;
+  static const _dateGap = 10.0;
 
   @override
   Widget build(BuildContext context) {
@@ -494,6 +506,9 @@ class ReportHeaderBand extends StatelessWidget {
                 color: AppColors.onInk,
                 icon: const Icon(Icons.chevron_left_rounded, size: _iconSize),
               ),
+              const SizedBox(width: _titleGap),
+              // The title gives way; the date, the only place it is shown
+              // (spec 3.1), keeps its whole width.
               Expanded(
                 child: Semantics(
                   header: true,
@@ -505,13 +520,12 @@ class ReportHeaderBand extends StatelessWidget {
                   ),
                 ),
               ),
-              Flexible(
-                child: Text(
-                  date,
-                  textAlign: TextAlign.end,
-                  maxLines: 1,
-                  style: text.logChange.copyWith(color: AppColors.inactive),
-                ),
+              const SizedBox(width: _dateGap),
+              Text(
+                date,
+                maxLines: 1,
+                softWrap: false,
+                style: text.logChange.copyWith(color: AppColors.inactive),
               ),
             ],
           ),
@@ -761,9 +775,9 @@ class ReportFace extends StatelessWidget {
             clipBehavior: Clip.hardEdge,
             children: [
               Positioned(
-                // The design places the box from the circle's outer edge.
-                left: offset.dx - edge,
-                top: offset.dy - edge,
+                // As the design's CSS: from inside the edge.
+                left: offset.dx,
+                top: offset.dy,
                 child: CharacterFigure(characterId: characterId, scale: scale),
               ),
             ],
@@ -886,6 +900,7 @@ class ReportWideButton extends StatelessWidget {
   static const _arrow = 16.0;
   static const _side = 14.0;
   static const _arrowGap = 6.0;
+  static const _inkArrowGap = AppSpacing.s8;
 
   @override
   Widget build(BuildContext context) {
@@ -919,7 +934,7 @@ class ReportWideButton extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(label, maxLines: 1, style: TextStyle(color: words)),
-            const SizedBox(width: _arrowGap),
+            SizedBox(width: ink ? _inkArrowGap : _arrowGap),
             Icon(ReportIcons.arrow, size: _arrow, color: words),
           ],
         ),
