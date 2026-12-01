@@ -2713,3 +2713,85 @@ extension LogText on TextTheme {
   TextStyle get logResultLong =>
       _log(family: AppFonts.display, size: 16, height: 1);
 }
+
+/// The redrawn reports' text styles that no other style has (A20): the
+/// game report, the detailed report, its form analysis screen and the hold
+/// report. Everything else on them reuses a style of the same values; the
+/// screens change only the color (white or grey on an ink band).
+extension ReportPageText on TextTheme {
+  TextStyle _report({
+    required String family,
+    required double size,
+    FontWeight weight = FontWeight.w400,
+    double? height,
+    double letterSpacing = 0,
+  }) => bodyMedium!.copyWith(
+    fontFamily: family,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: letterSpacing,
+    color: AppColors.ink,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// A report section's title, e.g. "자세 분석": Black Han Sans 22.
+  TextStyle get reportSectionTitle =>
+      _report(family: AppFonts.headline, size: 22, height: 1.2);
+
+  /// The battle's pace type, e.g. "후반 강세형": Black Han Sans 20.
+  TextStyle get reportPaceName =>
+      _report(family: AppFonts.headline, size: 20, height: 1.2);
+
+  /// "REPORT" on the ink band: Oxanium 800, 15, spaced 3.
+  TextStyle get reportBandTitle => _report(
+    family: AppFonts.number,
+    size: 15,
+    weight: FontWeight.w800,
+    height: 1.2,
+    letterSpacing: 3,
+  );
+
+  /// A lime tag on ink, e.g. "FORM SCORE", "DETAIL REPORT": Oxanium 700,
+  /// 11, spaced 2.5.
+  TextStyle get reportTag => _report(
+    family: AppFonts.number,
+    size: 11,
+    weight: FontWeight.w700,
+    height: 1.2,
+    letterSpacing: 2.5,
+  );
+
+  /// The form or hold score on the ink band: Oxanium 800, 56.
+  TextStyle get reportFormScore => _report(
+    family: AppFonts.number,
+    size: 56,
+    weight: FontWeight.w800,
+    height: 0.9,
+  );
+
+  /// The user's score on the game report: Oxanium 800, 60.
+  TextStyle get reportBigScore => _report(
+    family: AppFonts.number,
+    size: 60,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// The opponent's score beside it: Oxanium 800, 36.
+  TextStyle get reportBigTheirScore => _report(
+    family: AppFonts.number,
+    size: 36,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// A chart's axis numbers, e.g. "0", "10": Oxanium 10 (the lightest
+  /// Oxanium the app has, 700).
+  TextStyle get reportChartLabel => _report(
+    family: AppFonts.number,
+    size: 10,
+    weight: FontWeight.w700,
+    height: 1.2,
+  );
+}

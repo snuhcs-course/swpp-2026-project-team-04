@@ -918,4 +918,30 @@ void main() {
     expect(text.logPageTag.letterSpacing, 3);
     expect(text.logTitle.letterSpacing, 0);
   });
+
+  test('리포트 (A20): Black Han Sans titles and Oxanium numbers only where '
+      'no style had the values; all ink', () {
+    final text = AppTheme.light.textTheme;
+    for (final (style, family, size, weight, spacing) in [
+      (text.reportSectionTitle, AppFonts.headline, 22.0, FontWeight.w400, 0.0),
+      (text.reportPaceName, AppFonts.headline, 20.0, FontWeight.w400, 0.0),
+      (text.reportBandTitle, AppFonts.number, 15.0, FontWeight.w800, 3.0),
+      (text.reportTag, AppFonts.number, 11.0, FontWeight.w700, 2.5),
+      (text.reportFormScore, AppFonts.number, 56.0, FontWeight.w800, 0.0),
+      (text.reportBigScore, AppFonts.number, 60.0, FontWeight.w800, 0.0),
+      (text.reportBigTheirScore, AppFonts.number, 36.0, FontWeight.w800, 0.0),
+      (text.reportChartLabel, AppFonts.number, 10.0, FontWeight.w700, 0.0),
+    ]) {
+      expect(
+        (
+          style.fontFamily,
+          style.fontSize,
+          style.fontWeight,
+          style.letterSpacing,
+        ),
+        (family, size, weight, spacing),
+      );
+      expect(style.color, AppColors.ink);
+    }
+  });
 }
