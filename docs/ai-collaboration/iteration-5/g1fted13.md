@@ -1,6 +1,6 @@
 # AI Collaboration notes: Iteration 5 (2026-11-21 ~ 2026-12-04) – Woohyun Song
 Status: draft (iteration open) | Written by: Woohyun Song | Merged by the PM into `AI-Collaboration-Report-Iteration-5.md` (P27)
-Tools used: Claude Code (Opus 5.5), with the repo's `reviewer` subagent; Claude Design (the user's design canvas); Claude on claude.ai (A2's spec and data; P8's spec and state mockups; A9's spec; A11's spec and its screenshots; A19's spec); Claude on claude.ai with the Claude Design canvas (the arcade art)
+Tools used: Claude Code (Opus 5.5), with the repo's `reviewer` subagent; Claude Design (the user's design canvas); Claude on claude.ai (A2's spec and data; P8's spec and state mockups; A9's spec; A11's spec and its screenshots; A19's spec; A18's two specs and idle data, and its design options on the canvas); Claude on claude.ai with the Claude Design canvas (the arcade art)
 
 Evidence per step, items a–f of the AI Collaboration Report Guidelines v1.1. Input prompts are in
 [g1fted13-Prompt-Log.md](g1fted13-Prompt-Log.md).
@@ -1549,8 +1549,16 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **The hand-off:** two bundles, local and not committed:
   - `.claude/design/a16-ui-refresh/` (`SPEC.md` v1.0, `INDEX.md`, the `design/*.dc.html` sources, `data/idle_rig.json` and `data/idle_golden.json`);
   - `.claude/design/a18-ui-refresh-2/` (`SPEC-12.md`, after the phone check).
-  - The designs were confirmed on the Claude Design canvas "GymRats 메인 메뉴 시안". The specs are also documents of the claude.ai project (`claude/a16-ui-refresh-spec.md`, later `claude/a18-ui-refresh-spec.md`).
-  - TODO(g1fted13): who wrote the two specs and the idle data (Claude on claude.ai from your decisions, as for A19?), and who chose the designs.
+- **Where the designs came from:** Claude on claude.ai drew several options on the Claude Design canvas "GymRats 메인 메뉴 시안", and Woohyun Song chose among them.
+  - 12/1 morning: the idle motions, a hero-select 캐릭터 선택 in the style of Overwatch, 매칭 대기 D, 운동일지 A and 튜토리얼 B+C. Woohyun Song decided to roll back 물렁범's new motion, so it keeps its W3 one.
+  - 12/1 afternoon, after the phone check: 캐릭터 칸 C (the tall cards), the 운동일지 header 03 / ARCHIVE and 운동량 설명 B. Woohyun Song decided that the legend's names follow the reports' row names.
+- **Where the specs came from:** Claude on claude.ai wrote both from Woohyun Song's decisions.
+  - They are the bundle's `SPEC.md` and the afternoon `SPEC-12.md`, which are versions v1.0 to v1.3 of the claude.ai project document `a18-ui-refresh-spec.md`.
+  - PM 한상우 approved the scope: in the morning of 12/1, and the afternoon additions at 18:00.
+- **Where the idle data came from:** Claude on claude.ai made `idle_rig.json` and `idle_golden.json` with a script.
+  - The script moved the canvas designs' motions into the app's `CharacterMotion` JSON format.
+  - It also computed the golden values by the app's `frameAt` rules: find the span, ease, interpolate linearly, and delay each key by its `delayMs`.
+  - Woohyun Song chose the motions by watching them on the canvas.
 - **Planning:** Claude Code (Claude Opus 5.5) did the planning before any code.
   - It added the local step (first A16, renumbered A18 by the PM) and its exception lines.
   - It read both bundles and the screens' code.

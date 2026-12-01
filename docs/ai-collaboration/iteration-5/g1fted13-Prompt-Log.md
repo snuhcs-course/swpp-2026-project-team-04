@@ -1622,3 +1622,18 @@ PR #131 마무리에 두 가지를 추가로 해 줘.
 
 <!-- eab85fc2 2026-12-01T11:14:01.537Z -->
 [Woohyun Song, 12-01 20:14] "스크린샷을 폰을 연결해서 찍는 게 아니라 너가 에뮬레이터를 돌려서 찍던가 코드를 통해서 사진을 만들라는 거야"
+
+## 2026-12-01 · Woohyun Song · feat/iter5-ui-refresh
+<!-- eab85fc2 2026-12-01T12:29:33.210Z -->
+[Woohyun Song, 12-01 21:29] "<pasted_content id=\"0752\">
+AI 노트 TODO 답이야. A19와 같은 방식으로 적어 줘.
+
+- 시안: claude.ai의 Claude가 캔버스 \"GymRats 메인 메뉴 시안\"에 안을 여러 개 그렸고, 고른 건 사용자야.
+  - 12/1 오전: 대기 동작, 오버워치식 캐릭터 선택, 매칭 대기 D, 운동일지 A, 튜토리얼 B+C. 물렁범 새 동작은 사용자가 롤백하기로 함.
+  - 12/1 오후: 캐릭터 칸 C(세로 카드), 운동일지 머리 03 / ARCHIVE, 운동량 설명 B. 범례 이름은 리포트 줄 이름에 맞추기로 함.
+- 명세 두 개: 묶음의 SPEC.md와 오후 추가분 SPEC-12.md(프로젝트 문서로는 a18-ui-refresh-spec.md v1.0~v1.3). 둘 다 claude.ai의 Claude가 사용자 결정대로 썼어. 범위는 PM 상우가 승인했어(12/1 오전, 오후 추가분은 18시).
+- 대기 동작 데이터(idle_rig.json, idle_golden.json): claude.ai의 Claude가 스크립트로 만들었어.
+  - 그 스크립트가 캔버스 시안의 동작을 앱의 CharacterMotion JSON 형식으로 옮겼어.
+  - golden 값도 같은 스크립트가 앱의 frameAt 규칙(구간 찾기, ease, 선형 보간, 키마다 delayMs)대로 계산했어.
+  - 사용자는 캔버스에서 동작을 보고 골랐어.
+</pasted_content id=\"0752\">"
