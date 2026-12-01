@@ -290,7 +290,7 @@ void main() {
   ) async {
     await open(tester, progress: ArcadeProgress.initial());
     expect(find.text('STAGE 1 · 1F'), findsOneWidget);
-    expect(find.text('RepBot · 푸쉬업'), findsOneWidget);
+    expect(find.text('RepBot · 푸시업'), findsOneWidget);
     final scroll = tester
         .state<ScrollableState>(find.byType(Scrollable))
         .position;

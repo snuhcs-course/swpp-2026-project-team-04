@@ -554,13 +554,13 @@ void main() {
     expect(find.byType(SegmentedButton<ExerciseType>), findsNothing);
     expect(
       tester.getTopLeft(tab('전체')).dx,
-      lessThan(tester.getTopLeft(tab('푸쉬업')).dx),
+      lessThan(tester.getTopLeft(tab('푸시업')).dx),
     );
     expect(
       tester.getCenter(tab('전체')).dy,
-      closeTo(tester.getCenter(tab('푸쉬업')).dy, 1),
+      closeTo(tester.getCenter(tab('푸시업')).dy, 1),
     );
-    expect(tester.getCenter(tab('푸쉬업')).dy, tester.getCenter(tab('스쿼트')).dy);
+    expect(tester.getCenter(tab('푸시업')).dy, tester.getCenter(tab('스쿼트')).dy);
     final tabs = tester.widget<WeeklyRankingsTabs>(
       find.byType(WeeklyRankingsTabs),
     );
@@ -596,7 +596,7 @@ void main() {
     expect(find.text('스쿼트왕'), findsNothing);
 
     await tester.tap(tab('전체'));
-    await tapTab(tester, '푸쉬업');
+    await tapTab(tester, '푸시업');
     expect(find.text('헬창'), findsOneWidget);
     expect(repo.reads, {
       (RankingScope.global, ExerciseType.pushUp): 1,

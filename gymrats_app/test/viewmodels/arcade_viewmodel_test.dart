@@ -463,7 +463,7 @@ void main() {
   group('ArcadeWords (P16 spec 4)', () {
     test('titles of a fight, a hold and a boss match', () {
       expect(ArcadeWords.title(ArcadeCatalog.stage(8)), '물렁범 · 스쿼트');
-      expect(ArcadeWords.title(ArcadeCatalog.stage(1)), 'RepBot · 푸쉬업');
+      expect(ArcadeWords.title(ArcadeCatalog.stage(1)), 'RepBot · 푸시업');
       expect(ArcadeWords.title(ArcadeCatalog.stage(9)), '펭뚱이 · 하이 플랭크');
       expect(ArcadeWords.title(ArcadeCatalog.stage(11)), '펭뚱이 · 의자 자세');
       expect(ArcadeWords.title(ArcadeCatalog.stage(6)), '보스 매치 · 물렁범');

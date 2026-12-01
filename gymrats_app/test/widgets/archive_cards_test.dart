@@ -100,7 +100,7 @@ void main() {
                 .first,
           )
           .color!;
-      expect(fill('푸쉬업'), AppColors.ink);
+      expect(fill('푸시업'), AppColors.ink);
       expect(fill('스쿼트'), AppColors.card);
       await tester.tap(find.text('스쿼트'));
       expect(picked, ArchiveScope.squat);
@@ -220,7 +220,7 @@ void main() {
         ),
       );
       expect(
-        find.bySemanticsLabel('푸쉬업 최고 170점, 인정 18회 · 11.23'),
+        find.bySemanticsLabel('푸시업 최고 170점, 인정 18회 · 11.23'),
         findsOneWidget,
       );
       expect(
@@ -424,7 +424,7 @@ void main() {
         find.bySemanticsLabel('하이 플랭크 최고 40초, 버티기 · 11.26'),
         findsOneWidget,
       );
-      final push = tester.getTopLeft(find.text('푸쉬업'));
+      final push = tester.getTopLeft(find.text('푸시업'));
       final plank = tester.getTopLeft(find.text('하이 플랭크'));
       expect(plank.dy, push.dy);
       expect(plank.dx, greaterThan(push.dx));
@@ -452,7 +452,7 @@ void main() {
   });
 
   group('scopes and 운동량 (P13)', () {
-    testWidgets('전체 · 푸쉬업 · 스쿼트 · 버티기 chips', (tester) async {
+    testWidgets('전체 · 푸시업 · 스쿼트 · 버티기 chips', (tester) async {
       ArchiveScope? picked;
       await _show(
         tester,
@@ -489,7 +489,7 @@ void main() {
         ),
       );
       expect(find.bySemanticsLabel('버티기 2회'), findsOneWidget);
-      expect(find.text('푸쉬업 3판 · 스쿼트 1판 · 버티기 2회'), findsOneWidget);
+      expect(find.text('푸시업 3판 · 스쿼트 1판 · 버티기 2회'), findsOneWidget);
     });
 
     const amount = ArchiveAmount(

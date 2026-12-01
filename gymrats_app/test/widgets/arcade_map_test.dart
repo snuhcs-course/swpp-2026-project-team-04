@@ -121,7 +121,7 @@ void main() {
     testWidgets('a new account: only STAGE 1 is open, and it is the one to '
         'play', (tester) async {
       await show(tester, ArcadeProgress.initial());
-      expect(cell('STAGE 1, RepBot · 푸쉬업, 별 0개, 지금 판'), findsOneWidget);
+      expect(cell('STAGE 1, RepBot · 푸시업, 별 0개, 지금 판'), findsOneWidget);
       expect(cell('STAGE 2, 잠김'), findsOneWidget);
       expect(cell('STAGE 24, 잠김'), findsOneWidget);
     });
@@ -131,7 +131,7 @@ void main() {
       await show(tester, _atStage8);
       expect(cell('STAGE 3, 물렁범 · 하이 플랭크, 별 3개'), findsOneWidget);
       expect(cell('STAGE 6, 보스 매치 · 물렁범, 별 2개'), findsOneWidget);
-      expect(cell('STAGE 7, 그루 · 푸쉬업, 별 1개'), findsOneWidget);
+      expect(cell('STAGE 7, 그루 · 푸시업, 별 1개'), findsOneWidget);
       expect(cell('STAGE 8, 물렁범 · 스쿼트, 별 0개, 지금 판'), findsOneWidget);
       expect(cell('STAGE 9, 잠김'), findsOneWidget);
       expect(find.bySemanticsLabel('1F 동네 체육관'), findsOneWidget);

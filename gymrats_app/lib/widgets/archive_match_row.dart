@@ -68,7 +68,7 @@ class ArchiveDayHeader extends StatelessWidget {
 }
 
 /// One battle in the journal's 경기 tab (P13, draft C): a result chip (승,
-/// 패, 무, KO승 or KO패), "푸쉬업 · vs 러너", the time and the kind (온라인,
+/// 패, 무, KO승 or KO패), "푸시업 · vs 러너", the time and the kind (온라인,
 /// 아케이드, 상대 나감), the user's score with its unit and the counted reps,
 /// and "개인 최고" beside the title when it raised the exercise's best.
 /// Tappable when [onTap] is set.
@@ -101,8 +101,8 @@ class ArchiveMatchRow extends StatelessWidget {
     };
   }
 
-  /// "푸쉬업 · vs 러너"; an arcade battle names its stage instead, as the
-  /// holds do: "STAGE 8 · 푸쉬업", without the opponent (user, 2026-11-26).
+  /// "푸시업 · vs 러너"; an arcade battle names its stage instead, as the
+  /// holds do: "STAGE 8 · 푸시업", without the opponent (user, 2026-11-26).
   static String titleLine(MatchRecord match) {
     final arcade = _arcade.firstMatch(match.opponentName);
     if (arcade != null) {

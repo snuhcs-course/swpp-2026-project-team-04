@@ -95,7 +95,7 @@ void main() {
       expect(picked(tester, '이번 주'), isTrue);
       expect(picked(tester, '전체'), isFalse);
       expect(picked(tester, '둘 다'), isTrue);
-      expect(picked(tester, '푸쉬업'), isFalse);
+      expect(picked(tester, '푸시업'), isFalse);
       expect(find.text('이번 주 · 11/9 월 ~ 11/15 일'), findsOneWidget);
       expect(find.text('13.8회'), findsOneWidget);
       expect(find.text('9판'), findsOneWidget);
@@ -108,13 +108,13 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('the tabs run 전체, 이번 달, 이번 주 and the chips 푸쉬업, '
+    testWidgets('the tabs run 전체, 이번 달, 이번 주 and the chips 푸시업, '
         '스쿼트, 둘 다', (tester) async {
       await open(tester);
       double x(String label) => tester.getCenter(find.text(label)).dx;
       expect(x('전체'), lessThan(x('이번 달')));
       expect(x('이번 달'), lessThan(x('이번 주')));
-      expect(x('푸쉬업'), lessThan(x('스쿼트')));
+      expect(x('푸시업'), lessThan(x('스쿼트')));
       expect(x('스쿼트'), lessThan(x('둘 다')));
     });
 
@@ -134,7 +134,7 @@ void main() {
     expect(find.text('이번 달 · 11/1 ~ 11/30'), findsOneWidget);
     expect(find.text('12.7회'), findsOneWidget);
     expect(find.text('19판'), findsOneWidget);
-    await tap(tester, '푸쉬업');
+    await tap(tester, '푸시업');
     await tap(tester, '이번 주');
     expect(find.text('12.5회'), findsOneWidget);
     expect(find.text('6판'), findsOneWidget);
@@ -360,7 +360,7 @@ void main() {
     // A new exercise closes them as well.
     await tap(tester, '나머지 5개 더 보기');
     expect(find.text('접기'), findsOneWidget);
-    await tap(tester, '푸쉬업');
+    await tap(tester, '푸시업');
     await tap(tester, '둘 다');
     expect(find.text('나머지 5개 더 보기'), findsOneWidget);
     expect(find.text('접기'), findsNothing);

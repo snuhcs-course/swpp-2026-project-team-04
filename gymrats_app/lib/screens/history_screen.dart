@@ -18,7 +18,7 @@ import 'result_screen.dart';
 /// 운동일지 (P13, draft C), opened from home's 03 / ARCHIVE (named 운동일지
 /// there too): two tabs.
 ///
-/// - **전체:** a period (이번 주, 이번 달, 전체 기간) and a scope (전체, 푸쉬업,
+/// - **전체:** a period (이번 주, 이번 달, 전체 기간) and a scope (전체, 푸시업,
 ///   스쿼트, 버티기). For battles: the battles, counted reps per battle and
 ///   best score; 운동량 against the period before; the scores or reps in
 ///   time; the bests; the most frequent reject reasons. For 버티기: the
@@ -210,7 +210,7 @@ class _Top extends StatelessWidget {
 
 const _gap = SizedBox(height: AppSpacing.s8);
 
-/// The 전체 tab: the period and the scope (전체, 푸쉬업, 스쿼트, 버티기), then
+/// The 전체 tab: the period and the scope (전체, 푸시업, 스쿼트, 버티기), then
 /// what they hold. 전체 sums every exercise and the holds; an exercise shows
 /// its battles; 버티기 only what fits a hold (no score, reps or lifted
 /// weight).

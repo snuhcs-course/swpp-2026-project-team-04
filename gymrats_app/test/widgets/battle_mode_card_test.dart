@@ -60,7 +60,7 @@ void main() {
                         tag: 'ONLINE 1V1',
                         title: '온라인 1v1',
                         line: '다른 사람과\n실시간으로 대결',
-                        offer: '푸쉬업 · 스쿼트',
+                        offer: '푸시업 · 스쿼트',
                         color: AppColors.accent,
                         shade: AppColors.accentDeep,
                         picture: const BattleModePicture.online(),
@@ -110,7 +110,7 @@ void main() {
     expect(band.bottom, lessThan(top('ONLINE 1V1')));
     expect(top('ONLINE 1V1'), lessThan(top('온라인 1v1')));
     expect(top('온라인 1v1'), lessThan(top('다른 사람과\n실시간으로 대결')));
-    expect(top('다른 사람과\n실시간으로 대결'), lessThan(top('푸쉬업 · 스쿼트')));
+    expect(top('다른 사람과\n실시간으로 대결'), lessThan(top('푸시업 · 스쿼트')));
   });
 
   testWidgets('the arrow takes the card\'s color', (tester) async {
@@ -166,7 +166,7 @@ void main() {
   testWidgets('tapping the band or the text calls back', (tester) async {
     await show(tester);
     await tester.tap(inCard('온라인 1v1', find.byType(BattleModePicture)));
-    await tester.tap(find.text('푸쉬업 · 스쿼트'));
+    await tester.tap(find.text('푸시업 · 스쿼트'));
     expect(onlineTaps, 2);
   });
 
@@ -200,7 +200,7 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     await show(tester);
-    const sentence = '온라인 1v1, 다른 사람과 실시간으로 대결, 푸쉬업 · 스쿼트';
+    const sentence = '온라인 1v1, 다른 사람과 실시간으로 대결, 푸시업 · 스쿼트';
     expect(find.bySemanticsLabel(sentence), findsOneWidget);
     tester.semantics.tap(find.semantics.byLabel(sentence));
     expect(onlineTaps, 1);

@@ -294,7 +294,7 @@ void main() {
             exercise: ExerciseType.pushUp,
           ),
         ),
-        startsWith('푸쉬업을 고르면'),
+        startsWith('푸시업을 고르면'),
       );
     });
   });

@@ -64,7 +64,12 @@ class FeedbackGoal {
     'fromMatch': fromMatch,
   };
 
+  /// The push-up spelling goal titles were saved with before A19
+  /// (2026-12-01), written as code points so lib/ holds only '푸시업'.
+  static const _earlierPushUp = '\u{D478}\u{C26C}\u{C5C5}';
+
   /// Throws a [FormatException] when a value is missing or of another kind.
+  /// A title saved with the earlier push-up spelling reads as '푸시업'.
   factory FeedbackGoal.fromJson(Map<String, Object?> json) {
     T field<T>(String name) => switch (json[name]) {
       final T value => value,
@@ -81,7 +86,7 @@ class FeedbackGoal {
       kind: named(GoalKind.values, 'kind'),
       target: field<int>('target'),
       baseline: field<int>('baseline'),
-      title: field<String>('title'),
+      title: field<String>('title').replaceAll(_earlierPushUp, '푸시업'),
       setAt: DateTime.fromMillisecondsSinceEpoch(field<int>('setAt')),
       characterId: field<String>('characterId'),
       fromMatch: field<String>('fromMatch'),

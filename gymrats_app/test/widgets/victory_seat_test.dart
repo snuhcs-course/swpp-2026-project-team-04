@@ -294,7 +294,7 @@ void main() {
       final ellipsis = TextPainter(
         text: TextSpan(
           text: '…',
-          style: tester.widget<Text>(find.text('푸쉬업 · vs ')).style,
+          style: tester.widget<Text>(find.text('푸시업 · vs ')).style,
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -305,7 +305,7 @@ void main() {
           exercise: ExerciseType.pushUp,
           played: const Duration(seconds: 25),
         ),
-        closeTo(width('푸쉬업 · vs ') + width(' · 25초') + ellipsis.width, 0.01),
+        closeTo(width('푸시업 · vs ') + width(' · 25초') + ellipsis.width, 0.01),
       );
       expect(
         ResultSubLine.leastWidthIn(
@@ -313,7 +313,7 @@ void main() {
           exercise: ExerciseType.pushUp,
           played: null,
         ),
-        closeTo(width('푸쉬업 · vs ') + ellipsis.width, 0.01),
+        closeTo(width('푸시업 · vs ') + ellipsis.width, 0.01),
       );
     });
 

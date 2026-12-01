@@ -36,7 +36,7 @@ enum HistoryPhase {
 /// Which battles the 경기 tab lists (P13, draft C).
 enum ArchiveFilter {
   all('전체'),
-  pushUp('푸쉬업'),
+  pushUp('푸시업'),
   squat('스쿼트'),
   online('온라인'),
   arcade('아케이드');
@@ -65,7 +65,7 @@ enum ArchiveFilter {
 /// holds (user, 2026-11-26).
 enum ArchiveScope {
   all('전체'),
-  pushUp('푸쉬업'),
+  pushUp('푸시업'),
   squat('스쿼트'),
   hold('버티기');
 
