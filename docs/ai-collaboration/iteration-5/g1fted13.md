@@ -1725,29 +1725,34 @@ These were made from the A5 session at the user's word; their full evidence is i
 - A chart's layout needs a test of its drawn rects; an overflow test cannot see a painter's overlap.
 - Ask before changing a value the spec states, even when the change reads better.
 
-## A20 PR 2 `feat/iter5-report-redesign-2` – 리포트 다시 그리기 (자세 분석 화면 · 버티기 리포트; the same Unexpected task, local step A20.2; PR 1 is #132), 2026-12-02
+## A20 PR 2 `feat/iter5-report-redesign-2` – 리포트 다시 그리기 (자세 분석 화면 · 버티기 리포트, and two follow-ups to the detailed report; the same Unexpected task, local step A20.2; PR 1 is #132), 2026-12-02
 
 ### a. Where AI was used
-- **The code and tests:** Claude Code (Claude Opus 5.5) wrote all of it, in eight commits on top of a merge of PR 1's branch.
+- **The code and tests:** Claude Code (Claude Opus 5.5) wrote all of it, in ten commits on top of a merge of PR 1's branch.
   - `ec67316`: `lib/services/feedback/rep_bottom_angles.dart` (each counted rep's bottom hip or elbow angle from the stored samples) and the `FormFeedback` fields the screen draws.
   - `088c14f`: the form analysis screen (잘한 점 cards, 10초 구간 rows, depth bars, the hip and elbow figures) and `lib/widgets/report_figures.dart`; the old line charts and their panel removed.
   - `4339e02`: `ReportCoachLine.hold` (SPEC 5.6) and the hold highlights' kinds.
   - `d26992e`: the hold report redrawn with PR 1's parts.
   - `93e4e60`, `8d7efe4`: the two reviews' fixes. `0696a67`: whole words in the notes (found in the screenshots). `eec2806`: the re-review's test for the round span ends.
-- **Screenshots:** Claude Code rendered the six images from the branch's widgets with a temporary capture test in the scratchpad (PR 1's method, made-up data close to the boards' numbers) and cut each long screen at a grey gap with PIL; every PNG's alpha was checked (PR 1's lesson).
+  - After the user's phone check, two decisions of the user (12/2, acted on first and reported after): `06431eb` leaves out the parts of the form score an exercise never measures (a squat's 좌우 균형), and `3e6fcde` takes tempo out of the form score, its report row and the coach line. Claude Code added the exception lines for 송현우's `report_metrics.dart` and its test with the reason the user gave.
+- **Screenshots:** Claude Code rendered the seven images (the seventh, the detailed report's top after 12/2, with PR 1's capture data) from the branch's widgets with a temporary capture test in the scratchpad (PR 1's method, made-up data close to the boards' numbers) and cut each long screen at a grey gap with PIL; every PNG's alpha was checked (PR 1's lesson).
 - **Review:** the `reviewer` subagent ran twice on PR 2's phases (both CHANGES_REQUESTED, item d) and once on the fixes (APPROVE on `0696a67`, two Minors fixed). Every brief told it to run in the foreground; the re-review's brief also told it to run on an exported copy while the screenshots ran in the worktree (item e).
 - **Not done by AI:**
   - PM 한상우 approved the scope on 12/1.
-  - Woohyun Song approved the widened exception line (item e) and does the phone check. TODO(Woohyun Song): the phone check's result.
+  - Woohyun Song approved the widened exception line (item e), did the phone check on 12/2 and decided the two follow-ups from it. TODO(Woohyun Song): the result of the phone check of the follow-ups.
 
 ### b. Prompt history (representative; the input prompts are in the Prompt Log)
 - [Woohyun Song, 12-02] "사진 확인했어. 격자는 코드대로가 맞으니 그대로 둬. 폰 캡처는 필요 없어. CI 커버리지 옮기는 것과 PR 2 계속 진행해."
 - [Woohyun Song, 12-02] "#132는 CI test 끝났어"
+- [Woohyun Song, 12-02] "템포는 인정된 회의 평균 하강 시간을 0.25초(0)~0.6초(1)로 재는데, 스쿼트는 깊이 0.25부터 인정 깊이 0.75까지, 곧 내려가는 동작의 가운데 절반만 재. 그래서 폰에서 해 본 스쿼트 판은 전부 '부족'이었고, 코치 한마디도 매번 "천천히 앉아 보자"로 나왔어."
+- [Woohyun Song, 12-02] "종목이 재는 항목인데 이번 판에 값이 없을 때는 지금처럼 빗금과 '측정 안 됨'을 그대로 둬."
 - [Woohyun Song, 12-02] "예외 문구 넓힌 건 그대로 가도 돼. PM 승인 범위(UI 변경에 필요한 만큼) 안이야. Exceptions 줄에는 "기존 계산은 바뀌지 않고, 자세 분석 화면이 그릴 값을 넘기기만 함"이 드러나게 적어 줘. PR 2 계속 진행하고, 스크린샷까지 끝나면 PR 2 폰 확인 목록(명세 7절 중 PR 2 해당분)을 정리해 줘."
 
 ### c. What AI did well
 - **New figures from data already kept:** the hip and elbow angles at each rep's bottom come from the samples the report already stores, split by rep; no new measurement and no storage change. The reviewer checked both figures' joints, wedge, arc, head and label against the boards' SVG.
 - **The hold numbers untouched:** the reviewer found `holdStarTimes`, the time line's words, the date and `xOf` byte-identical, and every shown hold value from the same expressions; only the look, the chart and the coach sentence changed.
+- **The score change checked on the real code:** the same squat record was run through the code before and after taking tempo out: 74 → 81, and its coach line moves from '천천히 앉아 보자' to keeping the form. Every place that shows a form score (the head, the recent mean, the trend) works it out again from the stored record with one function, so earlier battles follow; a test pins it.
+- **One decision per commit, each passing alone:** the two follow-ups were split into `06431eb` and `3e6fcde`; the first was built with tempo still in, and each passed analyze and the full suite (6085, 6086).
 - **PR 1's parts reused:** the hold report is built from `ReportScorePanel`, `ReportStatTile`, `ReportBadgeCard`, `ReportTrendChart` and `ReportCoachBubble`; one field became optional (the tile's icon) and no new text style was needed.
 - **The exception line kept honest:** when the view model also passed the deepest rep and the reps' depths, the line that named only the bottom angles was reported to the user with the fields and the fact that no calculation changed, before the PR (item e).
 
@@ -1758,6 +1763,9 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **Design doc changes missed a third time:** phases 5–6 had a Major for no PR 2 entry, and the next review found a wrong commit credit and two missing lines.
 - **A figure tested only at the design's numbers:** at mean elbow angles from about 125° the head rose above the figure's box over the verdict line; a counted push-up can bottom out there. The person now shrinks toward the hand (`93e4e60`).
 - **The keep-all defect again:** the angle notes broke inside a word ('앉을수 / 록'), the same defect PR 1 found in the badges; found again in the screenshots, not the tests (`0696a67`).
+- **A commit message that named the AI tool:** the message for the designs-and-spec note named it, against the repo's rule. The auto-mode permission check blocked the command twice before anything ran; the message was rewritten and every PR 2 commit message checked clean.
+- **A removal path the safety check could not resolve:** a scratch folder was to be removed through a path with `..`; the check stopped it (nothing existed there to delete) and the capture ran into a new folder.
+- **A note about my own brief:** item e first said the phase 5–6 reviewer was not told to run in the foreground; its brief did say so. The final review asked for the quote, which showed the mistake.
 - **Shell escapes and colour checks in tests:** a Bash heredoc failed to parse again (the script moved to a file), and a test compared `Paint.color` with a constant `Color`, which differ in their float channels; the test now compares 32-bit values.
 
 ### e. Prompt revisions
@@ -1776,3 +1784,4 @@ These were made from the A5 session at the user's word; their full evidence is i
 ### Takeaway
 - Turn SPEC's acceptance list into tests before the first review; both PR 2 reviews stopped on tests SPEC named.
 - Test a figure at the ends of its input, not only at the design's numbers.
+- Check a score's rule against how the phone measures its input: tempo assumed a whole descent and got the middle half.
