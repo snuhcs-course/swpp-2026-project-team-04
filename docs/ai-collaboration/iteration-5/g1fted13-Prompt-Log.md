@@ -1391,3 +1391,42 @@ A17 '푸시업' 표기 통일 작업을 시작한다. PM 보고와 동시에 시
 
 <!-- ddfaf214 2026-11-30T19:56:11.526Z -->
 [Woohyun Song, 12-01 04:56] "폰 확인 끝났어. 게임 시작 종목 시트, 주간 랭킹 탭, 상대 찾기 알약, 아케이드 판 정보와 보스 소개, 운동일지 칩·개인 최고·경기 줄, 지난 리포트와 상세 리포트 모두 '푸시업'으로 나왔어. 정해 둔 순서대로 진행해."
+
+## 2026-12-01 · Woohyun Song · feat/iter5-pushup-wording
+<!-- Cut: the client's injected <browser_instruction> notice in front of the 11:33 prompt (not the user's text). -->
+<!-- ddfaf214 2026-11-30T20:09:26.183Z -->
+[Woohyun Song, 12-01 05:09] "<pasted_content id=\"0ae7\">
+PR 확인했어. 네 가지 답이야.
+
+1. 폰 확인: 대결 무대 머리에는 종목 이름이 처음부터 나오지 않아. lib에서 koreanName을 쓰는 파일 중에 대결 무대 위젯은 없어. 그러니 이 항목은 \"보고 없음\"이 아니라 확인 대상에서 빼고, 이유를 노트와 PR Manual check에 한 줄로 적어. 코치 대화와 저장된 미션 제목은 지금처럼 \"테스트로 확인\"으로 둬. MATCH FOUND는 아케이드 푸시업 판에서 '푸시업 · 30초'로 나오는 것을 확인했어. 노트와 PR에 \"확인함\"으로 고쳐 적어.
+2. 커버리지: CI가 끝나면 PR의 CI 댓글 숫자를 테스트 노트와 PR 본문에 옮기고, 1번 수정과 함께 노트 커밋 하나로 push해. Codex 리뷰는 그 push 뒤에 상우가 한 번 돌릴 거야. 지금 gh로 CI 상태를 한 번 확인해서, 아직 안 끝났으면 기다리지 말고 나에게 알려. 끝났다고 내가 말하면 진행해. 로컬 커버리지는 다시 돌리지 마.
+3. AI 노트의 명세 작성자: \"A17 명세 v1.0은 내 결정('푸시업'으로 모두 통일, A17로 분리, 기기에 저장된 미션 제목 포함)을 바탕으로 claude.ai 프로젝트 채팅의 Claude(Opus 5.5)가 main cb78a50의 '푸쉬업'을 전부 찾아 분류해 작성했고, 내가 검토했다. 같은 날 작업 폴더를 git worktree로 바꾸는 줄을 더해 개정했다\"로 채워.
+4. A16: 상우에게 A17을 먼저 머지해 달라고 할 거야. A16이 먼저 머지되는 일이 생기면 네가 말한 대로 main을 merge하고 git grep을 다시 돌려.
+
+push가 끝나면 최종 HEAD와 바뀐 노트 부분을 보여 줘.
+</pasted_content id=\"0ae7\">"
+
+<!-- ddfaf214 2026-12-01T02:24:11.960Z -->
+[Woohyun Song, 12-01 11:24] "<pasted_content id=\"0ae7\">
+PM(상우)이 작업 번호를 바꿨어. A17은 A19, A16은 A18로 등록됐어. 브랜치 feat/iter5-pushup-wording와 마감 12/2는 그대로이고, PM이 범위(화면 문구·주석·테스트의 '푸쉬업'을 '푸시업'으로, 앱 동작 유지, 다른 사람 파일 변경은 PR Exceptions에)를 승인했어.
+
+할 일:
+1. .codex-harness/iteration-5/ownership.json을 다시 읽고, 네 단계(branch feat/iter5-pushup-wording)의 id만 A17에서 A19로 바꿔. 다른 폴더 세션의 A18 단계는 건드리지 마. 예외 줄 사유는 \"PM 승인 12/1 (상우), 표기만\"으로 바꿔. --status 결과를 보여 줘.
+2. progress.md의 A17 절을 다시 읽고 A19로 고쳐. 번호 변경과 PM 승인 내용은 Decisions에 한 줄로 적어.
+3. 이미 push한 커밋 메시지는 고치지 마. force push는 하지 않아.
+4. 이 브랜치의 테스트 노트와 AI 노트에서 A17을 A19로 고치고, 선조치 후보고라고 쓴 곳은 PM 승인 12/1로 바꿔. AI 노트의 명세 작성자 문장도 \"A19 명세\"로 고쳐. 커버리지 숫자를 옮기는 노트 커밋을 아직 push하지 않았으면 이 수정을 그 커밋에 함께 넣어. 이미 push했으면 번호 수정만 담은 노트 커밋을 하나 더 만들어.
+5. PR #130 본문에서도 A17을 A19로 고치고 Exceptions 사유를 PM 승인으로 바꿔(gh pr edit).
+6. CI가 아직 안 끝났으면 알려 줘. 끝났으면 4번 커밋을 push하고 최종 HEAD를 보여 줘. Codex 리뷰는 그 뒤에 상우가 한 번 돌릴 거야.
+</pasted_content id=\"0ae7\">"
+
+<!-- ddfaf214 2026-12-01T02:33:34.513Z -->
+[Woohyun Song, 12-01 11:33] "<pasted_content id=\"0ae7\">
+코드 속 A17 4곳도 지금 A19로 고쳐. 상우에게 아직 Codex 리뷰를 부탁하지 않았으니 지금 바꿔도 리뷰는 마지막 HEAD에서 한 번이면 돼. A17은 일정표에서 다른 작업 번호라서 코드에 남기면 나중에 다른 작업으로 오해할 수 있어.
+
+1. feedback_goal.dart:67, weekly_rankings_tabs.dart:40, pushup_wording_test.dart:7의 주석과 goal_store_test.dart:89의 테스트 이름에서 A17만 A19로 고쳐. 다른 글자는 바꾸지 마.
+2. 노트에서 그 테스트 이름을 인용한 곳도 새 이름으로 고쳐. 프롬프트 인용 속 A16·A17과 그때의 명령 출력은 원문이니 그대로 둬.
+3. git diff origin/main...HEAD 에서 이 브랜치가 더한 줄(+)에 A17이 남지 않았는지 확인해. main에 원래 있던 다른 작업의 A17은 건드리지 마.
+4. flutter analyze와 전체 flutter test를 돌리고 커밋 하나로 만들어.
+5. 지금까지처럼 push 직전에 프롬프트 로그를 --repo \"C:/dev/swpp-a17\"로 내보내고, 새로 붙은 부분을 보여 준 뒤 push해.
+6. push 뒤 PR 본문의 HEAD를 새 커밋으로 고쳐(gh pr edit). 노트의 커버리지는 주석과 테스트 이름만 바뀌어 숫자가 같을 테니, 새 노트 커밋은 만들지 마. 새 CI가 끝나면 숫자가 같은지만 알려 줘. 다르면 고치지 말고 먼저 알려.
+</pasted_content id=\"0ae7\">"
