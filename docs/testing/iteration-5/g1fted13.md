@@ -2741,3 +2741,116 @@ No server, camera or device is needed: the wording test reads the files under `l
 - The name on screen is '푸시업' → pushup_wording_test 'the push-up name on screen is 푸시업'; the updated screen and widget tests
 - A saved '푸쉬업 6회 인정받기' reads as '푸시업 6회 인정받기' → goal_store_test 'a push-up goal saved with the earlier spelling reads as 푸시업 (A19)'; other titles unchanged → 'other saved titles read as they were saved'
 - `flutter analyze` and `flutter test` pass → the results above
+
+#### 2026-12-01 · code at commits `1db4ef7` to `d46a2a5` (twelve commits and two merges of `origin/main`, branched from `cb78a50`, merged up to `6646db1`) · step A18 `feat/iter5-ui-refresh` (UI 개선, an Unexpected task begun as act first, report after on 12/1 and approved by the PM 12/1 and 12/1 18:00; first numbered A16; due 12/3)
+The UI refresh from the design canvas "GymRats 메인 메뉴 시안", in six parts (SPEC v1.0) and three more after the phone check (SPEC 12):
+- **Idle motions of the parts:** GYM마우스, 그루, 곰탱이 and 펭뚱이 now move their parts while they stand idle. Each has a `select` motion where it stands alone (캐릭터 선택, the matching radar) and a `stage` motion on the battle stage, MATCH FOUND and the result scene. 물렁범 and RepBot keep their W3 motion. The attack, hit and KO poses are unchanged.
+- **캐릭터 선택:** redrawn as a hero select. Since SPEC 12.1 the picks are 60 × 76 face cards and the short ink tick under the stage is gone.
+- **매칭 대기:** the chosen character stands in the middle of the search radar, in place of the nickname's first letter.
+- **운동일지:** redrawn in the app's arcade look, with the same data, sums and filters. SPEC 12.2 changed its header to '03 / ARCHIVE'. SPEC 12.3 added a line under the 운동량 card naming its pictures.
+- **The body weight sentence (SPEC 12.4):** 운동일지, the match report and the hold report now share one sentence from `bodyWeightSentence`: '입력한 체중 70 kg으로 계산했어요' or '체중이 입력되지 않아 65 kg으로 추정했어요'. The reports show it once under 운동 분석, in place of a weight note on each row. Weight values, sums, the estimate check and the row names are unchanged.
+- **Tutorial:** page 2 has the arcade's new line and tile colours.
+
+Server, API, storage and scoring are unchanged. I ran these on Windows:
+
+```sh
+cd gymrats_app
+flutter analyze
+flutter test
+flutter test test/widgets/character_idle_rig_test.dart test/widgets/character_figure_test.dart test/widgets/battle_fx_motion_test.dart test/widgets/battle_stage_test.dart test/screens/versus_screen_test.dart test/widgets/victory_defeat_scene_test.dart test/widgets/victory_overlay_test.dart test/widgets/tutorial_game_shot_test.dart test/screens/character_select_screen_test.dart test/viewmodels/character_select_viewmodel_test.dart test/screens/matching_screen_test.dart test/screens/online_lobby_screen_test.dart test/screens/history_screen_test.dart test/widgets/archive_cards_test.dart test/widgets/archive_chart_test.dart test/widgets/archive_match_row_test.dart test/widgets/body_weight_note_test.dart test/screens/feedback_screen_test.dart test/screens/hold_report_screen_test.dart test/widgets/tutorial_modes_test.dart test/widgets/battle_arena_test.dart test/main_test.dart test/theme/app_theme_test.dart test/design_tokens_test.dart
+```
+
+No server, camera or device is needed:
+- The character stores are `MemoryCharacterStore` and a slow-read store in the test file.
+- The page's reports, holds and profile come from the fakes in `test/support/` (`FakeStatsUserRepository`, the form report fixtures).
+- The idle motions are checked against `test/widgets/character_idle_rig_golden.json`, a copy of the design bundle's `idle_golden.json`.
+
+- **Tests on `d46a2a5`:**
+  - `flutter analyze` found no issues.
+  - The full `flutter test`: 5983 passed, 0 failed, 11 skipped. Ten are the ones skipped on `main` (a live server smoke test and nine known push-up judge errors). The eleventh is a local, untracked capture tool, so CI shows 10.
+  - The 24 files in the last command: 1004 passed.
+  - Earlier full runs that passed:
+    - SPEC v1.0: `099316b` 5929, `11e4ca7` 5930, `3aae97e` and `6236deb` 5941.
+    - The merges: `bf8c862` 5946, `953b977` 5970.
+    - SPEC 12: `b70fd8e` 5971, `0641fd5` 5972, `9ec28e6` 5980.
+  - Two commits did not pass the full run:
+    - `7be3cf3` (the drawing places) still failed the old 캐릭터 선택 overlap tests, which the next commit `099316b` replaced.
+    - `32681f2` (below).
+  - `1db4ef7` has no recorded full pass: two tests failed in a run made while I was still editing, and both passed when run alone.
+  - `1b14e8c` has no recorded full run either; only `tutorial_modes_test` ran on it (14 passed).
+- **Golden values:**
+  - The design's own idle data was computed at six times for each of four characters × two motions (48 cases × 7 chains), and the app matches it within 0.01.
+  - In every frame, 10 ms apart, each eye stays at or under y 56 of the box.
+- **Merges of `origin/main`:**
+  - `bf8c862` (A19 #130, '푸쉬업' → '푸시업'): four test and widget files conflicted. Each was resolved to A18's side with A19's spelling, and against the commit before it each differs only by that spelling (2, 11, 7 and 6 lines).
+  - `953b977` (#129, the clothing tip): no conflict. `design_tokens_test.dart` keeps both sides' lines.
+  - `git grep -n "푸쉬업" -- gymrats_app/lib gymrats_app/test ":!gymrats_app/test/ai_eval"` is empty. The one recording note under `test/ai_eval/cases` stays, as A19 left it.
+- **Coverage:** not measured on this PC (the local rule). TODO(g1fted13): the numbers from the PR's CI comment "Tests and coverage (GitHub Actions)", added in a notes commit after it runs.
+- **Review:** the `reviewer` subagent reviewed every phase, 15 runs in all; every phase ended with APPROVE.
+  - 가 (idle data):
+    - Run 1: CHANGES_REQUESTED. Major: no Design doc changes entry. Minor: a whole-picture `global` move would be dropped silently; no `motionFor` check for RepBot.
+    - Run 2: APPROVE.
+  - 나 (drawing places): APPROVE with four Minors, all fixed. They included an image-diff test of the victory painter and exact `same(rest)` checks.
+  - 다 (캐릭터 선택): three runs.
+    - Run 1: CHANGES_REQUESTED. Major: unused imports. Minor: the tick 1.5 off, a name tag that could be cut on 320, no page heading for screen readers, the shared grid instead of the design's 24 px / 7%.
+    - Run 2: CHANGES_REQUESTED. Major: the Design doc changes entry was incomplete.
+    - Run 3: APPROVE.
+  - 라 (matching): APPROVE with four Minors, all fixed. 바 (tutorial): APPROVE with one Minor, fixed.
+  - 마 (운동일지): two runs.
+    - Run 1: CHANGES_REQUESTED. Two Majors: the summary's split by exercise was no longer heard, and a hold row's title was cut at 360. Minors (logged as five, six points): an overflow at 320 × 2.0, the stars as grey text, the gaps, dead code, two stale test names, and page states that were not cards.
+    - Run 2: APPROVE with two Minors, both fixed.
+  - SPEC 12:
+    - 아 (cards): APPROVE with two Minors, both fixed.
+    - 자 (header): APPROVE with one Minor, fixed.
+    - 차 (the sentence): run 1 CHANGES_REQUESTED, Major: no Design doc changes entry for the new file; two Minors. Run 2: APPROVE with one Minor, fixed.
+    - 카 (legend): APPROVE with five Minors, all fixed. One of them put the sentence in its own screen-reader node after the card's rows.
+- **One commit went in with a failing new test:** `32681f2`. My command chain checked the exit code of `tail`, not of the test. It was fixed in the next commit, `1b14e8c`, which compares the colour by `toARGB32()`.
+- **Changed existing tests:** only the parts bound to the old look or the old weight words. Their meaning is kept.
+  - Look: Material chips became shape decorations, the line chart became bars, the cell sizes changed, and the radar avatar became the character.
+  - Weight words: the per-row '체중 … kg 기준 (추정)' in `feedback_screen_test`, `hold_report_screen_test` and `archive_cards_test` became the one sentence. The tests still check the entered and default cases and the one-decimal display (72.5).
+  - Owners:
+    - Other steps' tests changed under the A18 exception lines: P13 송현우's history and archive tests and P14 송현우's report test (PM approved 12/1 and 12/1 18:00); A4's hold report test.
+    - Two tests outside any step were approved by the user as act first, report after: `battle_arena_test.dart` (one idle value) and `main_test.dart` (the 캐릭터 선택 save test's tap finds the cell by its label).
+  - `feedback_screen_test` finds the 운동일지 tabs as `Tab` widgets. The new pill keeps the words in `Tab`, so that test needed no change for the tabs.
+- **Phone check (Galaxy S26+, release builds, 2026-12-01, Woohyun Song):**
+  - Build `953b977`: the idle motions, the matching radar, the arcade, the tutorial and 운동일지 were checked. This check led to SPEC 12's three fixes.
+  - Build `d46a2a5`:
+    - the 캐릭터 선택 cards (no short line, the picked card and its tag, not over the button);
+    - '03 / ARCHIVE';
+    - the 운동량 legend and weight sentence, with one legend item on the 버티기 range and both lines hidden in a period without records;
+    - the sentence once under 운동 분석 on the match report and the hold report;
+    - a large system text size.
+
+    All were fine. Those screens from the first build that SPEC 12 did not change were not checked again: the idle motions, the matching radar, the arcade, the tutorial and the rest of 운동일지.
+  - Not checked on the phone:
+    - The stage demo (`lib/demo/battle_demo.dart`) was not run. The attack, hit and KO poses are covered by the tests (`battle_fx_motion_test`, `battle_stage_test`, `character_figure_test`).
+    - The sentence without an entered weight ('체중이 입력되지 않아 65 kg으로 추정했어요') is covered by the tests only.
+
+### Test cases added or changed in this step
+| Layer | File | What it covers |
+|---|---|---|
+| View | `test/widgets/character_idle_rig_test.dart` + `character_idle_rig_golden.json` (new) | the standard rig reads the design's data (four characters, both motions, `checkKeyPoses`); 물렁범, RepBot and unknown ids have none and `motionFor` maps an unknown id to the default; the one-two only in `select`; 48 golden cases × 7 chains within 0.01; every eye at or under y 56 in every 10 ms frame; `parse` refuses malformed data and a whole-picture `global` move |
+| View | `test/widgets/character_figure_test.dart`, `battle_fx_motion_test.dart`, `battle_stage_test.dart`, `victory_defeat_scene_test.dart`, `victory_overlay_test.dart`, `tutorial_game_shot_test.dart`, `test/screens/versus_screen_test.dart` (updated) | `CharacterIdleFigure` makes the `select` motion for the four, the W3 motion for 물렁범, the rest pose with reduced motion; in the idle pose the stage draws each fighter's `stage` frame (opponent offset), the attack, hit, danger sway and KO as before; MATCH FOUND, the victory scene and the tutorial stills pass the parts on |
+| View | `test/screens/character_select_screen_test.dart` (updated) | the hero select's layout and type from the design; 60 × 76 face cards 5 apart from 598, the line at 588, no ink tick, the button at 710; each card's face crop (× 0.66 × 60/56 × 1.16, face at (28, 31)); the picked card lime and raised with its tag; the loading line in the tag's row and the button still at 710; fits 320 × 640 at 1.0/1.3 and 360 × 780 at 1.3/2.0, also while loading |
+| ViewModel | `test/viewmodels/character_select_viewmodel_test.dart` (updated) | `captionOf` removed with the caption line |
+| View | `test/screens/matching_screen_test.dart`, `test/screens/online_lobby_screen_test.dart` (updated) | the account's character stands in the radar (the design's glow, disc and feet); GYM마우스 without one; reduced motion; the lobby passes its character to the radar |
+| View | `test/screens/history_screen_test.dart`, `test/widgets/archive_cards_test.dart`, `archive_chart_test.dart`, `archive_match_row_test.dart` (updated) | the arcade look: tabs, period pill, chips, summary card (its split heard), bar charts and pictograms, bests, hold rows with drawn stars, rows that fit 320 at 2.0; '03 / ARCHIVE' over a pale ARCHIVE at 78; the 운동량 legend (two items, one on 버티기, 20 × 20 tiles, 8 under the card and 5 between, not heard, breaks at 2× on 320) and the weight sentence in both cases, both hidden in a period without records; filters, load more, reports and retry as before |
+| View | `test/widgets/body_weight_note_test.dart` (new) | `bodyWeightSentence`: entered 70 → '입력한 체중 70 kg으로 계산했어요', 70.5 and 72.46 → one decimal, 72.04 → 72; none entered → '체중이 입력되지 않아 65 kg으로 추정했어요' for both reports' defaults; `BodyWeightNote` grey 12/16 and heard |
+| View | `test/screens/feedback_screen_test.dart`, `test/screens/hold_report_screen_test.dart` (updated) | no per-row weight words; the sentence once inside 운동 분석, under its last row, lined up with the rows; entered 80 and 72.5 and the default 65 |
+| View | `test/widgets/tutorial_modes_test.dart` (updated) | the arcade's new line and two-line note, the hold tiles amber, the near arm's edge colour, the screen reader's sentence |
+| View | `test/widgets/battle_arena_test.dart`, `test/main_test.dart` (updated, act first, report after) | the arena's idle value is the stage frame; the 캐릭터 선택 save test taps the cell by its label |
+| Design | `test/theme/app_theme_test.dart`, `test/design_tokens_test.dart` (updated) | the new `CharacterText` and `LogText` styles; the new files use only tokens |
+
+### Acceptance criteria → tests (SPEC 7 and 12.6; the step is in the local task.md)
+- 7.1 Golden → character_idle_rig_test group "the design's values (idle_golden.json)"
+- 7.2 Data → 'every character of it has both motions, and they pass …', '물렁범, RepBot and an unknown id have none', 'every eye stays at or under y 56 of the box in every frame, …'
+- 7.3 Drawing places → character_figure_test 'a character with an idle motion of its parts makes its …', '물렁범 keeps the W3 motion: …', 'holds still when the device asks for less motion: …'; battle_fx_motion_test group 'the idle motions of the parts (A18 spec 2)'; battle_stage_test 'in the idle pose each character draws its frame of the …'
+- 7.4 and 12.6-1 캐릭터 선택 → character_select_screen_test 'a tapped cell changes the preview, the number and the name, …', '이 캐릭터로 하기 saves the pick for the account and goes back', 'the layout and type follow the design (Ui12CharFinal; its cards Ui12CharSel v c)', "each card shows its character's face, …", 'opened while the saved character is still read, …', 'fits a … phone at …× text: …', 'while the saved character is read on a 320 x 640 phone at 1.3× text, …'; no caption line → character_select_screen_test "shows the account's character large, its number and name, …" (the old caption is not found) and the updated character_select_viewmodel_test (`captionOf` removed)
+- 7.5 매칭 대기 → matching_screen_test "the account's character stands in the middle of the radar …", 'the character shows at once, before the name is loaded and …'; the online lobby test's radar assertion
+- 7.6 and 12.6-2 운동일지 → history_screen_test 'the header says 03 / ARCHIVE, …'; archive_cards_test '운동량 under its card: …', '운동량 legend on a 320 phone inside the page's 20 sides at …', '버티기: calories only, no lifted weight or endurance', 'nothing on this phone in the period: …'; the archive row and chart tests
+- 12.6-3 Reports → feedback_screen_test '운동 분석 shows counted reps, calories and lifted weight on the assumed 65 kg …', 'with a body weight, the estimates use it and say so', 'an entered weight with a decimal is named as entered, …'; hold_report_screen_test '운동 분석 without earlier holds: …', 'a given body weight is named'
+- 12.6-4 The function → body_weight_note_test group 'bodyWeightSentence (A18 spec 12.4)'
+- 12.6-5 Old weight words → the updated expectations above (entered and default cases, one decimal kept)
+- 7.7 Tutorial → tutorial_modes_test 'the hold tiles are amber, the rep tiles white (A18 spec 6)' and the wording tests
+- 7.8 Tokens → design_tokens_test; app_theme_test
+- 7.9 Full run → the results above

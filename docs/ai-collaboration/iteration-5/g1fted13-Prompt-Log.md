@@ -1430,3 +1430,128 @@ PM(상우)이 작업 번호를 바꿨어. A17은 A19, A16은 A18로 등록됐어
 5. 지금까지처럼 push 직전에 프롬프트 로그를 --repo \"C:/dev/swpp-a17\"로 내보내고, 새로 붙은 부분을 보여 준 뒤 push해.
 6. push 뒤 PR 본문의 HEAD를 새 커밋으로 고쳐(gh pr edit). 노트의 커버리지는 주석과 테스트 이름만 바뀌어 숫자가 같을 테니, 새 노트 커밋은 만들지 마. 새 CI가 끝나면 숫자가 같은지만 알려 줘. 다르면 고치지 말고 먼저 알려.
 </pasted_content id=\"0ae7\">"
+
+## 2026-12-01 · Woohyun Song · feat/iter5-ui-refresh
+<!-- Cut: the client's injected <browser_instruction> notice in front of the 02:57, 11:23 and 14:50 prompts, and the 15:52 entry, the context summary the client sent when the conversation was compacted (neither is the user's text). Redacted by hand: the phone's device id. -->
+<!-- eab85fc2 2026-11-30T17:57:26.815Z -->
+[Woohyun Song, 12-01 02:57] "<pasted_content id=\"0752\">
+A16 UI 개선 작업을 시작한다. PM 보고와 동시에 시작하는 작업이라 승인을 기다리지 않는다(팀 규칙: 선조치 후보고). PM이 작업 ID, 브랜치, 마감을 바꾸면 그대로 따르고 progress.md에 적는다.
+
+작업 폴더는 C:\dev\swpp-2026-project-team-04 이다. 디자인 묶음은 .claude\design\a16-ui-refresh\ 에 있다. INDEX.md를 먼저 읽고 SPEC.md(명세)를 끝까지 읽는다. 값은 design\ 의 .dc.html 원본 마크업과 renderVals()에서 읽고, 명세의 숫자와 원본이 다르면 원본이 맞다. 대기 동작은 data\idle_rig.json(앱 동작 형식)과 data\idle_golden.json(대조 값)을 쓴다. 화면 사진은 screenshots\ 에 있다.
+
+범위는 다섯 가지다. (1) 캐릭터 대기 동작을 부위별 동작으로 바꾼다. 혼자 서 있는 화면은 select, 대결 무대는 stage를 쓰고, 물렁범과 RepBot은 지금 그대로다. (2) 캐릭터 선택 화면을 다시 그린다. (3) 매칭 대기 레이더 가운데에 고른 캐릭터를 세운다. (4) 운동일지를 다시 그리되 체중 기준 문구 규칙은 그대로 둔다. (5) 튜토리얼 게임 소개 2장의 아케이드 문구와 그림을 고친다. 서버, API, 저장 형식, 화면 기능은 바꾸지 않는다.
+
+순서:
+1. git fetch 후 최신 origin/main에서 feat/iter5-ui-refresh 브랜치를 새로 판다.
+2. 명세 0절대로 .codex-harness/iteration-5/ownership.json에 A16 단계를 더하고(owner [REDACTED:custom_term], due 12/3/2026), --status로 주인이 다른 파일을 확인한다.
+3. 코드를 쓰기 전에 명세 9절의 여섯 가지를 나에게 보고하고 답을 기다린다.
+4. 내가 확인하면 절 단위로 구현하고 커밋한다. 커밋 메시지에 Co-Authored-By 같은 AI 표시 줄은 넣지 않는다.
+5. flutter analyze와 flutter test를 모두 통과시킨다.
+6. 명세 8절의 폰 확인 목록을 정리해 준다. 나는 flutter run --release -d [REDACTED:device_id] 로 직접 확인한다. 폰 확인에 콘솔 로그 확인은 넣지 않는다.
+7. 폰 확인이 끝났다고 내가 말하면 푸시하고, 명세 10절대로 PR을 연다. PR 본문은 영어이고 하네스 pull-request 스킬의 팀 형식을 그대로 따르며, 따로 체크리스트 절을 만들지 않는다. 주인이 다른 파일은 Exceptions 절에 \"선조치 후보고 (A16, 12/1)\"와 함께 적는다.
+
+.claude\design 폴더와 그 안의 스크립트, 시안 파일은 커밋하지 않는다.
+</pasted_content id=\"0752\">"
+
+<!-- eab85fc2 2026-11-30T18:14:20.389Z -->
+[Woohyun Song, 12-01 03:14] "<pasted_content id=\"0752\">
+9절 보고 확인했어. 그대로 진행해.
+1. 글자 스타일: app_theme.dart와 app_theme_test.dart를 A16 allow에 더하고, A15 때처럼 이름 있는 스타일 묶음으로 만들어. 예외 사유는 \"선조치 후보고 (A16, 12/1)\".
+2. 확인 버튼: 원본 모양의 화면 전용 버튼으로 그려.
+3. 요약 카드 라벨: 전체 범위는 경기 / 평균 / 버티기, 종목 범위는 경기 / 평균 / 최고 점수, 버티기 범위는 지금 라벨 그대로(횟수 / 버틴 시간 / 최고 버틴 시간) 가.
+
+추가로 알아 둘 것: A17('푸시업' 표기 통일)을 다른 폴더 C:\dev\swpp-a17(git worktree, 브랜치 feat/iter5-pushup-wording)에서 동시에 진행해. .codex-harness는 두 폴더가 같이 쓰니까 progress.md, ownership.json, task.md를 고치기 직전에는 항상 다시 읽어. A16에서는 '푸쉬업'이 들어간 줄(문자열과 주석)을 바꾸지 말고 지금 그대로 둬. A17이 먼저 머지되면 PR을 올리기 전에 main을 merge하고 그 표기('푸시업')를 따르면 돼.
+</pasted_content id=\"0752\">"
+
+<!-- eab85fc2 2026-11-30T20:10:58.726Z -->
+[Woohyun Song, 12-01 05:10] "진행 상황 계속 알려줘"
+
+<!-- eab85fc2 2026-12-01T02:23:07.722Z -->
+[Woohyun Song, 12-01 11:23] "<pasted_content id=\"0752\">
+PM(상우)이 작업 번호를 바꿨어. A16은 A18, A17은 A19로 등록됐어(A16·A17은 이미 쓰는 번호). 브랜치 feat/iter5-ui-refresh와 마감 12/3은 그대로야. PM이 승인한 범위는 운동일지는 화면 구성과 숫자 아래 설명만 고치고 데이터·계산·체중 기준 문구는 유지, online_lobby_screen.dart는 레이더에 고른 캐릭터를 넘기는 한 줄만이야. 지금 구현과 같으니 코드는 그대로 둬.
+
+할 일:
+1. .codex-harness/iteration-5/ownership.json을 다시 읽고, 네 단계(branch feat/iter5-ui-refresh)의 id만 A16에서 A18로 바꿔. 같은 파일에 다른 폴더 세션의 A19 단계도 있으니 그 줄은 건드리지 마. 예외 줄의 사유는 \"PM 승인 12/1 (상우)\"로 바꾸되, 작업 중에 더한 battle_arena_test.dart와 main_test.dart 두 줄은 \"선조치 후보고 (A18, 12/1)\"로 둬. 바꾼 뒤 --status 결과를 보여 줘.
+2. progress.md와 task.md의 A16 절을 다시 읽고 A18로 고쳐. 번호 변경과 PM 승인 내용은 Decisions에 한 줄로 적어.
+3. 아직 push하지 않은 커밋 메시지에 A16이 있으면 비대화형 방법으로 A18로 고쳐. 커밋 내용과 순서는 바꾸지 마. 메시지에 A16이 없으면 그대로 둬.
+4. 코드나 테스트 주석에 A16이라고 적은 곳이 있으면 A18로 고쳐서 커밋 하나로 남겨. 3, 4를 마치면 flutter analyze와 전체 flutter test를 다시 돌려.
+5. 폰 확인은 내가 이따가 하고 결과를 알려 줄게. 그때까지 push하지 마.
+</pasted_content id=\"0752\">"
+
+<!-- eab85fc2 2026-12-01T02:36:57.431Z -->
+[Woohyun Song, 12-01 11:36] "character_idle_rig_data.dart의 \"note\" 문자열에 있는 A16도 A18로 바꿔. 그 note는 디자인 묶음을 만들 때 적은 설명이라 대조 테스트와 상관없어. A16만 A18로 바꾸고 다른 글자와 숫자는 그대로 둬. 이 수정은 아직 push 전이니 f90632b에 합쳐도 되고 커밋을 하나 더 만들어도 돼. 바꾼 뒤 flutter analyze와 전체 flutter test를 다시 돌려. 디자인 묶음 폴더(.claude\design\a16-ui-refresh)는 저장소 밖 자료라 그대로 둬.
+
+다른 세션 줄(feat/iter5-pushup-wording)은 그쪽에서 이미 A19로 고쳤어. bgm_setup.ogg와 pose_metrics.dart 속 글자는 지금처럼 건드리지 마. 폰 확인 결과를 알려 줄 때까지 push하지 마."
+
+<!-- eab85fc2 2026-12-01T03:15:47.286Z -->
+[Woohyun Song, 12-01 12:15] "<pasted_content id=\"0752\">
+PM이 A19(#130)를 main에 머지했어(머지 커밋 afd8a70). 폰 확인 전에 최신 main을 먼저 반영하자.
+1. git fetch origin 후 origin/main을 이 브랜치에 merge해. rebase가 아니라 merge로 해. 충돌이 나면 A19가 '푸쉬업'을 '푸시업'으로 바꾼 것과 A18의 변경을 둘 다 살리는 쪽으로 풀고, 파일마다 어떻게 풀었는지 보여 줘. 하네스 훅이 merge 커밋을 막으면 우회하지 말고 멈춰서 알려 줘.
+2. git grep -n \"푸쉬업\" -- gymrats_app/lib gymrats_app/test 가 비어 있어야 해. A18이 새로 넣은 화면 문자열이나 테스트에 '푸쉬업'이 있으면 '푸시업'으로 고쳐.
+3. flutter analyze와 재발 방지 테스트를 포함한 전체 flutter test를 돌려서 결과를 보여 줘.
+4. 폰 확인 목록에서 운동일지 범위 칩을 '전체, 푸시업, 스쿼트, 버티기'로 고쳐 다시 정리해 줘.
+5. 아직 push하지 마. 폰 확인은 merge한 빌드로 할 거야.
+</pasted_content id=\"0752\">"
+
+<!-- eab85fc2 2026-12-01T05:50:31.378Z -->
+[Woohyun Song, 12-01 14:50] "<pasted_content id=\"0752\">
+main에 #129(진영이형 옷차림 안내, 머지 커밋 6646db1, 12/1 14:38)가 더 머지됐어. 폰 확인 전에 한 번 더 반영하자.
+1. git fetch origin 후 origin/main을 다시 merge해. rebase가 아니라 merge로 해. #129는 main.dart, play_screen.dart, design_tokens_test.dart와 옷차림 안내 새 파일들을 바꿨어. design_tokens_test.dart에서 충돌이 나면 양쪽 등록 줄을 모두 남겨. 파일마다 어떻게 풀었는지 보여 주고, 하네스 훅이 막으면 우회하지 말고 멈춰서 알려 줘.
+2. flutter analyze와 전체 flutter test를 돌려서 결과를 보여 줘. 특히 main_test.dart의 캐릭터 저장 테스트와 온라인 대결 시작 흐름 테스트가 #129의 옷차림 안내 창과 함께 통과하는지 봐.
+3. '푸쉬업' 확인은 git grep -n \"푸쉬업\" -- gymrats_app/lib gymrats_app/test \":!gymrats_app/test/ai_eval\" 로 해. ai_eval의 녹화 메모는 A19에서 기록으로 일부러 남긴 거라 그대로 둬. 그 이유를 progress.md에 한 줄 적어.
+4. 아직 push하지 마. 폰 확인은 이번 merge 빌드로 할 거야.
+</pasted_content id=\"0752\">"
+
+<!-- eab85fc2 2026-12-01T07:58:31.011Z -->
+[Woohyun Song, 12-01 16:58] "<pasted_content id=\"0752\">
+폰 확인에서 세 가지를 더 고치기로 했어. 시안은 확정됐고 묶음을 .claude\design\a18-ui-refresh-2\ 에 넣었어. INDEX.md를 먼저 읽고 SPEC-12.md(명세 12절)를 끝까지 읽어. 첫 묶음(.claude\design\a16-ui-refresh)과 명세 1~11절은 그대로 유효해.
+
+고칠 것:
+1. 캐릭터 선택: 무대 아래 왼쪽의 짧은 검은 선을 없애고, 칸을 세로 카드 60×76으로 키워(원본 Ui12CharSel의 v=\"c\").
+2. 운동일지 머리: '03 / LOG'를 '03 / ARCHIVE'로, 뒤의 큰 글씨도 ARCHIVE(크기 78)로 바꿔.
+3. 이번 주 운동량 아래 두 줄: 첫 줄은 아이콘 칸 범례로 '예상 소모 칼로리', '들어 올린 무게'라고 써. 상세 리포트 줄 이름과 같은 말이야. 둘째 줄은 체중 문장으로, 입력했으면 '입력한 체중 70 kg으로 계산했어요', 입력하지 않았으면 '체중이 입력되지 않아 65 kg으로 추정했어요'야. 기록이 없는 기간에는 두 줄 모두 숨겨.
+4. 같은 체중 문장을 상세 리포트(feedback_screen.dart)와 버티기 리포트(hold_report_screen.dart)에도 써. 줄마다 붙던 '체중 … 기준' 글을 없애고 운동 분석 칸 아래에 한 번만 둬. 세 화면이 같은 함수로 문장을 만들게 해. 리포트의 줄 이름, 체중 값, 계산, 추정 여부 판단은 바꾸지 마.
+
+순서:
+1. 하네스 A18 단계에 새로 건드릴 파일(feedback_screen.dart, hold_report_screen.dart, 그 테스트, 문장 함수의 새 파일과 테스트)을 더해. 예외 사유는 \"선조치 후보고 (A18, 12/1 오후)\"야. 체중 문장 변경은 상우가 승인 때 건 '체중 기준 문구 유지' 조건을 바꾸는 거라, 상우와 현우에게는 내가 따로 알릴게. --status로 두 리포트 파일의 주인을 확인해 알려 줘.
+2. 코드를 쓰기 전에 짧게 계획을 보고해. 문장 함수를 둘 곳과 이름, 세 화면에서 바뀌는 위젯, 깨질 기존 테스트 목록을 알려 줘.
+3. 내가 확인하면 고치고 명세 12.6의 테스트를 더해. 커밋은 그 시점에 flutter analyze와 전체 flutter test가 통과하는 단위로 나누고, AI 표시 줄은 넣지 마.
+4. 끝나면 명세 12.7을 포함해 폰 확인 목록을 다시 정리해 줘. 앞서 확인한 화면 중 이번에 바뀌지 않은 것(매칭 대기, 아케이드, 튜토리얼 등)은 다시 볼 필요 없다고 표시해.
+5. 내가 폰 확인이 끝났다고 할 때까지 push하지 마.
+</pasted_content id=\"0752\">"
+
+<!-- eab85fc2 2026-12-01T08:05:14.549Z -->
+[Woohyun Song, 12-01 17:05] "<pasted_content id=\"0752\">
+계획 확인했어. 그대로 진행해. 확인할 것 두 가지 답이야.
+
+1. 버티기 범위 범례: 네 제안대로 카드에 보이는 칼로리 줄에 맞춰 '예상 소모 칼로리' 하나만 둬. 범례는 카드에 보이는 아이콘만 설명하는 줄이야. progress.md Decisions에 한 줄 적어.
+2. 버튼 위치: 712로 옮기지 말고 지금처럼 710에 둬. 원본의 712는 시안에서 여유로 넣은 값이고, 카드 줄 598에 카드 76과 이름표를 더해도 700에서 끝나서 710이면 충분해. 그러면 아래 여백 18과 화면 맞춤 테스트 네 개는 그대로 둘 수 있어. 경계 588과 칸 줄 598은 원본대로 가. 이 결정도 Decisions에 원본과 다른 값으로 적어.
+
+나머지(문장 함수 위치와 이름, 세 화면의 BodyWeightNote, 버티기 리포트의 weightKg.round(), 깨질 테스트 처리, 커밋 단위)는 계획대로 해. 상우와 현우에게는 지금 카톡으로 알릴게. 끝나면 폰 확인 목록을 정리해 주고, 내가 말할 때까지 push하지 마.
+</pasted_content id=\"0752\">"
+
+<!-- eab85fc2 2026-12-01T09:07:44.641Z -->
+[Woohyun Song, 12-01 18:07] "<pasted_content id=\"0752\">
+상우가 12/1 18시에 추가 범위를 승인했어. 캐릭터 세로 카드, '03 / ARCHIVE', 운동일지 범례('예상 소모 칼로리', '들어 올린 무게'), 세 화면 체중 안내를 같은 함수로 만들기, 리포트는 운동 분석 칸 아래 한 번, 체중 값·계산·추정 여부 판단 유지, feedback_screen.dart와 hold_report_screen.dart의 문구·배치 변경까지 모두 승인이야. 지금 하던 작업은 그대로 계속해.
+
+추가로 할 것:
+1. ownership.json에서 오늘 오후에 더한 예외 줄(리포트 두 화면과 그 테스트, body_weight_note.dart와 그 테스트, archive 쪽에 덧붙인 문장)의 사유를 \"PM 승인 12/1 오후 (상우)\"로 바꿔. 작업 중에 따로 더한 battle_arena_test.dart와 main_test.dart 두 줄은 \"선조치 후보고 (A18, 12/1)\" 그대로 둬. 파일을 고치기 직전에 다시 읽어.
+2. progress.md Decisions에 PM 승인을 한 줄 적어. 상우의 조건은 두 가지야. 현우와 겹치는 작업이 있는지 확인하는 것, 그리고 두 리포트 파일의 변경 범위를 PR Exceptions에 적는 것.
+3. 겹치는 작업 확인: 12/1 18시 기준으로 GitHub 원격 브랜치 중 main에 없는 커밋으로 이 파일들을 건드리는 건 없었어. 현우에게도 카톡으로 물어봤어. push 직전에 git fetch로 한 번 더 확인하고, 그 결과를 PR Exceptions에 한 줄로 적어.
+4. PR Exceptions에는 feedback_screen.dart(P14 송현우)와 hold_report_screen.dart(A4 송우현)에서 바뀐 것을 파일마다 적어. 줄마다 붙던 체중 글을 없앤 것, 운동 분석 칸 아래에 BodyWeightNote를 한 번 둔 것, 체중 값·계산·추정 여부는 그대로라는 것이야.
+
+끝나면 폰 확인 목록을 정리해 주고, 내가 말할 때까지 push하지 마.
+</pasted_content id=\"0752\">"
+
+<!-- eab85fc2 2026-12-01T09:57:50.887Z -->
+[Woohyun Song, 12-01 18:57] "<pasted_content id=\"0752\">
+폰 확인 끝났어. 빌드 d46a2a5로 캐릭터 선택 세로 카드(짧은 선 없음, 고른 카드와 이름표, 버튼과 안 겹침), 운동일지 머리 '03 / ARCHIVE', 이번 주 운동량 범례 두 줄과 체중 문장, 버티기 범위의 범례 하나, 기록 없는 기간에 두 줄 숨김, 상세 리포트와 버티기 리포트의 운동 분석 칸 아래 체중 문장 한 번, 큰 글자까지 모두 이상 없었어. 체중 미입력 문장은 테스트로 확인했다고 적어. 앞서 확인한 화면(대기 동작, 매칭 대기, 아케이드, 튜토리얼, 운동일지 나머지)은 이번에 바뀌지 않았다고 노트에 그대로 남겨. 무대 데모(battle_demo)를 보지 않았다는 것과 공격·맞음·KO를 테스트로 확인했다는 것도 Manual check에 그대로 둬.
+
+정해 둔 순서대로 진행해.
+1. 노트(테스트 노트, AI 노트)를 쓰고 reviewer APPROVE를 받아.
+2. push 직전에 git fetch로 origin/main이 bf8c862에 merge한 것(#129까지)보다 더 나아갔는지 확인해. 나아갔으면 push하지 말고 먼저 알려 줘.
+3. 같은 fetch로 현우 브랜치 중 main에 없는 커밋이 feedback_screen.dart, hold_report_screen.dart, 운동일지 파일을 건드리는지 확인하고, 결과를 PR Exceptions에 한 줄로 적어.
+4. 프롬프트 로그는 --repo \"C:/dev/swpp-2026-project-team-04\"로 내보내. 새로 붙은 부분에 A18 세션 프롬프트만 있는지(A19 세션이 섞이지 않았는지)와 개인정보가 없는지 보여 준 뒤 push해.
+5. PR은 명세 10절대로 열어. 본문은 영어이고 하네스 pull-request 스킬의 팀 형식을 그대로 따르며, 따로 체크리스트 절을 만들지 않아. Exceptions에는 PM 승인 파일(12/1, 12/1 오후)과 선조치 후보고 두 테스트 파일(battle_arena_test.dart, main_test.dart)을 나눠 적고, feedback_screen.dart(P14 송현우)와 hold_report_screen.dart(A4 송우현)는 바뀐 것을 파일마다 적어.
+6. 로컬 커버리지는 돌리지 말고, 숫자는 PR CI 댓글에서 가져와 노트 커밋 하나로 push해. Codex 리뷰는 상우가 마지막 HEAD에서 한 번 돌릴 거라, 그 노트 커밋까지 끝낸 뒤 최종 HEAD와 함께 알려 줘.
+</pasted_content id=\"0752\">"

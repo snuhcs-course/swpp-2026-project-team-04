@@ -1542,3 +1542,88 @@ These were made from the A5 session at the user's word; their full evidence is i
 ### Takeaway
 - After a bulk find-and-replace, read the replaced comments that carry a date or a decision.
 - Check the local rules in `progress.md` before starting a long command.
+
+## A18 `feat/iter5-ui-refresh` – UI 개선 (대기 동작 · 캐릭터 선택 · 매칭 대기 · 운동일지 · 튜토리얼 문구; an Unexpected task, act first and report 12/1, approved by the PM 12/1 and 12/1 18:00; first numbered A16), 2026-12-01
+
+### a. Where AI was used
+- **The hand-off:** two bundles, local and not committed:
+  - `.claude/design/a16-ui-refresh/` (`SPEC.md` v1.0, `INDEX.md`, the `design/*.dc.html` sources, `data/idle_rig.json` and `data/idle_golden.json`);
+  - `.claude/design/a18-ui-refresh-2/` (`SPEC-12.md`, after the phone check).
+  - The designs were confirmed on the Claude Design canvas "GymRats 메인 메뉴 시안". The specs are also documents of the claude.ai project (`claude/a16-ui-refresh-spec.md`, later `claude/a18-ui-refresh-spec.md`).
+  - TODO(g1fted13): who wrote the two specs and the idle data (Claude on claude.ai from your decisions, as for A19?), and who chose the designs.
+- **Planning:** Claude Code (Claude Opus 5.5) did the planning before any code.
+  - It added the local step (first A16, renumbered A18 by the PM) and its exception lines.
+  - It read both bundles and the screens' code.
+  - It reported SPEC 9's six items, and later SPEC 12's plan (where the sentence function lives, the widgets that change, the tests that break).
+- **The code and tests:** Claude Code wrote all of it, in twelve commits.
+  - `1db4ef7`: `lib/widgets/character_idle_rig.dart` and `character_idle_rig_data.dart`, with the golden test.
+  - `7be3cf3`: the drawing places (figure, stage, MATCH FOUND, victory scene, tutorial stills).
+  - `099316b`: 캐릭터 선택 as a hero select.
+  - `11e4ca7`: the matching radar.
+  - `32681f2` and `1b14e8c`: the tutorial wording and icon.
+  - `3aae97e`: 운동일지, with 30 `LogText` styles.
+  - `6236deb`: the A16 → A18 comment renames.
+  - After the phone check (SPEC 12):
+    - `b70fd8e`: the 60 × 76 cards.
+    - `0641fd5`: '03 / ARCHIVE'.
+    - `9ec28e6`: `lib/widgets/body_weight_note.dart`, used on 운동일지, the match report and the hold report.
+    - `d46a2a5`: the 운동량 legend.
+- **The merges:** `bf8c862` merged A19 (#130) and `953b977` merged #129. Claude Code resolved the four A19 conflicts and checked each file line by line against the commit before.
+- **Review:** the `reviewer` subagent ran 15 times, at least once per phase (item d).
+- **Not done by AI:**
+  - The PM approved the scope twice (12/1, then 18:00 for SPEC 12, with two conditions).
+  - Woohyun Song made the decisions in item e and both phone checks (Galaxy S26+, release builds `953b977` and `d46a2a5`).
+
+### b. Prompt history (representative; the input prompts are in the Prompt Log)
+- [Woohyun Song, 12-01] "A16 UI 개선 작업을 시작한다. PM 보고와 동시에 시작하는 작업이라 승인을 기다리지 않는다(팀 규칙: 선조치 후보고)."
+- [Woohyun Song, 12-01] "3. 코드를 쓰기 전에 명세 9절의 여섯 가지를 나에게 보고하고 답을 기다린다."
+- [Woohyun Song, 12-01] "1. git fetch origin 후 origin/main을 이 브랜치에 merge해. rebase가 아니라 merge로 해. 충돌이 나면 A19가 '푸쉬업'을 '푸시업'으로 바꾼 것과 A18의 변경을 둘 다 살리는 쪽으로 풀고, 파일마다 어떻게 풀었는지 보여 줘."
+- [Woohyun Song, 12-01] "폰 확인에서 세 가지를 더 고치기로 했어. 시안은 확정됐고 묶음을 .claude\design\a18-ui-refresh-2\ 에 넣었어."
+- [Woohyun Song, 12-01] "2. 버튼 위치: 712로 옮기지 말고 지금처럼 710에 둬. 원본의 712는 시안에서 여유로 넣은 값이고, 카드 줄 598에 카드 76과 이름표를 더해도 700에서 끝나서 710이면 충분해."
+
+### c. What AI did well
+- **The idle motions matched the design's own numbers:** 48 golden cases × 7 chains matched within 0.01. A frame-by-frame check (every 10 ms) keeps each eye at or under y 56. 물렁범 and RepBot keep the W3 motion, and the existing attack, hit and KO tests passed with only the idle values changed.
+- **Merges checked, not trusted:** after resolving A19's four conflicts to A18's side, each file was compared with the commit before the merge. Each differed only by the spelling (2, 11, 7 and 6 lines). '푸쉬업' was then searched with the user's exclusion of the recorded `ai_eval` note.
+- **One sentence for three screens without touching the numbers:** `bodyWeightSentence` replaced three separately built strings. The reviewer confirmed that the hold report's default weight (now `metrics.weightKg.round()`, before `HoldMetrics.defaultWeightKg.round()`) is the same 65, because `HoldMetrics.of` sets the weight to the default when none is given.
+- **Others' tests kept as they were where possible:** `feedback_screen_test` (P14's) finds the 운동일지 tabs as `Tab` widgets, so the new pill keeps its words in `Tab`. My edit of the tab finder in `history_screen_test` was undone.
+- **A side effect found while coding SPEC 12:** keeping the button at 710 left 10 under the name tag, too little for the '저장된 캐릭터를 불러오는 중…' line. The line moved into the tag's row while the saved character is read, and the change was recorded in Decisions.
+
+### d. Hallucinations / errors
+- **The formatter run too wide, a fourth time:** `dart format lib/widgets` rewrote `character_motion.dart` and `player_avatar.dart` (not A18's). Both were reverted before any commit. The same slip is recorded for P16, A13 and A15.
+- **Commits that did not pass the full run:**
+  - `32681f2` went in while its new check failed, because the command chain checked the exit code of `tail`, not of the test. It was fixed in the next commit, `1b14e8c`, which compares the colour by `toARGB32()`.
+  - `7be3cf3` (the drawing places) still failed the old 캐릭터 선택 overlap tests, which the next commit `099316b` replaced. Splitting the phases into commits left one commit red.
+- **Design doc changes entries missing again:** three reviewer Majors (가 run 1, 다 run 2, 차 run 1) were for missing or incomplete entries for new public classes and files. Another Major (다 run 1) was for unused imports left in the rewritten test.
+- **Other reviewer findings, all fixed:** 마 run 1 had two Majors: the summary's split by exercise was no longer heard, and a hold row's title was cut at 360. Its Minors included an overflow at 320 × 2.0 and stars drawn as grey text. 카 had five Minors; one moved the weight sentence into its own screen-reader node.
+- **Scope:** adding `battle_arena_test.dart` to the step without asking was refused by the guard. The user then approved it and `main_test.dart` as act first, report after.
+- **Shell mistakes:**
+  - Python edit scripts written through Bash heredocs lost their `\'`, `\n` and `\\` escapes three times; the scripts moved to files in the scratchpad.
+  - A `cat >` waited on input until stopped.
+  - A JSON rewrite of `ownership.json` changed every CRLF to LF. The diff showed it, and the line endings were restored before anything else.
+- **A test that guessed the screen-reader tree:** the 운동량 legend test expected the sentence as its own node. In the old and new code it was merged with the section's title. The failing run showed this; the reviewer then asked for its own node, which now comes after the card's rows.
+
+### e. Prompt revisions
+- **The '푸쉬업' lines:**
+  - Before (12-01, A19 running in the other folder): "A16에서는 '푸쉬업'이 들어간 줄(문자열과 주석)을 바꾸지 말고 지금 그대로 둬."
+  - After A19 merged: "git grep -n "푸쉬업" -- gymrats_app/lib gymrats_app/test 가 비어 있어야 해". The recording note under `test/ai_eval/cases` remained, so the check became "git grep -n "푸쉬업" -- gymrats_app/lib gymrats_app/test ":!gymrats_app/test/ai_eval"".
+  - Why it worked: A18 left the '푸쉬업' lines alone, so each of the four conflicts at `bf8c862` was A18's rewrite against A19's respelling, and it could be resolved to A18's side with A19's spelling. The final check matched A19's scope instead of asking A18 to change a record.
+- **The weight words:**
+  - Before (the PM's approval, 12-01): "운동일지는 화면 구성과 숫자 아래 설명만 고치고 데이터·계산·체중 기준 문구는 유지".
+  - After the phone check: "4. 같은 체중 문장을 상세 리포트(feedback_screen.dart)와 버티기 리포트(hold_report_screen.dart)에도 써. … 세 화면이 같은 함수로 문장을 만들게 해." The PM approved it at 18:00 with two conditions: check for overlap with 송현우's work, and name the changes of the two report files in the PR's Exceptions.
+  - Why it worked: one function fixed the three places that each built their own string, and the prompt named what must not change (values, sums, the estimate check, the row names).
+- **The button:**
+  - Before: the plan followed the source's 712.
+  - After: "712로 옮기지 말고 지금처럼 710에 둬."
+  - Why it worked: the four screen-fit tests and the 18 under the button stayed. The cost, the loading line's place, was found and handled while coding (item c).
+
+### f. Manual fixes and why
+- **Code:** none. No code was edited by hand, so there are no manual-fix markers. Woohyun Song's part was the decisions in item e and the two phone checks.
+- **Prompt Log:** as in A15 and A19, four entries' worth of text that is not the user's was cut from this step's section, and the cuts are noted in the log:
+  - the client's injected `<browser_instruction>` notice in front of three prompts (02:57, 11:23, 14:50);
+  - the 15:52 entry, the context summary the client sent when the conversation was compacted.
+
+  The phone's device id was redacted by hand.
+
+### Takeaway
+- Format files by name, never by folder. This is the fourth time.
+- Write the Design doc changes entry in the same edit that adds a public class or file, before the reviewer runs.
