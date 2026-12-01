@@ -40,6 +40,7 @@ import 'services/matching/bot_matchmaker.dart';
 import 'services/matching/matchmaker.dart';
 import 'services/rankings/rankings_repository.dart';
 import 'services/user/character_store.dart';
+import 'services/user/clothing_tip_store.dart';
 import 'services/user/rules_seen_store.dart';
 import 'services/user/settings_store.dart';
 import 'services/user/server_user_repository.dart';
@@ -50,6 +51,7 @@ import 'viewmodels/arcade_viewmodel.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/body_info_viewmodel.dart';
 import 'viewmodels/character_viewmodel.dart';
+import 'viewmodels/clothing_tip_viewmodel.dart';
 import 'viewmodels/friends_viewmodel.dart';
 import 'viewmodels/weekly_rankings_viewmodel.dart';
 import 'viewmodels/help_viewmodel.dart';
@@ -82,6 +84,7 @@ Future<void> main() async {
       userRepository: ServerUserRepository(api: api, auth: auth),
       characterStore: SecureCharacterStore(),
       rulesSeenStore: SecureRulesSeenStore(),
+      clothingTipStore: SecureClothingTipStore(),
       settingsStore: SecureSettingsStore(),
       arcadeStore: SecureArcadeProgressStore(),
       holdRecords: FileHoldRecordStore(),
@@ -114,6 +117,7 @@ class GymRatsApp extends StatefulWidget {
     this.characterStore,
     this.createOnlineSession,
     this.rulesSeenStore,
+    this.clothingTipStore,
     this.settingsStore,
     this.arcadeStore,
     this.holdRecords,
@@ -144,6 +148,10 @@ class GymRatsApp extends StatefulWidget {
 
   /// Defaults to [MemoryRulesSeenStore].
   final RulesSeenStore? rulesSeenStore;
+
+  /// Whether a new account still has the clothing tip to see before its
+  /// first online battle. Defaults to [MemoryClothingTipStore].
+  final ClothingTipStore? clothingTipStore;
 
   /// Keeps the 환경설정 switches across restarts. Defaults to
   /// [MemorySettingsStore].
@@ -232,6 +240,11 @@ class _GymRatsAppState extends State<GymRatsApp> {
   late final AuthViewModel _auth;
   late final HelpViewModel _help;
 
+  /// The clothing tip before a new account's first online battle.
+  late final ClothingTipViewModel _clothingTip = ClothingTipViewModel(
+    store: widget.clothingTipStore ?? MemoryClothingTipStore(),
+  );
+
   /// The signed-in account's character, the same on every screen.
   late final CharacterViewModel _characters;
 
@@ -259,7 +272,7 @@ class _GymRatsAppState extends State<GymRatsApp> {
     );
     _help = HelpViewModel(
       store: widget.rulesSeenStore ?? MemoryRulesSeenStore(),
-    );
+    )..addListener(_onHelpChanged);
     _settings = SettingsViewModel(
       store: widget.settingsStore ?? MemorySettingsStore(),
     )..load();
@@ -293,12 +306,24 @@ class _GymRatsAppState extends State<GymRatsApp> {
     }
   }
 
+  /// The battle rules open only for an account that signed up on this
+  /// phone (also after a restart before 시작하기): that account is new, so
+  /// its first online battle gets the clothing tip.
+  void _onHelpChanged() {
+    final accountId = _auth.account?.id;
+    if (accountId != null && _help.gateFor(accountId) == HelpGate.rules) {
+      _clothingTip.markNewAccount(accountId);
+    }
+  }
+
   @override
   void dispose() {
     _auth
       ..removeListener(_onAuthChanged)
       ..dispose();
-    _help.dispose();
+    _help
+      ..removeListener(_onHelpChanged)
+      ..dispose();
     _settings.dispose();
     _characters.dispose();
     _arcade.dispose();
@@ -322,6 +347,7 @@ class _GymRatsAppState extends State<GymRatsApp> {
         Provider<FriendRepository>.value(value: _friends),
         Provider<RankingsRepository?>.value(value: widget.rankingsRepository),
         ChangeNotifierProvider<HelpViewModel>.value(value: _help),
+        Provider<ClothingTipViewModel?>.value(value: _clothingTip),
         ChangeNotifierProvider<SettingsViewModel>.value(value: _settings),
         ChangeNotifierProvider<CharacterViewModel>.value(value: _characters),
         ChangeNotifierProvider<ArcadeViewModel>.value(value: _arcade),
