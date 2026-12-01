@@ -152,6 +152,162 @@ void main() {
       expect(bars([1, 2]).shouldRepaint(bars([1, 2])), isFalse);
       expect(bars([1, 2]).shouldRepaint(bars([1, 3])), isTrue);
     });
+
+    group('"평균 N" keeps clear of the bars and their values', () {
+      const label = Size(60, 14);
+      const width = 316.0;
+      const meanY = 90.0;
+      // The design's place: over the line, its right edge 14 from the side.
+      final design = const Offset(316 - 14 - 60, 90 - 18) & label;
+
+      test('with nothing in the way it sits where the design puts it', () {
+        expect(
+          ArchiveBarPainter.meanLabelRect(
+            label: label,
+            meanY: meanY,
+            width: width,
+            taken: const [],
+          ),
+          design,
+        );
+      });
+
+      test('a value on that place moves it under the line at the right; '
+          'then over and under it at the left; with no clear place, the '
+          "design's", () {
+        Rect at({required List<Rect> taken}) => ArchiveBarPainter.meanLabelRect(
+          label: label,
+          meanY: meanY,
+          width: width,
+          taken: taken,
+        );
+        // The newest bar's value right on the design's place.
+        final value = const Rect.fromLTWH(250, 70, 40, 14);
+        final under = const Offset(316 - 14 - 60, 90 + 4) & label;
+        expect(at(taken: [value]), under);
+        // Its bar under the line too.
+        final bar = const Rect.fromLTRB(245, 92, 288, 150);
+        final leftOver = const Offset(14, 90 - 18) & label;
+        expect(at(taken: [value, bar]), leftOver);
+        // Another value at the left's top.
+        final first = const Rect.fromLTWH(30, 74, 40, 14);
+        final leftUnder = const Offset(14, 90 + 4) & label;
+        expect(at(taken: [value, bar, first]), leftUnder);
+        // Everything taken.
+        final low = const Rect.fromLTWH(20, 96, 40, 14);
+        expect(at(taken: [value, bar, first, low]), design);
+      });
+
+      test(
+        'a place under the base line is not taken: with the mean near '
+        'the base and its right taken, it goes over the line at the left',
+        () {
+          // Under the line at the right would end at 158, past the base at 150.
+          const nearBase = 140.0;
+          final rightOver = const Offset(316 - 14 - 60, 140 - 18) & label;
+          final place = ArchiveBarPainter.meanLabelRect(
+            label: label,
+            meanY: nearBase,
+            width: width,
+            taken: [rightOver.deflate(2)],
+          );
+          expect(place, const Offset(14, 140 - 18) & label);
+          expect(place.bottom, lessThanOrEqualTo(BarChartLayout.base));
+        },
+      );
+
+      test('a place outside the chart is not taken: too near the top, it '
+          'goes under the line', () {
+        expect(
+          ArchiveBarPainter.meanLabelRect(
+            label: label,
+            meanY: 10,
+            width: width,
+            taken: const [],
+          ),
+          const Offset(316 - 14 - 60, 10 + 4) & label,
+        );
+      });
+
+      /// The size [text] takes in [style], as the painter lays it out.
+      Size sizeOf(String text, TextStyle style) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        final size = painter.size;
+        painter.dispose();
+        return size;
+      }
+
+      /// The boxes of the texts [values]' chart draws, in order (the bars'
+      /// values, then "평균 N"), and of its bars. The painter disposes each
+      /// paragraph once drawn, so only where it went is recorded; the size
+      /// comes from the same text and style laid out again.
+      Future<(List<Rect>, List<Rect>)> drawn(
+        WidgetTester tester,
+        List<num> values,
+      ) async {
+        // The app's styles, so the texts take the room they take on a phone.
+        final text = AppTheme.light.textTheme;
+        final painter = ArchiveBarPainter(
+          values: values,
+          valueStyle: text.logBarValue,
+          meanStyle: text.logAverage.copyWith(color: AppColors.textSecondary),
+        );
+        await tester.pumpWidget(
+          Center(
+            child: SizedBox(
+              width: width,
+              height: 200,
+              child: CustomPaint(painter: painter),
+            ),
+          ),
+        );
+        final at = <Offset>[];
+        final shapes = <Rect>[];
+        expect(
+          find.byType(CustomPaint).last,
+          paints..everything((method, args) {
+            if (method == #drawParagraph) {
+              at.add(args[1] as Offset);
+            } else if (method == #drawRRect) {
+              shapes.add((args[0] as RRect).outerRect);
+            }
+            return true;
+          }),
+        );
+        final mean = TrendChartLayout.mean(values);
+        final sizes = [
+          for (final v in values) sizeOf(painter.format(v), painter.valueStyle),
+          sizeOf('평균 ${painter.format(mean)}', painter.meanStyle),
+        ];
+        expect(at, hasLength(sizes.length));
+        return ([for (final (i, o) in at.indexed) o & sizes[i]], shapes);
+      }
+
+      testWidgets('drawn: the newest value near the mean (150, 185, 490, '
+          '240: 평균 266) no longer sits on "평균 N"', (tester) async {
+        final (texts, shapes) = await drawn(tester, [150, 185, 490, 240]);
+        expect(texts, hasLength(5));
+        final mean = texts.last;
+        expect(mean.top, greaterThanOrEqualTo(0));
+        expect(mean.bottom, lessThanOrEqualTo(BarChartLayout.base));
+        for (final other in [...texts.take(4), ...shapes]) {
+          expect(mean.overlaps(other), isFalse, reason: '$mean on $other');
+        }
+      });
+
+      testWidgets("drawn: the design's two bars keep the design's place", (
+        tester,
+      ) async {
+        final (texts, _) = await drawn(tester, [140, 620]);
+        final mean = texts.last;
+        expect(mean.right, closeTo(width - 14, 0.5));
+        final meanY = BarChartLayout.top((140 + 620) / 2, 620);
+        expect(mean.top, closeTo(meanY - ArchiveBarPainter.meanGap, 1e-9));
+      });
+    });
   });
 
   group('the pictograms (A18 spec 5)', () {

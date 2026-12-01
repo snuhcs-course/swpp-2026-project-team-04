@@ -219,8 +219,9 @@ abstract final class BarChartLayout {
 
 /// 운동일지's bars: an ink bar for each value, the newest lime, each with an
 /// ink edge but at its foot and its value over it; the mean as a dashed ink
-/// line named "평균 N" at the right; the base line in ink. [format] writes
-/// a value: whole numbers by default, a hold's seconds with one decimal.
+/// line named "평균 N" at the right (see [meanLabelRect]); the base line in
+/// ink. [format] writes a value: whole numbers by default, a hold's seconds
+/// with one decimal.
 class ArchiveBarPainter extends CustomPainter {
   ArchiveBarPainter({
     required this.values,
@@ -242,9 +243,44 @@ class ArchiveBarPainter extends CustomPainter {
   static const _dashGap = 4.0;
   static const _meanLine = 1.5;
 
-  /// The value's text this far over its bar, and "평균 N" over the mean.
+  /// The value's text this far over its bar, and "평균 N" over the mean, or
+  /// this far under it when it moves under.
   static const valueGap = 22.0;
   static const meanGap = 18.0;
+  static const meanGapUnder = 4.0;
+
+  /// Where "평균 N" of [label]'s size goes in a chart [width] wide with the
+  /// mean at [meanY]: over the line at the right, as the design draws it,
+  /// unless that covers a bar or a bar's value in [taken] (the design shows
+  /// two bars; with more, the newest often stands near the mean and its
+  /// value would sit on the label). Then under the line at the right, then
+  /// over or under it at the left; the design's place when none is clear.
+  /// Every place keeps inside the chart, over its base line.
+  static Rect meanLabelRect({
+    required Size label,
+    required double meanY,
+    required double width,
+    required List<Rect> taken,
+  }) {
+    const left = BarChartLayout.sideRoom;
+    final right = width - BarChartLayout.sideRoom - label.width;
+    final over = meanY - meanGap;
+    final under = meanY + meanGapUnder;
+    final places = [
+      for (final (x, y) in [
+        (right, over),
+        (right, under),
+        (left, over),
+        (left, under),
+      ])
+        Offset(x, y) & label,
+    ];
+    for (final place in places) {
+      final inside = place.top >= 0 && place.bottom <= BarChartLayout.base;
+      if (inside && !taken.any(place.overlaps)) return place;
+    }
+    return places.first;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -267,6 +303,8 @@ class ArchiveBarPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = _edge
       ..strokeJoin = StrokeJoin.round;
+    // The bars and their values, which "평균 N" must not cover.
+    final taken = <Rect>[];
     for (var i = 0; i < values.length; i++) {
       final top = BarChartLayout.top(values[i], highest);
       final rect = Rect.fromLTRB(
@@ -304,12 +342,15 @@ class ArchiveBarPainter extends CustomPainter {
             ..lineTo(inner.right, rect.bottom),
           edge,
         );
+        taken.add(rect);
       }
-      _text(
-        canvas,
-        format(values[i]),
-        valueStyle,
-        Offset(centers[i], top - valueGap),
+      taken.add(
+        _text(
+          canvas,
+          format(values[i]),
+          valueStyle,
+          Offset(centers[i], top - valueGap),
+        ),
       );
     }
     final mean = TrendChartLayout.mean(values);
@@ -325,29 +366,31 @@ class ArchiveBarPainter extends CustomPainter {
         dash,
       );
     }
-    _text(
-      canvas,
-      '평균 ${format(mean)}',
-      meanStyle,
-      Offset(right, meanY - meanGap),
-      alignRight: true,
+    final label = TextPainter(
+      text: TextSpan(text: '평균 ${format(mean)}', style: meanStyle),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final place = meanLabelRect(
+      label: label.size,
+      meanY: meanY,
+      width: size.width,
+      taken: taken,
     );
+    label.paint(canvas, place.topLeft);
+    label.dispose();
   }
 
-  void _text(
-    Canvas canvas,
-    String text,
-    TextStyle style,
-    Offset at, {
-    bool alignRight = false,
-  }) {
+  /// Paints [text] centred on [at]'s x, its top at [at]'s y; returns where.
+  Rect _text(Canvas canvas, String text, TextStyle style, Offset at) {
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
     )..layout();
-    final dx = alignRight ? at.dx - painter.width : at.dx - painter.width / 2;
-    painter.paint(canvas, Offset(dx, at.dy));
+    final topLeft = Offset(at.dx - painter.width / 2, at.dy);
+    painter.paint(canvas, topLeft);
+    final size = painter.size;
     painter.dispose();
+    return topLeft & size;
   }
 
   @override
