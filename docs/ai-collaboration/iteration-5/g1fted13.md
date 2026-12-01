@@ -1,6 +1,6 @@
 # AI Collaboration notes: Iteration 5 (2026-11-21 ~ 2026-12-04) – Woohyun Song
 Status: draft (iteration open) | Written by: Woohyun Song | Merged by the PM into `AI-Collaboration-Report-Iteration-5.md` (P27)
-Tools used: Claude Code (Opus 5.5), with the repo's `reviewer` subagent; Claude Design (the user's design canvas); Claude on claude.ai (A2's spec and data; P8's spec and state mockups; A9's spec; A11's spec and its screenshots; A19's spec; A18's two specs and idle data, and its design options on the canvas); Claude on claude.ai with the Claude Design canvas (the arcade art)
+Tools used: Claude Code (Opus 5.5), with the repo's `reviewer` subagent; Claude Design (the user's design canvas); Claude on claude.ai (A2's spec and data; P8's spec and state mockups; A9's spec; A11's spec and its screenshots; A19's spec; A18's two specs and idle data, and its design options on the canvas; A20's spec and its design options on the canvas); Claude on claude.ai with the Claude Design canvas (the arcade art)
 
 Evidence per step, items a–f of the AI Collaboration Report Guidelines v1.1. Input prompts are in
 [g1fted13-Prompt-Log.md](g1fted13-Prompt-Log.md).
@@ -1648,7 +1648,16 @@ These were made from the A5 session at the user's word; their full evidence is i
 ## A20 PR 1 `feat/iter5-report-redesign` – 리포트 다시 그리기 (게임 리포트 · 상세 리포트 · 아케이드 버티기 결과 버튼; an Unexpected task approved by the PM 12/1, due 12/4; PR 2 is the form analysis screen and the hold report), 2026-12-01 ~ 12-02
 
 ### a. Where AI was used
-- **The hand-off:** a local bundle, not committed: `.claude/design/report-redesign/` (`SPEC.md` v1.2, `INDEX.md`, 18 `design/*.dc.html` sources, `screenshots/design/` and `screenshots/now/`). Woohyun Song chose each part's design on the canvas "GymRats 메인 메뉴 시안" and confirmed the merged pages on 12/1. TODO(Woohyun Song): who drew the design options and who wrote SPEC v1.2.
+- **The hand-off:** a local bundle, not committed: `.claude/design/report-redesign/` (`SPEC.md` v1.2, `INDEX.md`, 18 `design/*.dc.html` sources, `screenshots/design/` and `screenshots/now/`).
+- **Where the designs came from:** Claude on claude.ai drew several options for each part on the Claude Design canvas "GymRats 메인 메뉴 시안", and Woohyun Song chose among them. The canvas has three pages: '리포트 · 상세 리포트 개선 시안 (12/1 저녁)', '리포트 고른 안 합본 · 엉덩이 각도 새 시안 (12/1 밤)' and '범위 추가 · 버티기 리포트, 푸시업 팔꿈치 각도 (12/1 밤)'.
+  - The game report: C. Woohyun Song asked for the scores and the counted and turned-down reps to be made larger.
+  - The detailed report: head B, 자세 분석 B, 경기 유형 C (Woohyun Song asked for units on the numbers), 운동 분석 A, 성과 B, 변화 A and 코치 한마디 A (Woohyun Song asked for a line the character would really say, not only its name).
+  - The form analysis screen: 잘한 점 A, 10초 구간 B and 앉은 깊이 A. For 엉덩이 각도 none of the first three options was chosen; Woohyun Song chose E from the new ones drawn after.
+  - The added scope was Woohyun Song's decision: the merged hold report, 팔꿈치 각도 A, 30° as the bound for '비슷하다', and the arcade hold result's link made a button.
+- **Where the spec came from:** Claude on claude.ai wrote SPEC v1.0 to v1.2 from Woohyun Song's decisions. It is the claude.ai project document `report-redesign-spec.md`.
+  - Claude set the coach line's rules and sentences, and Woohyun Song accepted them as the spec.
+  - v1.2 carries PM 한상우's approval (12/1 21:00: A20, due 12/4).
+  - Two things were added after it. Claude found that the trend chart's mean line is an existing feature and kept it in; making the screenshots by code was Woohyun Song's decision.
 - **Planning:** Claude Code (Claude Opus 5.5) did the work before any code.
   - It checked that the new worktree `C:\dev\swpp-a20` is the harness's root (the edit hook allowed and blocked paths there as expected).
   - It added the local steps A20 and A20.2 and the exception lines for 송현우's files, and recorded them in `progress.md`.
