@@ -174,9 +174,10 @@ class _PageState extends StatelessWidget {
   static const _top = 14.0;
 }
 
-/// The back button and "03 / LOG", "운동일지" leaning large with a pale
-/// "LOG" behind it, then the 전체 | 경기 tabs in an ink-edged pill, the
-/// chosen one lime (A18 spec 5).
+/// The back button and "03 / ARCHIVE" (as the main menu's row names it),
+/// "운동일지" leaning large with a pale "ARCHIVE" behind it, then the
+/// 전체 | 경기 tabs in an ink-edged pill, the chosen one lime (A18 spec 5,
+/// the header spec 12.2).
 class _Top extends StatelessWidget {
   const _Top();
 
@@ -186,8 +187,11 @@ class _Top extends StatelessWidget {
   static const _tabsGap = 14.0;
   static const _tabsHeight = 40.0;
 
-  /// The pale "LOG": 168 from the screen's left, 30 under the header's top.
-  static const _watermark = Offset(168 - _side, 30);
+  /// The pale "ARCHIVE" (spec 12.2): its right edge 6 past the screen's,
+  /// its top 36 under the header's (the design's 64 - 28), leaning about
+  /// its middle as the design's skew does, so it shows nearly whole.
+  static const _watermarkRight = -6.0 - _side;
+  static const _watermarkTop = 36.0;
   static const _lean = -10.0;
 
   @override
@@ -199,13 +203,14 @@ class _Top extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Positioned(
-            left: _watermark.dx,
-            top: _watermark.dy,
+            right: _watermarkRight,
+            top: _watermarkTop,
             child: ExcludeSemantics(
               child: Transform(
+                alignment: Alignment.center,
                 transform: Matrix4.skewX(_lean * math.pi / 180),
                 child: Text(
-                  'LOG',
+                  'ARCHIVE',
                   maxLines: 1,
                   softWrap: false,
                   textScaler: TextScaler.noScaling,
@@ -244,7 +249,7 @@ class _Top extends StatelessWidget {
                   Expanded(
                     child: ExcludeSemantics(
                       child: Text(
-                        '03 / LOG',
+                        '03 / ARCHIVE',
                         maxLines: 1,
                         style: text.logPageTag,
                       ),

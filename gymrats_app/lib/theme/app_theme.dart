@@ -2558,7 +2558,7 @@ extension LogText on TextTheme {
     leadingDistribution: TextLeadingDistribution.even,
   );
 
-  /// "03 / LOG" beside the back button: Oxanium 700, 12, spaced 3.
+  /// "03 / ARCHIVE" beside the back button: Oxanium 700, 12, spaced 3.
   TextStyle get logPageTag => _log(
     family: AppFonts.number,
     size: 12,
@@ -2567,10 +2567,10 @@ extension LogText on TextTheme {
     letterSpacing: 3,
   );
 
-  /// The pale "LOG" behind the title: Oxanium 800, 120.
+  /// The pale "ARCHIVE" behind the title: Oxanium 800, 78 (spec 12.2).
   TextStyle get logWatermark => _log(
     family: AppFonts.number,
-    size: 120,
+    size: 78,
     weight: FontWeight.w800,
     height: 1,
   );

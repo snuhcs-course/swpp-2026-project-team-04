@@ -210,6 +210,42 @@ void main() {
       expect(find.byType(ArchiveMatchRow), findsNothing);
     });
 
+    testWidgets('the header says 03 / ARCHIVE, as the main menu names the '
+        'page, over a pale ARCHIVE at 78, 6 past the right edge and 36 '
+        'under the header\'s top; neither is heard (spec 12.2)', (
+      tester,
+    ) async {
+      withBattles();
+      await open(tester);
+      await tester.pumpAndSettle();
+      final text = Theme.of(tester.element(find.text('운동일지'))).textTheme;
+      expect(find.text('03 / ARCHIVE'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text('03 / ARCHIVE')).style,
+        text.logPageTag,
+      );
+      expect(find.text('03 / LOG'), findsNothing);
+      expect(find.text('LOG'), findsNothing);
+
+      final pale = find.text('ARCHIVE');
+      expect(pale, findsOneWidget);
+      expect(
+        tester.widget<Text>(pale).style,
+        text.logWatermark.copyWith(color: AppColors.facetDark),
+      );
+      expect(text.logWatermark.fontSize, 78);
+      final lean = find.ancestor(of: pale, matching: find.byType(Transform));
+      expect(tester.widget<Transform>(lean.first).alignment, Alignment.center);
+      final box = tester.getRect(lean.first);
+      final header = tester.getRect(
+        find.ancestor(of: pale, matching: find.byType(Stack)).first,
+      );
+      final width = MediaQuery.sizeOf(tester.element(pale)).width;
+      expect(box.right, closeTo(width + 6, 1e-9));
+      expect(box.top, closeTo(header.top + 36, 1e-9));
+      expect(find.bySemanticsLabel(RegExp('ARCHIVE|LOG')), findsNothing);
+    });
+
     testWidgets('back returns to the previous screen', (tester) async {
       await open(tester);
       await tester.pumpAndSettle();

@@ -879,7 +879,7 @@ void main() {
     final text = AppTheme.light.textTheme;
     for (final (style, family, size, weight) in [
       (text.logPageTag, AppFonts.number, 12.0, FontWeight.w700),
-      (text.logWatermark, AppFonts.number, 120.0, FontWeight.w800),
+      (text.logWatermark, AppFonts.number, 78.0, FontWeight.w800),
       (text.logTitle, AppFonts.display, 44.0, FontWeight.w400),
       (text.logTab, AppFonts.body, 15.0, FontWeight.w500),
       (text.logPeriod, AppFonts.body, 14.0, FontWeight.w500),
