@@ -1644,3 +1644,73 @@ These were made from the A5 session at the user's word; their full evidence is i
 - Format files by name, never by folder. This is the fourth time.
 - Write the Design doc changes entry in the same edit that adds a public class or file, before the reviewer runs.
 - Render the changed screens with realistic data before the phone check. A design example with few items hides layout collisions.
+
+## A20 PR 1 `feat/iter5-report-redesign` – 리포트 다시 그리기 (게임 리포트 · 상세 리포트 · 아케이드 버티기 결과 버튼; an Unexpected task approved by the PM 12/1, due 12/4; PR 2 is the form analysis screen and the hold report), 2026-12-01 ~ 12-02
+
+### a. Where AI was used
+- **The hand-off:** a local bundle, not committed: `.claude/design/report-redesign/` (`SPEC.md` v1.2, `INDEX.md`, 18 `design/*.dc.html` sources, `screenshots/design/` and `screenshots/now/`). Woohyun Song chose each part's design on the canvas "GymRats 메인 메뉴 시안" and confirmed the merged pages on 12/1. TODO(Woohyun Song): who drew the design options and who wrote SPEC v1.2.
+- **Planning:** Claude Code (Claude Opus 5.5) did the work before any code.
+  - It checked that the new worktree `C:\dev\swpp-a20` is the harness's root (the edit hook allowed and blocked paths there as expected).
+  - It added the local steps A20 and A20.2 and the exception lines for 송현우's files, and recorded them in `progress.md`.
+  - It read SPEC v1.2, `INDEX.md`, the originals and the screens' code, and reported SPEC 8's items: where the preview card's values come from, the widgets that change or go, the coach line function, the angle windows, the hold report's character, styles and icons, the tests that break, and the commit order.
+- **The code and tests:** Claude Code wrote all of it, in seven commits.
+  - `2f74e05`: `lib/widgets/report_parts.dart` (the shared parts) and eight text styles.
+  - `4a90f02`: `lib/services/feedback/report_coach_line.dart` (the coach line rules, SPEC 3.7) and `ReportHighlightKind`.
+  - `13f0d1d`: the phase 1 review fixes.
+  - `62d9b39`: the game report (score row, one-row story card, the preview card fed by the detailed report's own view model, the best chip) and the arcade hold result's full-width button.
+  - `722114f`: the detailed report and `lib/widgets/report_charts.dart`; the pentagon, the tabs, the average bars and the old trend painter removed.
+  - `f8f9ef5`: badge lines kept whole (found in the screenshots).
+  - `cc9861f`: the phase 3–4 review fixes.
+- **Screenshots:** Claude Code rendered the PR's four screenshots from the branch's widgets with a temporary capture test kept in the scratchpad (the app's fonts and Material icons loaded, made-up data, weight 70 kg) and split the detailed report with PIL.
+- **Review:** the `reviewer` subagent ran five times on the code before the notes (item d); every phase ended with APPROVE, the last on `cc9861f`. One reviewer could not report while its own background test run was waiting; it was stopped and a new one, told to run in the foreground, re-reviewed the fix.
+- **Not done by AI:**
+  - PM 한상우 approved the scope and the split on 12/1.
+  - Woohyun Song decided the items in item e, and does the phone check (SPEC 7). TODO(Woohyun Song): the phone check's date, build and result.
+
+### b. Prompt history (representative; the input prompts are in the Prompt Log)
+- [Woohyun Song, 12-01] "A20 작업을 시작해. 리포트 화면들(게임 리포트, 상세 리포트, 자세 분석 화면, 버티기 리포트, 아케이드 버티기 결과의 리포트 버튼)을 확정 시안대로 다시 그리는 일이야. PM 상우가 12/1에 범위를 승인했고 마감은 12/4(금)야."
+- [Woohyun Song, 12-01] "아직 없으면 코드는 쓰지 말고 그렇다고 보고해."
+- [Woohyun Song, 12-01] "버티기 쪽은 PR 2로 옮겨. PR 1이 버티기 파일을 건드리지 않게 하려는 거야."
+- [Woohyun Song, 12-01] "앱이 이미 쓰는 방식이라 그게 더 어울려. 직접 그리지 마."
+- [Woohyun Song, 12-01] "새 글자 스타일은 기존 스타일과 값이 같으면 새로 만들지 말고 기존 것을 써. 더한 스타일 목록은 PR 본문에 적어."
+- [Woohyun Song, 12-02] "다시 한 번 확인해봐"
+
+### c. What AI did well
+- **No new calculation for the preview card:** its three values and changes come from the same `FeedbackViewModel` the detailed report uses, with the same store and profile. The reviewer confirmed `previewOf` uses `scoreChange`, `validReps − meanValidReps` (as `rowsOf`) and `axisChange`, rounded as the report's chips are.
+- **Others' tests kept their meaning:** P14/P15 tests were changed only where SPEC removed a shape (the pentagon, the tabs, the average bars, the old link); the values, words and taps they checked are still checked. The reviewer checked each edited test.
+- **Rendering the screens found a defect the tests missed:** a badge line broke inside a word ('없 / 이'). The badges now keep words whole like the coach lines (`f8f9ef5`).
+- **Only eight new text styles:** every other size of the designs reuses an existing style of the same family, size and weight; the reviewer parsed every style in `app_theme.dart` and found no duplicate.
+- **#131 waited for:** no code was written until `origin/main` had #131's merge, as the user asked, and the branch then followed it with `--ff-only`.
+
+### d. Hallucinations / errors
+- **Design doc changes missed again:** phase 1's run 1 had a Major for no Design doc changes entry, the takeaway of A18. The entry was then kept with each commit.
+- **A chart rule changed without approval:** the trend chart's top tick was three steps of tens (at least 30) instead of SPEC 3.6's "rounded up to ten, at least ten". It was a coding choice recorded in Decisions but never asked; the reviewer's Major sent it back to the spec as written (`cc9861f`).
+- **A layout test that could not fail:** seven dates under the trend chart overlapped at 320 (at 1.0 too). The "nothing overflows" test checked `takeException()`, which a `CustomPainter` never raises. A painter test of the names' rects now checks it.
+- **Text cut at 320 × 1.3:** the ink head band cut the date (shown nowhere else), and a section title's line wrapped (phase 1 Major and Minor). At 2.0 and 320 the head band, the section titles and the pace row overflowed in the screen tests; they now shrink to fit and keep whole words.
+- **A background test run read half-edited files:** a full run of commit 1 kept going while commit 2's files were being edited; it was stopped, commit 2's files were set aside, and commit 1 was run again.
+- **The formatter run too wide, a fifth time:** `dart format lib test` rewrote ten files outside A20. They were reverted before the commit.
+- **Shell escapes again:** Python edits through Bash heredocs left `\'` in two test names (caught by `flutter analyze`) and a heredoc with a full-width space failed to parse; the scripts moved to files.
+- **Test fixtures that did not mean what they said:** the "late" pace fixture produced a steady pace, and a push-up fixture with no reps still measured arm balance from its samples, so its score was not empty. The failing tests showed both.
+- **A local coverage run against this PC's rule:** started for the notes and stopped; coverage comes from CI.
+
+### e. Prompt revisions
+- **The screenshots:**
+  - Before (SPEC 9): "스크린샷은 세션이 폰에서 직접 찍어 `docs/images/testing/<작업>/`에 커밋하고, …"
+  - After (the start prompt): "PR 본문 스크린샷은 폰으로 찍지 말고 코드로 만들어 넣어. 명세 9절의 "폰에서 직접 찍어"는 이 지시로 바뀌었어. 폰 연결도 요청하지 마. 방법은 A18 마무리 때와 같아."
+  - Why it worked: A18's revision carried over: no device, made-up data, and the renders found the keep-all defect before the phone check.
+- **The hold coach line:**
+  - Before (SPEC 3.7): "버티기 리포트의 `metrics.coachLine`은 범위 밖이라 그대로다." against SPEC 5.6, which changes it.
+  - After: "3.7절과 5.6절이 다르게 적힌 곳은 5.6절이 맞아(명세 실수). 계획대로 가."
+  - Why it worked: the plan report named the conflict and which section it would follow, so the answer was one line.
+- **The PR split:**
+  - Before (SPEC 0): if split, PR 1 is sections 2–3 (with 2.1) and PR 2 sections 4–5; the coach line rules and the highlight kinds of both reports would have gone in with the detailed report.
+  - After: "버티기 쪽은 PR 2로 옮겨. 옮길 것: ReportCoachLine.hold, HoldMetrics.coachLine 변경, HoldMetrics 성과 종류. 아케이드 버튼(hold_stage_result.dart의 HoldReportLink)만 PR 1에 둬."
+  - Why it worked: it named the files, so the harness step A20 could drop the four hold files and A20.2 take them; PR 1's guard now refuses any edit of the hold report.
+
+### f. Manual fixes and why
+- **Code:** none. No code was edited by hand, so there are no manual-fix markers.
+- **Prompt Log:** TODO(Woohyun Song): the export before the push and any cuts made to it.
+
+### Takeaway
+- A chart's layout needs a test of its drawn rects; an overflow test cannot see a painter's overlap.
+- Ask before changing a value the spec states, even when the change reads better.

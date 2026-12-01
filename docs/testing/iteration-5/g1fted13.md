@@ -2920,3 +2920,67 @@ Acceptance criteria → tests (the user's decision to fix the overlap):
 - '평균 N' covers no bar and no value → '"평균 N" keeps clear of the bars and their values' group: 'drawn: the newest value near the mean (150, 185, 490, 240: 평균 266) no longer sits on "평균 N"', 'a value on that place moves it under the line at the right; …'
 - The design's place is kept when clear → 'with nothing in the way it sits where the design puts it', "drawn: the design's two bars keep the design's place"
 - It stays inside the chart → 'a place under the base line is not taken: …', 'a place outside the chart is not taken: …'
+
+#### 2026-12-02 · code at commits `2f74e05` to `cc9861f` (seven commits, on `origin/main` `cd5f3f9`) · step A20 PR 1 `feat/iter5-report-redesign` (리포트 다시 그리기: 게임 리포트, 상세 리포트, 아케이드 버티기 결과 버튼; an Unexpected task approved by the PM 2026-12-01, due 12/4)
+The game report and the detailed report are redrawn from the confirmed designs (`RpF0`, `RpF1B` and their boards), and the arcade hold result's report link becomes a full-width button (SPEC 2, 2.1, 3). The PM split the work in two PRs, both A20; this is PR 1. The form analysis screen (SPEC 4) and the hold report (SPEC 5) are PR 2. Calculations, the server, the storage, the scoring rules and the features are unchanged; only the look, the charts' form and the coach line's sentence change.
+
+Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule):
+
+```sh
+cd gymrats_app
+flutter pub get
+flutter analyze
+flutter test
+flutter test test/widgets/report_parts_test.dart test/widgets/report_charts_test.dart \
+  test/services/feedback/report_coach_line_test.dart test/widgets/result_cards_test.dart \
+  test/widgets/result_report_test.dart test/screens/result_screen_test.dart \
+  test/screens/feedback_screen_test.dart test/screens/hold_stage_screen_test.dart \
+  test/viewmodels/feedback_viewmodel_test.dart test/services/feedback/report_metrics_test.dart \
+  test/theme/app_theme_test.dart test/design_tokens_test.dart
+```
+
+- **Tests on `cc9861f`:**
+  - `flutter analyze` found no issues.
+  - The full `flutter test`: 6057 passed, 0 failed, 10 skipped (the suite's usual skips; none in this change).
+  - Every commit passed `flutter analyze` and the full suite before it was made: `2f74e05` 6005, `4a90f02` 6015, `13f0d1d` 6019, `62d9b39` 6030, `722114f` 6053, `f8f9ef5` 6053, `cc9861f` 6057 passed (0 failed, 10 skipped each). One earlier run on `4a90f02` had one failure that did not repeat on the next full run.
+  - No fake was added. The tests use the existing `InMemoryFormReportStore`, `FakeUserRepository` and `FakeFeedbackStatsSource`; no network, server, camera or ML Kit.
+- **Coverage:** not measured on this PC. TODO(Woohyun Song): copy the PR's CI comment "Tests and coverage (GitHub Actions)" on the pushed HEAD (Model, ViewModel, Service, View, server; date, run link).
+- **Review:** the `reviewer` subagent reviewed four phases in two reviewers.
+  - Phase 1 (`2f74e05`, shared parts and text styles): run 1 CHANGES_REQUESTED. Major: no Design doc changes entry; the head band cut the date at 320 × 1.3. Minor: a section title's line wrapped at 320 × 1.3, the head band's spacing, the face 2 off, the ink arrow's gap, test gaps. Fixed in `13f0d1d`; run 2 APPROVE.
+  - Phase 2 (`4a90f02`, the coach line rules and the highlight kinds): APPROVE with two Minors (the 'REPORT' title at 320 × 1.3 had no test; the screen chose the coach's voice), both fixed in `cc9861f`.
+  - Phases 3–4 (`62d9b39`, `722114f`, `f8f9ef5`, the game report and the detailed report): run 1 CHANGES_REQUESTED. Major: seven trend dates overlapped at 320 (the painter cannot throw, so the overflow test could not see it); the top tick did not follow SPEC 3.6 and was not approved. Minor: the colour test let any colour sit on an ink band; the preview card grew when its chips came; decisions missing in the notes. All fixed in `cc9861f`; run 2 (a new reviewer, as the first could not report while its own background run waited) APPROVE with two Minors on the notes (two decision lines out of date, fixed; the first battle's chip row drops once when the read ends, recorded as a decision).
+- **Found in the screenshots:** a badge line broke inside a word ('없 / 이'). The badge cards now keep words whole as the coach lines do (`f8f9ef5`).
+- **Changed existing tests:** only the parts bound to the old look; what they checked (values, words, behaviour) is kept.
+  - P14/P15 송현우's tests, under the A20 exception lines (PM approval 12/1): `feedback_screen_test` (the pentagon, the tabs and the average bars are gone, so those checks became the bar rows, the legend and the changes; the date once; the coach line read from its pieces), `result_report_test` (the reps under the scores; the cards' order; the design's report now scrolls; the colour test lets only lime on an ink band), `result_cards_test` (the best chip, the one-row story card, the preview card in place of the link), `result_screen_test` (the reps sentence, the best chip, the story card's line), `feedback_viewmodel_test` (the coach line's expected values follow the new rule), `report_metrics_test` (the highlight kinds added).
+  - My own `hold_stage_screen_test` (the link's label, tap and height kept; the full-width white button added).
+- **Screenshots:** rendered from the branch's widgets at `cc9861f` by a temporary widget test kept outside the repo (360 wide at pixel ratio 1.5 = 540 px, the app's fonts and light theme, made-up data with a body weight of 70 kg). They are not phone photos and have no status bar.
+
+![게임 리포트](../../images/testing/a20-report-redesign/game-report.png) ![상세 리포트 위](../../images/testing/a20-report-redesign/detailed-report-top.png) ![상세 리포트 아래](../../images/testing/a20-report-redesign/detailed-report-bottom.png) ![아케이드 버티기 결과](../../images/testing/a20-report-redesign/arcade-hold-result.png)
+
+*From the left: the game report, the detailed report (top and bottom), the arcade hold result.*
+
+| Layer | File | What it covers |
+|---|---|---|
+| View | `test/widgets/report_parts_test.dart` (new) | signed values with units; the section title (Black Han Sans 22, its line on one line); change chips; the four grade pills (부족 at warning 18 %); stat tiles and tile rows; badge cards (reached and not, keep-all); the ink head band (back pops; date and 'REPORT' whole at 320 × 1.3 in the app's fonts); the score panel (bar width, '—' and no bar, the chip lime or white, none without a mean); the coach bubble; the three wide buttons |
+| View | `test/widgets/report_charts_test.dart` (new) | the part rows (fill, colour by grade, mean mark, change words and sentences, hatch when not measured); the legend; the trend chart (top tick by SPEC 3.6, x positions, dots, only the first and this battle written, '평균 N' placement, seven names at 280 × 1.3 not touching); the table (head row, this battle's column) |
+| Service | `test/services/feedback/report_coach_line_test.dart` (new) | the design's example; every first sentence (an issue, all counted from 5, else); every 부족 part for squat and push-up; accuracy left out; nothing 부족; weight order; the five endings and an unknown id |
+| Service | `test/services/feedback/report_metrics_test.dart` (updated) | each highlight's kind |
+| ViewModel | `test/viewmodels/feedback_viewmodel_test.dart` (updated) | the coach line is the rule's pieces; the voice is the played character's, else the mouse |
+| View | `test/widgets/result_cards_test.dart`, `test/widgets/result_report_test.dart` (updated) | the score row (60/26/36, 11 squares, the reps under the scores, 인정 only without 무효); the one-row story card and its line with 이/가; the preview card (values, units, chips, '—', opens the report, chips' room while reading, fits 320 × 1.3); the best chip in the latest battles' card or its own card; the cards 12 apart; scrolling and overflow at 320 × 1.3 / 2.0 |
+| View | `test/screens/result_screen_test.dart` (updated) | the preview card has the detailed report's own numbers and changes, opens it, is left out without a form report; the chips' room while comparing |
+| View | `test/screens/feedback_screen_test.dart` (updated) | the ink head with the date once; the score bar; the section titles; 자세 분석's rows, legend, mean marks and changes, no tabs; the pace section and its icons; 운동 분석's cards and the weight sentence; badge cards; 변화's chart and table; the coach's face, voice and ink button; 320 × 1.3 and 360 × 1.3 / 2.0 |
+| View | `test/screens/hold_stage_screen_test.dart` (updated) | the report button is full width and white |
+| Design | `test/theme/app_theme_test.dart`, `test/design_tokens_test.dart` (updated) | the eight new styles; the two new files use only tokens |
+
+### Acceptance criteria → tests (SPEC 6, PR 1's part; the step is in the local task.md)
+- 6.1 Game report → result_report_test 'the reps go under the scores: …', 'rejected reps not known: only the counted ones', 'under the scores, 12 apart: …', 'a best without the latest battles: its own small card'; result_cards_test 'DETAIL REPORT, the three numbers …', 'without earlier battles: no chips', 'without a form score: "—" and its chip left out', 'the face, "물렁범이 할 말이 4개 있어요" and the two buttons'; result_screen_test 'a battle with a form report: the detailed report's own numbers, and the card opens that report', 'without a form report: no card'
+- 6.2 Head → feedback_screen_test 'the date once in the ink head, the form score on its bar and the battle line', 'without a form score: "—" and no bar'; report_parts_test 'score panel (SPEC 3.1)' group
+- 6.3 자세 분석 → feedback_screen_test '자세 분석 with earlier battles: …', "each part's pill says …", 'without earlier battles: no legend, mean marks, changes or chips; …'; report_charts_test 'a part of the form as a row (SPEC 3.2)' group
+- 6.4 Pace → feedback_screen_test '이번 경기 유형 is its own section: …', 'the pace icon: late', 'the pace icon: steady', 'a round cut short by a KO names its own thirds'
+- 6.5 운동 분석 → feedback_screen_test '운동 분석: counted reps, calories and lifted weight …', 'with a body weight, the estimates use it and say so'
+- 6.6 Highlights → feedback_screen_test 'highlights as badge cards: …'; report_metrics_test 'highlights: a clean first third, …'
+- 6.7 변화 → feedback_screen_test '변화: the chart, then the table …'; report_charts_test 'the trend chart (SPEC 3.6)' group, 'seven names at 280 wide with 1.3x text: …'
+- 6.8 코치 한마디 → report_coach_line_test (all); feedback_viewmodel_test "the coach's voice is the played character's; …"; feedback_screen_test "the coach is the played character's face and voice; …", 'the way into the detail is an ink button, announced as one'
+- 6.13 Arcade hold result → hold_stage_screen_test 'a clear links to its report; the report opens on top with …' (tap and report kept), 'a fail links to its report too, under its reasons' (full width, white)
+- 6.14 Sizes → result_report_test 'at 1.3x on a 320x640 phone nothing overflows', feedback_screen_test '… at 1.3x text on a 320 x 780 phone: …', report_parts_test "at 320 wide with text at 1.3x, in the app's fonts (SPEC 1)" group
+- 6.15 → design_tokens_test 'lib/widgets/report_parts.dart uses only design tokens', '… report_charts.dart …'; `flutter analyze` and `flutter test` above
