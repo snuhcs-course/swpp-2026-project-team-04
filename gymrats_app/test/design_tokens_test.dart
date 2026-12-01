@@ -59,6 +59,7 @@ const _checked = [
   'lib/widgets/battle_stage_events.dart',
   'lib/widgets/battle_stage_hud.dart',
   'lib/widgets/battle_stage_model.dart',
+  'lib/widgets/body_weight_note.dart',
   'lib/widgets/character_draw_patch.dart',
   'lib/widgets/character_figure.dart',
   'lib/widgets/character_idle_rig.dart',

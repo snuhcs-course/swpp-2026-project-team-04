@@ -9,6 +9,7 @@ import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/viewmodels/history_viewmodel.dart';
 import 'package:gymrats_app/widgets/archive_cards.dart';
 import 'package:gymrats_app/widgets/archive_chart.dart';
+import 'package:gymrats_app/widgets/body_weight_note.dart';
 
 import 'battle_test_support.dart';
 
@@ -585,17 +586,19 @@ void main() {
       );
       expect(find.bySemanticsLabel('들어 올린 무게 4.2t, 증가 600 kg'), findsOneWidget);
       expect(find.text('근지구력 지수'), findsNothing);
-      expect(find.text('체중 65 kg 기준 추정'), findsOneWidget);
-      // Under the card (A18 spec 5), not inside it.
+      // Under the card (A18 spec 5), not inside it, in the reports'
+      // sentence (spec 12.3, 12.4).
+      expect(find.text('체중이 입력되지 않아 65 kg으로 추정했어요'), findsOneWidget);
+      expect(find.textContaining('kg 기준'), findsNothing);
       final card = tester.getRect(find.byType(ArchiveLogCard));
       expect(
-        tester.getRect(find.text('체중 65 kg 기준 추정')).top,
+        tester.getRect(find.text('체중이 입력되지 않아 65 kg으로 추정했어요')).top,
         greaterThan(card.bottom),
       );
       expect(
         find.descendant(
           of: find.byType(ArchiveLogCard),
-          matching: find.text('체중 65 kg 기준 추정'),
+          matching: find.text('체중이 입력되지 않아 65 kg으로 추정했어요'),
         ),
         findsNothing,
       );
@@ -630,12 +633,31 @@ void main() {
       );
       expect(find.text('들어 올린 무게'), findsNothing);
       expect(find.text('근지구력 지수'), findsNothing);
-      expect(find.text('체중 80 kg 기준'), findsOneWidget);
-      expect(find.textContaining('기준 추정'), findsNothing);
+      expect(find.text('입력한 체중 80 kg으로 계산했어요'), findsOneWidget);
+      expect(find.textContaining('추정했어요'), findsNothing);
       expect(
-        tester.getRect(find.text('체중 80 kg 기준')).top,
+        tester.getRect(find.text('입력한 체중 80 kg으로 계산했어요')).top,
         greaterThan(tester.getRect(find.byType(ArchiveLogCard)).bottom),
       );
+    });
+
+    testWidgets('nothing on this phone in the period: one line, and no '
+        'weight sentence under it (spec 12.3)', (tester) async {
+      await _show(
+        tester,
+        const ArchiveVolumeSection(
+          volume: ArchiveVolume(
+            current: ArchiveAmount(battles: 0, kcal: 0, liftedKg: 0),
+            previous: ArchiveAmount(battles: 2, kcal: 12, liftedKg: 300),
+            weightKg: 80,
+            weightAssumed: false,
+          ),
+          period: StatsPeriod.week,
+        ),
+      );
+      expect(find.text('이 기간에 이 폰에 남은 기록이 없어요.'), findsOneWidget);
+      expect(find.byType(BodyWeightNote), findsNothing);
+      expect(find.textContaining('체중'), findsNothing);
     });
 
     testWidgets('nothing in the period: one line', (tester) async {
@@ -652,6 +674,9 @@ void main() {
         ),
       );
       expect(find.text('이 기간에 버티기 기록이 없어요.'), findsOneWidget);
+      // Nothing to explain without records (spec 12.3).
+      expect(find.byType(BodyWeightNote), findsNothing);
+      expect(find.textContaining('체중'), findsNothing);
     });
   });
 }

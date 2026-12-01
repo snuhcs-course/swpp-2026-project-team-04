@@ -11,6 +11,7 @@ import '../models/reject_reason_korean.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/history_viewmodel.dart';
 import 'archive_chart.dart';
+import 'body_weight_note.dart';
 
 /// A white card with a border, as the archive's cards were drawn (BArchive);
 /// the statistics screen still uses it.
@@ -1231,7 +1232,8 @@ class ArchiveHoldChart extends StatelessWidget {
 /// lifted weight of the period's battles kept on this phone, each with its
 /// picture, its number, the change against the period before and two bars
 /// (this one lime, the one before grey); 전체 기간 has no period before.
-/// Under the card, the body weight it is reckoned with.
+/// Under the card, the body weight it is reckoned with, in the reports'
+/// sentence (spec 12.3, 12.4); none in a period without records.
 class ArchiveVolumeSection extends StatelessWidget {
   const ArchiveVolumeSection({
     super.key,
@@ -1266,13 +1268,9 @@ class ArchiveVolumeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final now = volume.current;
     final before = volume.previous;
     final (lifted, liftedUnit) = weight(now.liftedKg);
-    final weightNote = volume.weightAssumed
-        ? '체중 ${volume.weightKg.round()} kg 기준 추정'
-        : '체중 ${_oneDecimal(volume.weightKg)} kg 기준';
     final empty = now.battles == 0 && now.holds == 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1334,14 +1332,17 @@ class ArchiveVolumeSection extends StatelessWidget {
               ],
             ),
           ),
-        const SizedBox(height: _noteGap),
-        Padding(
-          padding: const EdgeInsets.only(left: AppSpacing.s4),
-          child: Text(
-            weightNote,
-            style: text.logNote.copyWith(color: AppColors.textSecondary),
+        // Nothing to explain in a period without records (spec 12.3).
+        if (!empty) ...[
+          const SizedBox(height: _noteGap),
+          Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.s4),
+            child: BodyWeightNote(
+              weightKg: volume.weightKg,
+              assumed: volume.weightAssumed,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

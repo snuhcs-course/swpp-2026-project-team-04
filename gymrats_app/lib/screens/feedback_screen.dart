@@ -9,11 +9,11 @@ import '../models/reject_reason_korean.dart';
 import '../models/rep_event.dart';
 import '../services/feedback/form_analyzer.dart';
 import '../services/feedback/form_report_store.dart';
-import '../services/feedback/hold_metrics.dart';
 import '../services/feedback/report_metrics.dart';
 import '../services/user/user_repository.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/feedback_viewmodel.dart';
+import '../widgets/body_weight_note.dart';
 import '../widgets/feedback_charts.dart';
 import '../widgets/feedback_parts.dart';
 import '../widgets/form_fault_clip.dart';
@@ -779,7 +779,8 @@ class ReportRadarPainter extends CustomPainter {
 
 /// 운동 분석: the counted reps and the estimated calories and lifted weight,
 /// each with its change from the recent mean and its place on the 평균
-/// 이하 · 평균 · 평균 이상 bar.
+/// 이하 · 평균 · 평균 이상 bar; under the rows, once, the body weight the
+/// estimates use (A18 spec 12.4).
 class _ExerciseSection extends StatelessWidget {
   const _ExerciseSection({required this.metrics, required this.history});
 
@@ -788,11 +789,6 @@ class _ExerciseSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // An entered weight shows to one decimal, as the hold report and the
-    // archive show it, since the estimates use it unrounded.
-    final estimate = metrics.weightAssumed
-        ? '체중 ${metrics.weightKg.round()} kg 기준 추정'
-        : '체중 ${HoldMetrics.oneDecimal(metrics.weightKg)} kg 기준';
     _ExerciseRow word(ReportRow row) => switch (row.kind) {
       ReportRowKind.validReps => _ExerciseRow(
         label: '인정 횟수',
@@ -803,7 +799,6 @@ class _ExerciseSection extends StatelessWidget {
       ),
       ReportRowKind.kcal => _ExerciseRow(
         label: '예상 소모 칼로리',
-        note: estimate,
         value: row.value.toStringAsFixed(1),
         unit: 'kcal',
         change: row.change,
@@ -812,7 +807,6 @@ class _ExerciseSection extends StatelessWidget {
       ),
       ReportRowKind.liftedKg => _ExerciseRow(
         label: '들어 올린 무게',
-        note: estimate,
         value: '${row.value.round()}',
         unit: 'kg',
         change: row.change,
@@ -833,6 +827,18 @@ class _ExerciseSection extends StatelessWidget {
             if (i > 0) const Divider(height: 1, color: AppColors.cardHigh),
             row,
           ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s20,
+              0,
+              AppSpacing.s20,
+              AppSpacing.s16,
+            ),
+            child: BodyWeightNote(
+              weightKg: metrics.weightKg,
+              assumed: metrics.weightAssumed,
+            ),
+          ),
         ],
       ),
     );
@@ -844,7 +850,6 @@ class _ExerciseRow extends StatelessWidget {
     required this.label,
     required this.value,
     required this.unit,
-    this.note,
     this.change,
     this.decimals = 0,
     this.bar,
@@ -853,7 +858,6 @@ class _ExerciseRow extends StatelessWidget {
   final String label;
   final String value;
   final String unit;
-  final String? note;
   final double? change;
   final int decimals;
 
@@ -863,7 +867,7 @@ class _ExerciseRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final change = this.change, bar = this.bar, note = this.note;
+    final change = this.change, bar = this.bar;
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.s20,
@@ -885,7 +889,6 @@ class _ExerciseRow extends StatelessWidget {
                     Text(unit, style: text.feedbackMeta),
                   ],
                 ),
-                if (note != null) Text(note, style: text.statsAxis),
                 if (change != null) ...[
                   const SizedBox(height: AppSpacing.s4),
                   _DeltaChip(change, decimals: decimals),
