@@ -192,10 +192,13 @@ void main() {
       _decorationAbove(tester, find.byIcon(ReportIcons.trophy)).color,
       AppColors.cardHigh,
     );
-    expect(
-      tester.widget<Text>(find.text('개인 최고까지 3회')).style!.color,
-      AppColors.textSecondary,
+    final line = tester.widget<Text>(
+      find.text(CoachMarkedText.keepWords('개인 최고까지 3회')),
     );
+    expect(line.style!.color, AppColors.textSecondary);
+    // Lines break only between words: a joiner between a word's letters.
+    expect(line.data, isNot('개인 최고까지 3회'));
+    expect(line.data!.replaceAll('⁠', ''), '개인 최고까지 3회');
     expect(find.bySemanticsLabel('아직, 개인 최고까지 3회'), findsOneWidget);
     // Same width side by side.
     final a = tester.getSize(find.byType(ReportBadgeCard).first);

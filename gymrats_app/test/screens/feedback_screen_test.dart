@@ -181,7 +181,7 @@ void main() {
       expect(find.byType(ReportAxisLegend), findsNothing);
       expect(find.byKey(const ValueKey('report-axis-mean')), findsNothing);
       expect(find.byType(ReportDeltaChip), findsNothing);
-      expect(find.text('개인 최고 갱신'), findsNothing);
+      expect(find.bySemanticsLabel('개인 최고 갱신'), findsNothing);
       expect(find.text('비교 기록 없음'), findsOneWidget);
       expect(find.text('근지구력 지수'), findsNothing);
     });
@@ -346,9 +346,8 @@ void main() {
         ('최근 평균보다 1회 더', ReportIcons.rising),
         ('개인 최고까지 2회', ReportIcons.trophy),
       ]) {
-        final card = find.ancestor(
-          of: find.text(line),
-          matching: find.byType(ReportBadgeCard),
+        final card = find.byWidgetPredicate(
+          (w) => w is ReportBadgeCard && w.text == line,
         );
         expect(
           find.descendant(of: card, matching: find.byIcon(icon)),
@@ -357,9 +356,8 @@ void main() {
         );
       }
       final next = tester.widget<ReportBadgeCard>(
-        find.ancestor(
-          of: find.text('개인 최고까지 2회'),
-          matching: find.byType(ReportBadgeCard),
+        find.byWidgetPredicate(
+          (w) => w is ReportBadgeCard && w.text == '개인 최고까지 2회',
         ),
       );
       expect(next.achieved, isFalse);
@@ -544,7 +542,7 @@ void main() {
         find.bySemanticsLabel(RegExp(r'처음 6초 2회, 마지막 6초 1회$')),
         findsOneWidget,
       );
-      expect(find.text('첫 6초 무효 없이 2회'), findsOneWidget);
+      expect(find.bySemanticsLabel('첫 6초 무효 없이 2회'), findsOneWidget);
       expect(find.textContaining('17초'), findsWidgets);
       await openDetail(tester);
       // 6, 5 and 6 s parts: not all "6초".

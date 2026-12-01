@@ -456,7 +456,8 @@ class ReportBadgeCard extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.s8),
               Text(
-                text,
+                // Lines break only between words (the design's keep-all).
+                CoachMarkedText.keepWords(text),
                 textAlign: TextAlign.center,
                 style: styles.coachSmall.copyWith(
                   fontWeight: FontWeight.w700,
