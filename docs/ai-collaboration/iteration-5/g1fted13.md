@@ -1665,7 +1665,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **Review:** the `reviewer` subagent ran five times on the code before the notes (item d); every phase ended with APPROVE, the last on `cc9861f`. One reviewer could not report while its own background test run was waiting; it was stopped and a new one, told to run in the foreground, re-reviewed the fix.
 - **Not done by AI:**
   - PM 한상우 approved the scope and the split on 12/1.
-  - Woohyun Song decided the items in item e, and does the phone check (SPEC 7). TODO(Woohyun Song): the phone check's date, build and result.
+  - Woohyun Song decided the items in item e and did the phone check (SPEC 7, PR 1's items, 2026-12-02: no problem).
 
 ### b. Prompt history (representative; the input prompts are in the Prompt Log)
 - [Woohyun Song, 12-01] "A20 작업을 시작해. 리포트 화면들(게임 리포트, 상세 리포트, 자세 분석 화면, 버티기 리포트, 아케이드 버티기 결과의 리포트 버튼)을 확정 시안대로 다시 그리는 일이야. PM 상우가 12/1에 범위를 승인했고 마감은 12/4(금)야."
@@ -1709,7 +1709,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 
 ### f. Manual fixes and why
 - **Code:** none. No code was edited by hand, so there are no manual-fix markers.
-- **Prompt Log:** TODO(Woohyun Song): the export before the push and any cuts made to it.
+- **Prompt Log:** the export before the push (`2026-12-02_feat-iter5-report-redesign.zip`, one session, re-scan passed) gave six prompts. The client's injected `<browser_instruction>` notice in front of the first one was cut by hand, as in A15, A18 and A19, and the cut is noted in the log.
 
 ### Takeaway
 - A chart's layout needs a test of its drawn rects; an overflow test cannot see a painter's overlap.

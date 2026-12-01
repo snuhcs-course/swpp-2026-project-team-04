@@ -1637,3 +1637,130 @@ AI 노트 TODO 답이야. A19와 같은 방식으로 적어 줘.
   - golden 값도 같은 스크립트가 앱의 frameAt 규칙(구간 찾기, ease, 선형 보간, 키마다 delayMs)대로 계산했어.
   - 사용자는 캔버스에서 동작을 보고 골랐어.
 </pasted_content id=\"0752\">"
+
+## 2026-12-02 · Woohyun Song · feat/iter5-report-redesign
+<!-- Cut: the client's injected <browser_instruction> notice in front of the 12-01 22:23 prompt (not the user's text). The prompts here are pasted blocks; nothing else was cut or redacted by hand. -->
+<!-- 8d4a7af6 2026-12-01T13:23:18.330Z -->
+[Woohyun Song, 12-01 22:23] "<pasted_content id=\"7b94\">
+A20 작업을 시작해. 리포트 화면들(게임 리포트, 상세 리포트, 자세 분석 화면, 버티기 리포트, 아케이드 버티기 결과의 리포트 버튼)을 확정 시안대로 다시 그리는 일이야. PM 상우가 12/1에 범위를 승인했고 마감은 12/4(금)야.
+
+0) 작업 폴더 확인
+- 이 폴더(C:\dev\swpp-a20)는 A20용 git worktree야. 원래 폴더 C:\dev\swpp-2026-project-team-04는 A18(#131) 리뷰 대응용이니 건드리지 마.
+- 브랜치 feat/iter5-report-redesign은 이미 origin/main(6646db1)에서 만들어 뒀어. 다음은 원래 폴더에서 복사했어:
+  - .claude
+  - 루트 md 파일들
+  - .codex-harness(원래 폴더로 연결한 junction)
+- 하네스가 이 폴더를 루트로 잡는지 먼저 확인해. --status의 branch가 feat/iter5-report-redesign으로 나오고, 편집 훅이 이 폴더 경로로 동작해야 해.
+- `.claude/design/report-redesign/`에 SPEC.md, INDEX.md, design/, screenshots/가 있는지 확인해.
+
+1) #131과 브랜치
+- #131(A18)은 아직 머지 전이야. 그래도 아래 2)~4)는 지금 해.
+- 코드를 쓰기 직전에 `git fetch origin`으로 origin/main에 #131 머지 커밋이 있는지 확인해.
+  - 있으면 `git merge --ff-only origin/main`으로 따라붙은 뒤 시작해.
+  - 아직 없으면 코드는 쓰지 말고 그렇다고 보고해.
+- 이 브랜치에는 그때까지 커밋을 만들지 마.
+
+2) 명세 읽기
+- `.claude/design/report-redesign/SPEC.md`(명세 v1.2)를 처음부터 끝까지 읽어.
+- 다음으로 `INDEX.md`를 읽어.
+- 값은 원본 `.dc.html`에서 읽어. 명세와 원본이 다르면 원본이 맞아. 단, 명세가 원본과 다르게 정한 곳은 명세를 따라. 예:
+  - '부족' 알약 바탕은 warning 18%
+  - 새 색 상수는 만들지 않음
+  - 변화 그래프의 평균선은 남김
+- 명세 1절은 이미 정해진 것들이야. 다시 묻지 마.
+
+3) 하네스
+- 명세 0절대로 ownership.json `steps`에 A20 줄을 더해.
+- 현우 담당 파일의 예외 줄을 더하고, 사유는 \"PM 승인 12/1 (상우), A20 리포트 UI 변경\"으로 적어.
+- `--status`를 돌리고, 무엇을 더했는지 progress.md에 적어.
+
+4) 계획 보고 (코드 쓰기 전)
+- 명세 8절의 항목대로 보고하고, 내가 OK할 때까지 코드는 쓰지 마.
+- PR을 하나로 할지 둘로 나눌지도 이때 제안해. 둘로 나누면:
+  - 첫째: 2~3절
+  - 둘째: 4~5절, 브랜치 feat/iter5-report-redesign-2
+  - 두 PR 모두 A20으로 표시해.
+- 스크린샷을 어떻게 그릴지(어떤 화면을 몇 장, 어떤 가짜 데이터로)도 이때 적어.
+
+계속 지킬 것
+- 커밋 메시지에 AI 표시나 Co-Authored-By를 넣지 마.
+- 계산, 서버, 저장 형식, 점수 규칙, 기존 기능은 바꾸지 마. 바뀌는 건 모양, 그래프 형태, 코치 한마디 문장뿐이야.
+- PR 본문은 영어로, 하네스 pull-request 스킬의 팀 형식을 따라.
+  - 따로 체크리스트 절은 만들지 마.
+  - Exceptions 절에 현우 담당 파일마다 변경 이유를 한 줄씩 적어.
+- Codex 리뷰는 PM이 마지막에 직접 돌려. 봇 결과에는 대응하지 말고 \"@codex review\"도 요청하지 마.
+- PR 본문 스크린샷은 폰으로 찍지 말고 코드로 만들어 넣어. 명세 9절의 \"폰에서 직접 찍어\"는 이 지시로 바뀌었어. 폰 연결도 요청하지 마. 방법은 A18 마무리 때와 같아.
+  - 그리기: 브랜치의 위젯을 앱 글꼴과 밝은 테마, 가짜 데이터로 그려 PNG로 만들어. 가짜 데이터의 체중은 70 kg으로 해.
+  - 캡처용 테스트: 저장소 밖 임시 폴더에 둬. 하네스가 막으면 우회하지 말고 보고해.
+  - 찍을 화면:
+    - 게임 리포트
+    - 상세 리포트(위·아래)
+    - 자세 분석 화면(스쿼트, 푸시업)
+    - 버티기 리포트
+    - 아케이드 버티기 결과
+  - 크기: 폭 540, 장당 400 KB 아래로 줄여. 저장한 뒤 한 장씩 열어서 잘린 곳이나 이메일·비밀번호·토큰이 없는지 확인해.
+  - 올리기: `docs/images/testing/a20-report-redesign/`에 커밋하고, PR 본문에 커밋 SHA 링크(`<img width=\"270\" … ?raw=true\" />`)로 넣어. 이 폴더가 하네스 범위 밖이면 ownership.json에 한 줄 더하고 PR Exceptions에 적어.
+- 폰 확인은 내가 직접 해. 콘솔 로그는 안 봐. 폰 확인 목록은 명세 7절대로 정리해서 줘.
+- 프롬프트 로그는 공개돼. 비밀번호, 토큰, 개인 정보는 남기지 마.
+</pasted_content id=\"7b94\">"
+
+<!-- 8d4a7af6 2026-12-01T13:34:45.234Z -->
+[Woohyun Song, 12-01 22:34] "<pasted_content id=\"7b94\">
+계획 전체 OK. 정해 달라고 한 것과 몇 가지 덧붙일 것:
+
+1) #131 머지됨
+- origin/main이 cd5f3f9(Merge pull request #131)야. A18 최종 HEAD 121fa1f 그대로 들어갔어.
+- `git fetch origin` 뒤 `git merge --ff-only origin/main`으로 따라붙고 코드를 시작해.
+
+2) PR은 둘로 나눠
+- 하네스: 둘째 줄은 제안대로 A20.2, 브랜치 feat/iter5-report-redesign-2, stack_base A20으로 둬. PR 제목과 본문에는 둘 다 A20으로 써.
+- PR 1(12/3 목표): 커밋 1~4
+  - 공용 부품과 글자 스타일
+  - 경기 코치 한마디와 ReportHighlight 종류
+  - 게임 리포트와 아케이드 버티기 결과 버튼
+  - 상세 리포트와 옛 위젯 삭제
+- 버티기 쪽은 PR 2로 옮겨. PR 1이 버티기 파일을 건드리지 않게 하려는 거야.
+  - 옮길 것: ReportCoachLine.hold, HoldMetrics.coachLine 변경, HoldMetrics 성과 종류
+  - 아케이드 버튼(hold_stage_result.dart의 HoldReportLink)만 PR 1에 둬.
+- PR 2(12/4): 회 바닥 각도와 자세 분석 화면(4절), 버티기 리포트(5절, 버티기 코치 한마디와 성과 종류 포함)
+  - feat/iter5-report-redesign-2는 PR 1 브랜치에서 파서 작업해.
+  - PR 2 자체는 PR 1이 머지된 뒤 main을 merge하고 열어. 먼저 열면 PR 1 변경이 같이 보여.
+- 스크린샷은 계획대로 나눠 넣어.
+  - PR 1: 게임 리포트, 상세 리포트 2장, 아케이드 버티기 결과
+  - PR 2: 나머지
+- 노트와 프롬프트 로그도 PR마다 따로 정리해.
+
+3) 아이콘은 Material 아이콘(rounded)으로 해
+- 앱이 이미 쓰는 방식이라 그게 더 어울려. 직접 그리지 마.
+
+4) 덧붙일 것
+- 3.7절과 5.6절이 다르게 적힌 곳은 5.6절이 맞아(명세 실수). 계획대로 가.
+- 새 글자 스타일은 기존 스타일과 값이 같으면 새로 만들지 말고 기존 것을 써. 더한 스타일 목록은 PR 본문에 적어.
+- 커밋마다 analyze와 test 통과, 단계마다 reviewer는 계획대로 해.
+- PR 1 범위가 끝나면 폰 확인 목록(명세 7절 중 PR 1 해당분)을 정리해서 알려 줘.
+</pasted_content id=\"7b94\">"
+
+<!-- 8d4a7af6 2026-12-01T16:32:59.514Z -->
+[Woohyun Song, 12-02 01:32] "다시 한 번 확인해봐"
+
+<!-- 8d4a7af6 2026-12-01T16:50:26.454Z -->
+[Woohyun Song, 12-02 01:50] "승인했어, 계속해"
+
+<!-- 8d4a7af6 2026-12-01T17:42:52.311Z -->
+[Woohyun Song, 12-02 02:42] "리뷰 다시 확인해봐"
+
+<!-- 8d4a7af6 2026-12-01T18:26:24.935Z -->
+[Woohyun Song, 12-02 03:26] "<pasted_content id=\"7b94\">
+폰 확인 끝났어. 문제없어. PR 1을 올려 줘.
+
+- 말한 순서대로 해: 세션 내보내기와 프롬프트 로그 → push → push 뒤 확인 → 팀 형식으로 PR 열기.
+- PR 본문에 넣을 것:
+  - 제목과 본문에 A20 표시
+  - 새 글자 스타일 8개 목록
+  - Exceptions에 현우 담당 파일마다 변경 이유 한 줄씩
+  - 스크린샷 4장(커밋 SHA 링크)
+- CI 댓글이 올라오면 커버리지 숫자를 테스트 노트와 PR 본문에 옮겨.
+- Codex는 PM이 마지막에 돌려. 봇 결과에는 대응하지 마.
+- PR을 연 뒤에는 PR 2를 시작해. feat/iter5-report-redesign-2를 PR 1 브랜치에서 파고, 하네스 줄은 A20.2(stack_base A20)로 해. PR 2 자체는 PR 1이 머지된 뒤 main을 받아서 열어.
+- PR 1 리뷰에서 고칠 게 생기면 PR 1 브랜치에서 먼저 고치고, PR 2 브랜치에 merge해.
+</pasted_content id=\"7b94\">"
