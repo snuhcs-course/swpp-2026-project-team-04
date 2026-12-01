@@ -367,6 +367,30 @@ class ReportElbowPainter extends CustomPainter {
     return elbowAt(meanDegrees) + Offset(math.cos(a), math.sin(a)) * upperArm;
   }
 
+  /// The drawing's highest point before [fit]: the head's edge, the
+  /// shoulder or a dotted arm's end, whichever is higher.
+  static double top(double mean, double deepest, double shallowest) {
+    final shoulder = shoulderAt(mean);
+    return [
+      shoulder.dy + headOffset.dy - headRadius - _headEdge / 2,
+      shoulder.dy - shoulderRadius,
+      for (final degrees in [deepest, shallowest])
+        upperArmEnd(degrees, meanDegrees: mean).dy - _dotWidth / 2,
+    ].reduce(math.min);
+  }
+
+  /// How much the person is shrunk toward the hand on the floor so that a
+  /// wide mean angle, whose shoulder stands higher, keeps the head inside
+  /// the box (it would cover the verdict above from about 125°); 1 when
+  /// it already fits.
+  static double fit(double mean, double deepest, double shallowest) {
+    final high = top(mean, deepest, shallowest);
+    return high >= 0 ? 1 : floorY / (floorY - high);
+  }
+
+  static const _headEdge = 4.5;
+  static const _dotWidth = 5.0;
+
   /// The angle's number, on the wedge's middle direction.
   static Offset labelCentre(double degrees) {
     final a = forearmAngle(degrees) + degrees / 2 * math.pi / 180;
@@ -384,6 +408,13 @@ class ReportElbowPainter extends CustomPainter {
       Offset(w, floorY),
       Paint()..color = AppColors.border,
     );
+    final fit = ReportElbowPainter.fit(mean, deepest, shallowest);
+    if (fit < 1) {
+      canvas
+        ..translate(hand.dx, floorY)
+        ..scale(fit)
+        ..translate(-hand.dx, -floorY);
+    }
     final shoulder = shoulderAt(mean);
     final elbow = elbowAt(mean);
     final grey = Paint()
@@ -398,10 +429,10 @@ class ReportElbowPainter extends CustomPainter {
     final head = shoulder + headOffset;
     canvas
       ..drawCircle(head, headRadius, Paint()..color = AppColors.card)
-      ..drawCircle(head, headRadius, grey..strokeWidth = 4.5);
+      ..drawCircle(head, headRadius, grey..strokeWidth = _headEdge);
     final dots = Paint()
       ..color = AppColors.inactive
-      ..strokeWidth = 5
+      ..strokeWidth = _dotWidth
       ..strokeCap = StrokeCap.round;
     for (final degrees in [deepest, shallowest]) {
       _dotted(canvas, elbow, upperArmEnd(degrees, meanDegrees: mean), dots, 8);

@@ -713,7 +713,6 @@ class ReportSwatchLegend extends StatelessWidget {
   final List<(Color, String)> items;
 
   static const square = 10.0;
-  static const _radius = 3.0;
   static const _gap = 5.0;
   static const _between = 14.0;
 
@@ -736,7 +735,7 @@ class ReportSwatchLegend extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: color,
                       borderRadius: const BorderRadius.all(
-                        Radius.circular(_radius),
+                        Radius.circular(AppRadius.mark),
                       ),
                     ),
                   ),
@@ -772,7 +771,6 @@ class ReportSplitRows extends StatelessWidget {
   static const countWidth = 36.0;
   static const gap = 10.0;
   static const barHeight = 20.0;
-  static const _radius = 6.0;
   static const _rowPad = AppSpacing.s8;
 
   /// The bar's full length in reps: 1.1 times the busiest part.
@@ -809,32 +807,45 @@ class ReportSplitRows extends StatelessWidget {
                 const SizedBox(width: gap),
                 Expanded(
                   child: ClipRRect(
+                    key: ValueKey('report-split-track-$i'),
                     borderRadius: const BorderRadius.all(
-                      Radius.circular(_radius),
+                      Radius.circular(AppRadius.bar),
                     ),
                     child: SizedBox(
                       height: barHeight,
                       child: ColoredBox(
                         color: AppColors.cardHigh,
+                        // The fill rounds at its own end as the track
+                        // does (Rp10B); amber joins green without a seam.
                         child: LayoutBuilder(
-                          builder: (context, box) => Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SizedBox(
-                                key: ValueKey('report-split-valid-$i'),
-                                width: box.maxWidth * valid[i] / full,
-                                child: const ColoredBox(
-                                  color: AppColors.statusGood,
-                                ),
+                          builder: (context, box) => Align(
+                            alignment: Alignment.centerLeft,
+                            child: ClipRRect(
+                              key: ValueKey('report-split-fill-$i'),
+                              borderRadius: const BorderRadius.all(
+                                Radius.circular(AppRadius.bar),
                               ),
-                              SizedBox(
-                                key: ValueKey('report-split-invalid-$i'),
-                                width: box.maxWidth * invalid[i] / full,
-                                child: const ColoredBox(
-                                  color: AppColors.warning,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  SizedBox(
+                                    key: ValueKey('report-split-valid-$i'),
+                                    width: box.maxWidth * valid[i] / full,
+                                    child: const ColoredBox(
+                                      color: AppColors.statusGood,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    key: ValueKey('report-split-invalid-$i'),
+                                    width: box.maxWidth * invalid[i] / full,
+                                    child: const ColoredBox(
+                                      color: AppColors.warning,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ),

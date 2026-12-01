@@ -743,11 +743,11 @@ class FeedbackDetailScreen extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final words = _DepthWords.of(report.exercise);
     final verdict = _trendSentence(form.depthTrend);
-    final reps = [...report.reps]..sort((a, b) => a.at.compareTo(b.at));
+    final reps = form.repDepths;
     final quiet = text.coachSmall.copyWith(color: AppColors.textSecondary);
     final deepest = form.deepest;
     final Widget body;
-    if (reps.any((r) => r.maxDepth != null)) {
+    if (reps.any((r) => r.depth != null)) {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -756,8 +756,8 @@ class FeedbackDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: ReportAxisRow.gap),
           ReportDepthChart(
-            depths: [for (final r in reps) r.maxDepth],
-            counted: [for (final r in reps) r.valid],
+            depths: [for (final r in reps) r.depth],
+            counted: [for (final r in reps) r.counted],
             mean: form.meanDepth,
             semanticsLabel: [
               '회마다 가장 깊이 ${report.exercise == ExerciseType.squat ? '앉은' : '내려간'} 값',
@@ -992,7 +992,8 @@ class _SplitSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
               Expanded(
                 child: ReportSectionTitle(
@@ -1011,7 +1012,7 @@ class _SplitSection extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.s4),
+          const SizedBox(height: AppSpacing.s8),
           Semantics(
             container: true,
             label: [
@@ -1026,7 +1027,7 @@ class _SplitSection extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.s4),
+          const SizedBox(height: AppSpacing.s8),
           Text(
             '무효 ${metrics.invalidReps}회',
             style: text.coachSmall.copyWith(color: AppColors.textSecondary),
@@ -1162,8 +1163,6 @@ class _AngleSection extends StatelessWidget {
   final Widget? armsLine;
   final List<String> heardAfter;
 
-  static const _noteHeight = 1.5;
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -1206,8 +1205,7 @@ class _AngleSection extends StatelessWidget {
               const SizedBox(height: AppSpacing.s12),
               Text(
                 note,
-                style: text.coachSmall.copyWith(
-                  height: _noteHeight,
+                style: text.feedbackCaption.copyWith(
                   color: AppColors.textSecondary,
                 ),
               ),
@@ -1231,7 +1229,6 @@ class _ArmsLine extends StatelessWidget {
   final String right;
   final String? verdict;
 
-  static const _radius = 12.0;
   static const _side = AppSpacing.s12;
   static const _top = 10.0;
 
@@ -1244,7 +1241,7 @@ class _ArmsLine extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: AppColors.cardHigh,
-        borderRadius: BorderRadius.all(Radius.circular(_radius)),
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.small)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: _top, horizontal: _side),

@@ -48,6 +48,7 @@ class FormFeedback {
     this.hipRange,
     this.elbowRange,
     this.deepest,
+    this.repDepths = const [],
   });
 
   /// The feedback of [report] by [analyzer]'s rules.
@@ -59,6 +60,7 @@ class FormFeedback {
       for (final r in report.reps)
         if (r.valid && r.maxDepth != null) r.maxDepth!,
     ];
+    // One order for the bars and the deepest rep's number (A20 spec 4.3).
     final ordered = [...report.reps]..sort((a, b) => a.at.compareTo(b.at));
     ({double depth, int rep})? deepest;
     for (final (i, rep) in ordered.indexed) {
@@ -95,6 +97,9 @@ class FormFeedback {
           ? RepBottomAngles.elbow(report)
           : null,
       deepest: deepest,
+      repDepths: List.unmodifiable([
+        for (final rep in ordered) (depth: rep.maxDepth, counted: rep.valid),
+      ]),
     );
   }
 
@@ -133,6 +138,11 @@ class FormFeedback {
   /// The deepest counted rep: its depth and its place in the round's reps
   /// (1 first); null when no counted rep has a depth.
   final ({double depth, int rep})? deepest;
+
+  /// Every rep in time order, counted or not: its deepest point (null when
+  /// not seen) and whether it counted. [deepest]'s number is its place
+  /// here.
+  final List<({double? depth, bool counted})> repDepths;
 
   /// The findings to fix, in the analyzer's order.
   List<FormFinding> get issues => [

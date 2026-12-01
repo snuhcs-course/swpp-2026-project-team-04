@@ -139,6 +139,34 @@ void main() {
           ..circle(radius: ReportElbowPainter.shoulderRadius),
       );
     });
+
+    test('a wide mean angle shrinks the person toward the hand so the head '
+        "stays inside the box; the design's 88° is drawn as it is", () {
+      const floor = ReportElbowPainter.floorY;
+      expect(ReportElbowPainter.fit(88, 83, 94), 1);
+      expect(ReportElbowPainter.top(88, 83, 94), greaterThanOrEqualTo(0));
+      // A push-up counted at 130°: its head would start 18 above the box.
+      final top = ReportElbowPainter.top(130, 120, 140);
+      expect(top, lessThan(-15));
+      final fit = ReportElbowPainter.fit(130, 120, 140);
+      expect(fit, lessThan(1));
+      expect(floor - (floor - top) * fit, closeTo(0, 1e-9));
+      expect(
+        (Canvas c) => ReportElbowPainter(
+          mean: 130,
+          deepest: 120,
+          shallowest: 140,
+          scale: 1,
+          labelStyle: const TextStyle(),
+        ).paint(c, ReportElbowFigure.designSize),
+        paints
+          ..line(color: AppColors.border)
+          ..translate(x: ReportElbowPainter.hand.dx, y: floor)
+          ..scale()
+          ..translate(x: -ReportElbowPainter.hand.dx, y: -floor)
+          ..line(color: AppColors.inactive, strokeWidth: 5.5),
+      );
+    });
   });
 
   testWidgets('the three numbers: 가장 깊게, 평균, 가장 얕게 in degrees', (tester) async {

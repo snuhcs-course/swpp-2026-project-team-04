@@ -704,10 +704,7 @@ void main() {
       expect(width('report-split-invalid-1'), greaterThan(0));
       // The busiest part fills 1/1.1 of its bar.
       final track = tester.getSize(
-        find.ancestor(
-          of: find.byKey(const ValueKey('report-split-valid-0')),
-          matching: find.byType(ClipRRect),
-        ),
+        find.byKey(const ValueKey('report-split-track-0')),
       );
       expect(width('report-split-valid-0'), closeTo(track.width / 1.1, 0.5));
       expect(find.text('무효 3회'), findsOneWidget);
@@ -825,6 +822,7 @@ void main() {
 
     for (final (left, right, sentence) in [
       (100.0, 104.0, '좌우 각도가 비슷해요'),
+      (90.0, 120.0, '왼팔이 더 굽혀졌어요'),
       (120.0, 90.0, '오른팔이 더 굽혀졌어요'),
     ]) {
       testWidgets('the elbow line: each arm\'s mean and "$sentence"', (
@@ -861,6 +859,33 @@ void main() {
         expect(find.text('실선 왼팔 · 점선 오른팔'), findsNothing);
       });
     }
+
+    testWidgets('elbow angles that differ by more than 30°: "회마다 굽힌 각도가 '
+        '달랐어요"', (tester) async {
+      await show(
+        tester,
+        feedbackReport(
+          leftElbow: null,
+          rightElbow: null,
+          extraSamples: [
+            for (final (at, angle) in [(1.5, 60.0), (3.5, 80.0), (5.5, 95.0)])
+              FormSample(
+                at: Duration(milliseconds: (at * 1000).round()),
+                leftElbow: angle,
+                rightElbow: angle,
+              ),
+          ],
+          depths: const [1.2, 1.2, 1.2],
+        ),
+      );
+      await openDetail(tester);
+      await tester.scrollUntilVisible(find.text('팔꿈치 각도'), 300);
+      expect(find.text('회마다 굽힌 각도가 달랐어요'), findsOneWidget);
+      expect(find.text('3회 모두 비슷하게 굽혔어요'), findsNothing);
+      expect(find.text('60°'), findsOneWidget);
+      expect(find.text('78°'), findsOneWidget);
+      expect(find.text('95°'), findsOneWidget);
+    });
 
     testWidgets('one arm seen: its mean, the other "—", and no left-right '
         'verdict when the analyzer cannot tell', (tester) async {

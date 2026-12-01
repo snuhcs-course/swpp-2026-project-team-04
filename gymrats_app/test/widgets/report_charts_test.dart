@@ -400,7 +400,9 @@ void main() {
       );
       double width(String key) =>
           tester.getSize(find.byKey(ValueKey(key))).width;
-      final track = tester.getSize(find.byType(ClipRRect).at(1)).width;
+      final track = tester
+          .getSize(find.byKey(const ValueKey('report-split-track-1')))
+          .width;
       final full = 10 * ReportSplitRows.headroom;
       expect(width('report-split-valid-1'), closeTo(track * 9 / full, 0.5));
       expect(width('report-split-invalid-1'), closeTo(track * 1 / full, 0.5));
@@ -423,6 +425,19 @@ void main() {
             .getSize(find.byKey(const ValueKey('report-split-valid-0')))
             .height,
         ReportSplitRows.barHeight,
+      );
+      // The fill (green and amber together) rounds 6 at its end, as Rp10B.
+      final fill = find.byKey(const ValueKey('report-split-fill-1'));
+      expect(
+        tester.widget<ClipRRect>(fill).borderRadius,
+        const BorderRadius.all(Radius.circular(AppRadius.bar)),
+      );
+      expect(
+        tester.getSize(fill).width,
+        closeTo(
+          width('report-split-valid-1') + width('report-split-invalid-1'),
+          0.01,
+        ),
       );
     });
 
