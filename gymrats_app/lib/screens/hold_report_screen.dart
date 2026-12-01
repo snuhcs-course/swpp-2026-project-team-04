@@ -3,15 +3,19 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/character_rig.dart';
 import '../models/hold_record.dart';
+import '../services/feedback/coach_script.dart';
 import '../services/feedback/hold_metrics.dart';
 import '../services/feedback/hold_record_store.dart';
 import '../services/user/user_repository.dart';
 import '../theme/app_theme.dart';
+import '../viewmodels/character_viewmodel.dart';
 import '../viewmodels/hold_report_viewmodel.dart';
 import '../widgets/archive_cards.dart';
 import '../widgets/archive_chart.dart';
 import '../widgets/body_weight_note.dart';
+import '../widgets/coach_parts.dart';
 
 /// The report of one played hold (P13, design H-A, as the post-game
 /// report's D-3 sections): the date and the hold score, 자세 분석 (the time
@@ -1023,7 +1027,19 @@ class _CoachSection extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.s12),
-            Expanded(child: Text(metrics.coachLine, style: text.feedbackBody)),
+            Expanded(
+              child: CoachMarkedText(
+                // The hold kept no character: the one picked now speaks
+                // (A20 spec 5.6), the mouse without one.
+                pieces: metrics.coachLine(
+                  CoachVoice.of(
+                    context.watch<CharacterViewModel?>()?.characterId ??
+                        CharacterRig.defaultId,
+                  ),
+                ),
+                style: text.feedbackBody,
+              ),
+            ),
           ],
         ),
       ],

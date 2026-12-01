@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymrats_app/models/arcade_stage.dart';
 import 'package:gymrats_app/models/hold_record.dart';
+import 'package:gymrats_app/services/feedback/coach_script.dart';
 import 'package:gymrats_app/services/feedback/hold_metrics.dart';
+import 'package:gymrats_app/services/feedback/report_coach_line.dart';
 
 import '../../models/hold_record_test.dart' show holdRecord;
 
@@ -77,22 +79,42 @@ void main() {
       expect(metrics.highlights, ['처음 12초 경고 없이']);
     });
 
-    test('the coach names the first warning and the next star', () {
+    test('the coach names the first warning and the next star, in the '
+        "character's voice (A20 spec 5.6)", () {
+      final seal = CoachVoice.of('seal');
+      String said(HoldMetrics m) => m.coachLine(seal).map((p) => p.text).join();
       expect(
-        metrics.coachLine,
-        '12초쯤 "무릎 떼요" 경고가 나왔어요. 다음엔 그 순간을 넘겨 30초 별을 노려 봐요.',
+        said(metrics),
+        '아깝다범! 12초쯤 ‘무릎 떼요’ 경고가 나왔어. 다음엔 그 순간을 넘겨 30초 별을 노려 보자.',
       );
       expect(
-        HoldMetrics.of(
-          holdRecord(warnings: const [], stars: 3, pauses: const []),
-        ).coachLine,
-        '경고 없이 모든 별을 받았어요. 다음 스테이지도 이 자세로 가요.',
+        said(
+          HoldMetrics.of(
+            holdRecord(warnings: const [], stars: 3, pauses: const []),
+          ),
+        ),
+        '경고 없이 별을 모두 받았다범! 다음 스테이지도 이 자세로 가 보자.',
       );
       expect(
-        HoldMetrics.of(
-          holdRecord(warnings: const [], stars: 1, pauses: const []),
-        ).coachLine,
-        '경고 없이 버텼어요. 두 번째 별은 20초예요.',
+        said(
+          HoldMetrics.of(
+            holdRecord(warnings: const [], stars: 1, pauses: const []),
+          ),
+        ),
+        '경고 없이 버텼다범! 두 번째 별은 20초야. 조금만 더 버텨 보자.',
+      );
+      expect(metrics.coachLine(seal), ReportCoachLine.hold(metrics, seal));
+    });
+
+    test("each reached line's kind, for its badge (A20 spec 5.4)", () {
+      expect(metrics.highlightLines, [
+        ('처음 12초 경고 없이', HoldHighlightKind.clean),
+      ]);
+      expect(
+        HoldMetrics.of(holdRecord(warnings: const [], pauses: const []))
+            .highlightLines
+            .first,
+        ('끝까지 경고 없이', HoldHighlightKind.clean),
       );
     });
   });
@@ -121,6 +143,11 @@ void main() {
 
     test('a best, above the mean; 변화 keeps seven, oldest first', () {
       expect(metrics.best, isTrue);
+      expect(metrics.highlightLines.map((l) => l.$2), [
+        HoldHighlightKind.clean,
+        HoldHighlightKind.aboveMean,
+        HoldHighlightKind.best,
+      ]);
       expect(metrics.highlights, [
         '처음 12초 경고 없이',
         '최근 평균보다 ${HoldMetrics.oneDecimal(24.6 - 20.16)}초 더',

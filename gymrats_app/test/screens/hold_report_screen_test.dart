@@ -5,6 +5,7 @@ import 'package:gymrats_app/models/hold_record.dart';
 import 'package:gymrats_app/screens/hold_report_screen.dart';
 import 'package:gymrats_app/services/feedback/hold_record_store.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
+import 'package:gymrats_app/widgets/coach_parts.dart';
 
 import '../models/hold_record_test.dart' show holdRecord;
 import '../widgets/battle_test_support.dart';
@@ -175,10 +176,14 @@ void main() {
       expect(find.text('변화'), findsOneWidget);
       expect(find.text('하이 플랭크 버틴 시간'), findsOneWidget);
       expect(find.text(noEarlier), findsOneWidget);
-      expect(
-        find.text('12초쯤 "무릎 떼요" 경고가 나왔어요. 다음엔 그 순간을 넘겨 30초 별을 노려 봐요.'),
-        findsOneWidget,
-      );
+      // A20 spec 5.6: the same facts in the character's voice (the mouse
+      // without a picked character).
+      final said = tester
+          .widget<CoachMarkedText>(find.byType(CoachMarkedText))
+          .pieces
+          .map((p) => p.text)
+          .join();
+      expect(said, '아깝다찍! 12초쯤 ‘무릎 떼요’ 경고가 나왔어. 다음엔 그 순간을 넘겨 30초 별을 노려 보자.');
     });
 
     testWidgets('with earlier holds: changes against the recent mean and 변화', (
