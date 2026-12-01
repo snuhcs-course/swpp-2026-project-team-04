@@ -280,26 +280,45 @@ void main() {
       }
     });
 
-    testWidgets("each part's pill says 우수 · 표준 · 부족, or 측정 안 됨 on a "
-        "hatched bar for a squat's arms", (tester) async {
+    testWidgets("each part's pill says 우수 · 표준 · 부족; a squat has no 좌우 "
+        '균형 row (12/2, the user)', (tester) async {
       final report = feedbackReport(
         exercise: ExerciseType.squat,
         depths: const [0.95, 0.95, 0.95, 0.95],
       );
       await show(tester, report);
-      for (final axis in ReportAxis.values) {
-        expect(find.text(axis.label), findsOneWidget);
+      for (final name in ['깊이', '정확도', '템포', '후반 유지력']) {
+        expect(find.text(name), findsOneWidget);
       }
-      // No arms in a squat, and these reps kept no descent time.
+      expect(find.byType(ReportAxisRow), findsNWidgets(4));
+      expect(find.text('좌우 균형'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('^좌우 균형')), findsNothing);
+      // These reps kept no descent time: 템포 is measured by a squat but
+      // not this round, so it stays, hatched.
+      expect(find.text('측정 안 됨'), findsOneWidget);
+      expect(find.byKey(const ValueKey('report-axis-hatch')), findsOneWidget);
+      expect(find.bySemanticsLabel('템포 측정 안 됨'), findsOneWidget);
+      expect(find.text('우수'), findsWidgets);
+    });
+
+    testWidgets('a push-up whose arms were not seen: 좌우 균형 stays, 측정 안 됨 '
+        'on a hatched bar', (tester) async {
+      final report = feedbackReport(leftElbow: null, rightElbow: null);
+      expect(
+        FeedbackViewModel.fromReport(report).state.form!.armBalance,
+        ArmBalance.unknown,
+      );
+      await show(tester, report);
+      // Every part a push-up has, 템포 too; these reps kept no descent time,
+      // so 템포 is hatched as well.
+      expect(find.byType(ReportAxisRow), findsNWidgets(5));
       expect(find.text('측정 안 됨'), findsNWidgets(2));
       expect(find.byKey(const ValueKey('report-axis-hatch')), findsNWidgets(2));
-      expect(find.text('우수'), findsWidgets);
       expect(
         tester.widget<Text>(find.text('좌우 균형')).style!.color,
         AppColors.inactive,
       );
       expect(find.bySemanticsLabel('좌우 균형 측정 안 됨'), findsOneWidget);
-      expect(find.bySemanticsLabel('템포 측정 안 됨'), findsOneWidget);
     });
 
     testWidgets('이번 경기 유형 is its own section: the pace, its icon and the '
@@ -503,9 +522,11 @@ void main() {
 
     testWidgets('a part not measured is a hatched bar with no fill, not a bar '
         'at 0', (tester) async {
+      // A push-up whose arms were not seen (a squat has no 좌우 균형 row
+      // since 12/2).
       await show(
         tester,
-        feedbackReport(exercise: ExerciseType.squat, depths: const [0.95]),
+        feedbackReport(depths: const [1.2], leftElbow: null, rightElbow: null),
       );
       final row = find.ancestor(
         of: find.text('좌우 균형'),

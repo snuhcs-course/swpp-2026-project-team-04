@@ -267,17 +267,21 @@ class _FormSection extends StatelessWidget {
             const ReportAxisLegend(meanLabel: '최근 5경기 평균'),
           ],
           const SizedBox(height: ReportAxisRow.gap),
+          // An axis the exercise does not have at all (a squat's 좌우
+          // 균형) gets no row; one it has but did not measure this round
+          // is hatched '측정 안 됨' (12/2, the user's decision).
           for (final axis in ReportAxis.values)
-            ReportAxisRow(
-              name: axis.label,
-              value: metrics.axes[axis],
-              grade: gradeOf(metrics.statusOf(axis)),
-              gradeLabel: metrics.statusOf(axis)?.label ?? '측정 안 됨',
-              mean: compare && metrics.axes.containsKey(axis)
-                  ? history.meanAxes[axis]
-                  : null,
-              change: compare ? history.axisChange(metrics, axis) : null,
-            ),
+            if (axis.appliesTo(report.exercise))
+              ReportAxisRow(
+                name: axis.label,
+                value: metrics.axes[axis],
+                grade: gradeOf(metrics.statusOf(axis)),
+                gradeLabel: metrics.statusOf(axis)?.label ?? '측정 안 됨',
+                mean: compare && metrics.axes.containsKey(axis)
+                    ? history.meanAxes[axis]
+                    : null,
+                change: compare ? history.axisChange(metrics, axis) : null,
+              ),
         ],
       ),
     );

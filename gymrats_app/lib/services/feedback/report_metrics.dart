@@ -29,6 +29,12 @@ enum ReportAxis {
     balance => 0.15,
     tempo => 0.10,
   };
+
+  /// Whether [exercise] has this axis at all (12/2, the user's decision):
+  /// only a push-up's arms are compared, so a squat has no 좌우 균형. An
+  /// axis an exercise has may still go unmeasured in a round.
+  bool appliesTo(ExerciseType exercise) =>
+      this != balance || exercise == ExerciseType.pushUp;
 }
 
 /// Where an axis value falls, as the report's status cards say it.
@@ -259,7 +265,7 @@ class ReportMetrics {
     final second = report.reps.where((r) => r.valid && r.at >= half).length;
     if (first > 0) axes[ReportAxis.lateHold] = (second / first).clamp(0.0, 1.0);
 
-    if (report.exercise == ExerciseType.pushUp) {
+    if (ReportAxis.balance.appliesTo(report.exercise)) {
       final balance = switch (analyzer.armBalance(report)) {
         ArmBalance.even => 1.0,
         ArmBalance.leftDeeper || ArmBalance.rightDeeper => 0.5,

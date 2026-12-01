@@ -125,6 +125,25 @@ void main() {
       },
     );
 
+    test('which axes an exercise has: a squat no 좌우 균형 (12/2)', () {
+      expect(
+        [
+          for (final a in ReportAxis.values)
+            if (a.appliesTo(ExerciseType.squat)) a,
+        ],
+        [
+          ReportAxis.depth,
+          ReportAxis.accuracy,
+          ReportAxis.tempo,
+          ReportAxis.lateHold,
+        ],
+      );
+      expect([
+        for (final a in ReportAxis.values)
+          if (a.appliesTo(ExerciseType.pushUp)) a,
+      ], ReportAxis.values);
+    });
+
     test('a battle with no reps measures no axis and has no score', () {
       final m = ReportMetrics.of(report(const []));
       expect(m.axes, isEmpty);
