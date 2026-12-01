@@ -74,38 +74,47 @@ class ReportSectionTitle extends StatelessWidget {
   final String? detail;
   final bool smallDetail;
 
+  /// The most of the row the line at the right takes before it shrinks.
+  static const detailShare = 0.6;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final detail = this.detail;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        // The title keeps its width; the line at the right takes the rest
-        // on one line, shrinking when it must (the designs' nowrap).
-        Semantics(
-          header: true,
-          child: Text(title, style: text.reportSectionTitle),
-        ),
-        if (detail != null) ...[
-          const SizedBox(width: AppSpacing.s8),
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Text(
-                detail,
-                maxLines: 1,
-                softWrap: false,
-                style: smallDetail
-                    ? text.coachSmall.copyWith(color: AppColors.textSecondary)
-                    : text.feedbackMeta,
-              ),
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          // The line at the right stays on one line (the designs' nowrap),
+          // shrinking only past its share; the title takes the rest.
+          Flexible(
+            child: Semantics(
+              header: true,
+              child: Text(title, style: text.reportSectionTitle),
             ),
           ),
+          if (detail != null) ...[
+            const SizedBox(width: AppSpacing.s8),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * detailShare),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  detail,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: smallDetail
+                      ? text.coachSmall.copyWith(color: AppColors.textSecondary)
+                      : text.feedbackMeta,
+                ),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -486,6 +495,9 @@ class ReportHeaderBand extends StatelessWidget {
   static const _titleGap = AppSpacing.s4;
   static const _dateGap = 10.0;
 
+  /// The most of the band the date takes before it shrinks; whole always.
+  static const dateShare = 0.6;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -498,36 +510,53 @@ class ReportHeaderBand extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: height),
         child: Padding(
           padding: const EdgeInsets.only(left: _side, right: AppSpacing.s16),
-          child: Row(
-            children: [
-              IconButton(
-                tooltip: '뒤로',
-                onPressed: () => Navigator.maybePop(context),
-                color: AppColors.onInk,
-                icon: const Icon(Icons.chevron_left_rounded, size: _iconSize),
-              ),
-              const SizedBox(width: _titleGap),
-              // The title gives way; the date, the only place it is shown
-              // (spec 3.1), keeps its whole width.
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style: text.reportBandTitle.copyWith(
-                      color: AppColors.onInk,
+          child: LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                IconButton(
+                  tooltip: '뒤로',
+                  onPressed: () => Navigator.maybePop(context),
+                  color: AppColors.onInk,
+                  icon: const Icon(Icons.chevron_left_rounded, size: _iconSize),
+                ),
+                const SizedBox(width: _titleGap),
+                // The date, the only place it is shown (spec 3.1), keeps its
+                // whole width up to its share and shrinks past it, never cut;
+                // the title gives way.
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        style: text.reportBandTitle.copyWith(
+                          color: AppColors.onInk,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: _dateGap),
-              Text(
-                date,
-                maxLines: 1,
-                softWrap: false,
-                style: text.logChange.copyWith(color: AppColors.inactive),
-              ),
-            ],
+                const SizedBox(width: _dateGap),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: box.maxWidth * dateShare,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      date,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: text.logChange.copyWith(color: AppColors.inactive),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

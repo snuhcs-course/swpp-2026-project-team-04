@@ -20,6 +20,9 @@ import 'package:gymrats_app/services/user/user_repository.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/viewmodels/feedback_viewmodel.dart';
 import 'package:gymrats_app/widgets/coach_parts.dart';
+import 'package:gymrats_app/widgets/report_parts.dart';
+import 'package:gymrats_app/widgets/report_charts.dart';
+import 'package:gymrats_app/services/feedback/coach_script.dart';
 
 import '../support/fakes.dart';
 import '../widgets/feedback_test_reports.dart';
@@ -125,146 +128,159 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   }
 
-  group('the post-game report (P14, D-3)', () {
-    testWidgets('shows the date, the form score and the battle line', (
-      tester,
-    ) async {
+  group('the post-game report (P14, D-3; drawn as A20 spec 3)', () {
+    testWidgets('the date once in the ink head, the form score on its bar '
+        'and the battle line', (tester) async {
       final report = feedbackReport(rejected: [RejectReason.kneesDown]);
       await show(tester, report);
       final score = ReportMetrics.of(report).score!;
       expect(find.text('REPORT'), findsOneWidget);
+      // A20 spec 3.1: the body no longer repeats the date.
       expect(find.text('26.11.15(일) 09:05'), findsOneWidget);
-      expect(find.text('자세 점수'), findsOneWidget);
+      expect(
+        tester.getRect(find.text('26.11.15(일) 09:05')).top,
+        lessThan(tester.getRect(find.text('FORM SCORE')).top),
+      );
       expect(find.text('$score'), findsWidgets);
       expect(find.bySemanticsLabel('자세 점수 $score점'), findsOneWidget);
+      expect(
+        tester
+            .widget<FractionallySizedBox>(
+              find.byKey(const ValueKey('report-score-fill')),
+            )
+            .widthFactor,
+        closeTo(score / 100, 1e-9),
+      );
       expect(find.text('푸시업 · vs AI 봇 · 고수 · 30초'), findsOneWidget);
       expect(find.text('인정 4 · 무효 1'), findsOneWidget);
     });
 
-    testWidgets('without earlier battles: no comparison toggle, change chips, '
-        'average bars or endurance; 변화 says 비교 기록 없음', (tester) async {
+    testWidgets('without a form score: "—" and no bar', (tester) async {
+      // A squat with no rep: no part measured (no arms in a squat).
+      await show(
+        tester,
+        feedbackReport(exercise: ExerciseType.squat, depths: const []),
+      );
+      expect(find.text('—'), findsWidgets);
+      expect(find.bySemanticsLabel('자세 점수 없음'), findsOneWidget);
+      expect(find.byKey(const ValueKey('report-score-fill')), findsNothing);
+    });
+
+    testWidgets('the section titles are Black Han Sans 22', (tester) async {
+      await show(tester, feedbackReport(), kept: earlier([4]));
+      for (final title in ['자세 분석', '운동 분석', '변화', '코치 한마디']) {
+        final style = tester.widget<Text>(find.text(title)).style!;
+        expect((style.fontFamily, style.fontSize), (AppFonts.headline, 22.0));
+      }
+    });
+
+    testWidgets('without earlier battles: no legend, mean marks, changes or '
+        'chips; 변화 says 비교 기록 없음', (tester) async {
       await show(tester, feedbackReport());
       expect(find.text('최근 평균과 비교'), findsNothing);
-      expect(find.text('평균 이하'), findsNothing);
+      expect(find.byType(ReportAxisLegend), findsNothing);
+      expect(find.byKey(const ValueKey('report-axis-mean')), findsNothing);
+      expect(find.byType(ReportDeltaChip), findsNothing);
       expect(find.text('개인 최고 갱신'), findsNothing);
-      await tester.scrollUntilVisible(find.text('변화'), 200);
-      expect(find.text('변화'), findsOneWidget);
       expect(find.text('비교 기록 없음'), findsOneWidget);
       expect(find.text('근지구력 지수'), findsNothing);
     });
 
-    testWidgets('운동 분석 shows counted reps, calories and lifted weight on '
-        'the assumed 65 kg against the recent mean; no endurance index', (
-      tester,
-    ) async {
+    testWidgets('운동 분석: counted reps, calories and lifted weight with '
+        'their units and changes; the body weight sentence once under the '
+        'cards, inside the section; no endurance index', (tester) async {
       final report = feedbackReport(depths: List.filled(6, 1.2));
-      await show(tester, report, kept: earlier([4, 4]));
+      final kept = earlier([4, 4]);
+      await show(tester, report, kept: kept);
+      final metrics = ReportMetrics.of(report);
+      final history = ReportHistory.of(report, kept);
+      expect(find.text('최근 평균과 비교'), findsOneWidget);
       expect(
-        find.text(ReportMetrics.of(report).kcal.toStringAsFixed(1)),
+        find.bySemanticsLabel(RegExp(r'^인정 횟수 6회, 최근 평균보다 \+2회$')),
         findsOneWidget,
       );
-      expect(find.text('${(6 * 65 * 0.64).round()}'), findsOneWidget);
-      // Both are estimates on the default weight, said once under the rows
-      // (A18 spec 12.4): no row carries its own weight words any more.
-      expect(find.text('체중이 입력되지 않아 65 kg으로 추정했어요'), findsOneWidget);
-      expect(find.textContaining('kg 기준'), findsNothing);
-      final sentence = tester.getRect(find.text('체중이 입력되지 않아 65 kg으로 추정했어요'));
-      for (final row in ['인정 횟수', '예상 소모 칼로리', '들어 올린 무게']) {
-        expect(
-          sentence.top,
-          greaterThan(tester.getRect(find.text(row)).bottom),
-          reason: row,
-        );
+      final kcal = metrics.kcal.toStringAsFixed(1);
+      final kcalChange = reportSigned(
+        metrics.kcal - history.meanKcal!,
+        decimals: 1,
+        unit: ' kcal',
+      );
+      expect(
+        find.bySemanticsLabel('예상 소모 칼로리 ${kcal}kcal, 최근 평균보다 $kcalChange'),
+        findsOneWidget,
+      );
+      final kg = (6 * 65 * 0.64).round();
+      expect(
+        find.bySemanticsLabel(RegExp('^들어 올린 무게 ${kg}kg, 최근 평균보다 \\+')),
+        findsOneWidget,
+      );
+      for (final chip in ['+2회', kcalChange]) {
+        expect(find.text(chip), findsOneWidget);
       }
-
-      // Under the whole last row, not inside its column.
-      final lastRow = find.ancestor(
-        of: find.text('들어 올린 무게'),
-        matching: find.byWidgetPredicate(
-          (w) => '${w.runtimeType}' == '_ExerciseRow',
-        ),
-      );
-      expect(lastRow, findsOneWidget);
-      expect(
-        find.descendant(
-          of: lastRow,
-          matching: find.text('체중이 입력되지 않아 65 kg으로 추정했어요'),
-        ),
-        findsNothing,
-      );
-      expect(
-        sentence.top,
-        greaterThanOrEqualTo(tester.getRect(lastRow).bottom),
-      );
-      // In the 운동 분석 section, 20 from its sides as the rows are.
-      expect(sentence.left, tester.getRect(find.text('들어 올린 무게')).left);
-      // Inside the 운동 분석 section itself, not after it.
+      expect(find.textContaining(' kg'), findsWidgets);
+      // Both are estimates on the default weight, said once under the
+      // cards (A18 spec 12.4).
+      const sentence = '체중이 입력되지 않아 65 kg으로 추정했어요';
+      expect(find.text(sentence), findsOneWidget);
+      expect(find.textContaining('kg 기준'), findsNothing);
       final section = find.byWidgetPredicate(
         (w) => '${w.runtimeType}' == '_ExerciseSection',
       );
-      expect(section, findsOneWidget);
+      final cards = tester.getRect(
+        find.descendant(of: section, matching: find.byType(ReportTileRow)),
+      );
+      final line = tester.getRect(find.text(sentence));
+      expect(line.top, greaterThan(cards.bottom));
+      expect(line.left, cards.left);
       expect(
-        find.descendant(
-          of: section,
-          matching: find.text('체중이 입력되지 않아 65 kg으로 추정했어요'),
-        ),
+        find.descendant(of: section, matching: find.text(sentence)),
         findsOneWidget,
       );
-      expect(
-        sentence.bottom,
-        lessThanOrEqualTo(tester.getRect(section).bottom),
-      );
       expect(find.text('근지구력 지수'), findsNothing);
-      expect(find.textContaining('= 100'), findsNothing);
-      expect(find.text('+2'), findsWidgets);
-      expect(find.text('평균 이하'), findsNWidgets(3));
-      expect(find.bySemanticsLabel('평균 이상'), findsWidgets);
+      expect(find.text('평균 이하'), findsNothing);
     });
 
-    testWidgets('최근 평균과 비교 lays the recent mean over the pentagon and '
-        'adds the change to each axis card', (tester) async {
-      await show(
-        tester,
-        feedbackReport(depths: List.filled(6, 1.2)),
-        kept: earlier([4, 5, 6]),
-      );
-      ReportRadarPainter radar() =>
-          tester
-                  .widget<CustomPaint>(
-                    find.byWidgetPredicate(
-                      (w) =>
-                          w is CustomPaint && w.painter is ReportRadarPainter,
-                    ),
-                  )
-                  .painter!
-              as ReportRadarPainter;
-      bool change(Widget w) =>
-          w is Text &&
-          ((w.data ?? '').startsWith('▲') || (w.data ?? '').startsWith('▼'));
-      expect(find.text('최근 5경기 평균'), findsNothing);
-      expect(radar().mean, isNull);
-      expect(find.byWidgetPredicate(change), findsNothing);
-      // The same reps as before: each card says it is at the mean.
-      final atMean = tester.widgetList(find.text('평균')).length;
-      await tester.tap(find.text('최근 평균과 비교'));
-      await tester.pump();
-      expect(find.text('최근 5경기 평균'), findsOneWidget);
-      expect(radar().mean, isNotEmpty);
+    testWidgets('자세 분석 with earlier battles: a row per part, no tabs and no '
+        'pentagon; the legend, a mean mark and the change on each part '
+        'measured both times', (tester) async {
+      final report = feedbackReport(depths: List.filled(6, 1.2));
+      final kept = earlier([4, 5, 6]);
+      await show(tester, report, kept: kept);
       expect(
-        tester.widgetList(find.text('평균')).length +
-            tester.widgetList(find.byWidgetPredicate(change)).length,
-        atMean + 4,
+        find.byType(ReportAxisRow),
+        findsNWidgets(ReportAxis.values.length),
       );
-      // The segment, not the legend's label.
-      await tester.tap(find.text('이번 경기').first);
-      await tester.pump();
-      expect(find.text('최근 5경기 평균'), findsNothing);
-      expect(radar().mean, isNull);
+      expect(find.text('이번 경기'), findsOneWidget); // the legend's only
+      expect(find.text('최근 5경기 평균'), findsOneWidget);
+      final metrics = ReportMetrics.of(report);
+      final history = ReportHistory.of(report, kept);
+      final both = [
+        for (final axis in ReportAxis.values)
+          if (history.axisChange(metrics, axis) != null) axis,
+      ];
+      expect(both, isNotEmpty);
+      expect(
+        find.byKey(const ValueKey('report-axis-mean')),
+        findsNWidgets(both.length),
+      );
+      for (final axis in both) {
+        final change = history.axisChange(metrics, axis)!;
+        expect(
+          find.bySemanticsLabel(
+            ReportAxisRow.wordsOf(
+              axis.label,
+              metrics.statusOf(axis)!.label,
+              change,
+            ),
+          ),
+          findsOneWidget,
+          reason: axis.label,
+        );
+      }
     });
 
-    testWidgets("each axis card says 우수 · 표준 · 부족, or — for a squat's arms", (
-      tester,
-    ) async {
+    testWidgets("each part's pill says 우수 · 표준 · 부족, or 측정 안 됨 on a "
+        "hatched bar for a squat's arms", (tester) async {
       final report = feedbackReport(
         exercise: ExerciseType.squat,
         depths: const [0.95, 0.95, 0.95, 0.95],
@@ -274,56 +290,122 @@ void main() {
         expect(find.text(axis.label), findsOneWidget);
       }
       // No arms in a squat, and these reps kept no descent time.
-      expect(find.text('—'), findsNWidgets(2));
+      expect(find.text('측정 안 됨'), findsNWidgets(2));
+      expect(find.byKey(const ValueKey('report-axis-hatch')), findsNWidgets(2));
       expect(find.text('우수'), findsWidgets);
-      expect(find.bySemanticsLabel(RegExp('좌우 균형 측정 안 됨')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('템포 측정 안 됨')), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text('좌우 균형')).style!.color,
+        AppColors.inactive,
+      );
+      expect(find.bySemanticsLabel('좌우 균형 측정 안 됨'), findsOneWidget);
+      expect(find.bySemanticsLabel('템포 측정 안 됨'), findsOneWidget);
     });
 
-    testWidgets('이번 경기 유형 names the pace with the first and last thirds', (
-      tester,
-    ) async {
+    testWidgets('이번 경기 유형 is its own section: the pace, its icon and the '
+        'first and last thirds in 회', (tester) async {
       // Reps at 2, 4, ..., 12 s: four in the first third, none in the last.
       await show(tester, feedbackReport(depths: List.filled(6, 1.2)));
       expect(find.text('초반 집중형'), findsOneWidget);
-      expect(find.text('0–10초 4회 · 20–30초 0회'), findsOneWidget);
+      expect(find.byIcon(ReportIcons.falling), findsOneWidget);
+      expect(find.text('처음 10초'), findsOneWidget);
+      expect(find.text('마지막 10초'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('이번 경기 유형 초반 집중형, 처음 10초 4회, 마지막 10초 0회'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('highlights: reached lines with a check, the next goal '
-        'without', (tester) async {
+    for (final (late, icon) in [
+      (true, ReportIcons.rising),
+      (false, ReportIcons.flat),
+    ]) {
+      testWidgets('the pace icon: ${late ? 'late' : 'steady'}', (tester) async {
+        await show(
+          tester,
+          feedbackReport(
+            // Late: reps at 2, 11, 20 and 29 s, one in the first third and
+            // two in the last. Steady: 2, 12 and 22 s, one in each.
+            depths: List.filled(late ? 4 : 3, 1.2),
+            repGap: late ? 9 : 10,
+          ),
+        );
+        expect(find.byIcon(icon), findsOneWidget);
+      });
+    }
+
+    testWidgets('highlights as badge cards: each kind its icon, the next goal '
+        'grey, at one width', (tester) async {
       await show(
         tester,
         feedbackReport(depths: List.filled(6, 1.2)),
         kept: earlier([4, 7]),
       );
       expect(find.text('이번 경기 성과'), findsOneWidget);
-      expect(find.text('첫 10초 무효 없이 4회'), findsOneWidget);
-      expect(find.text('최근 평균보다 1회 더'), findsOneWidget);
-      expect(find.text('개인 최고까지 2회'), findsOneWidget);
-      Finder checkIn(String line) => find.descendant(
-        of: find.ancestor(of: find.text(line), matching: find.byType(Row)),
-        matching: find.byIcon(Icons.check_rounded),
+      for (final (line, icon) in [
+        ('첫 10초 무효 없이 4회', ReportIcons.target),
+        ('최근 평균보다 1회 더', ReportIcons.rising),
+        ('개인 최고까지 2회', ReportIcons.trophy),
+      ]) {
+        final card = find.ancestor(
+          of: find.text(line),
+          matching: find.byType(ReportBadgeCard),
+        );
+        expect(
+          find.descendant(of: card, matching: find.byIcon(icon)),
+          findsOneWidget,
+          reason: line,
+        );
+      }
+      final next = tester.widget<ReportBadgeCard>(
+        find.ancestor(
+          of: find.text('개인 최고까지 2회'),
+          matching: find.byType(ReportBadgeCard),
+        ),
       );
-      expect(checkIn('최근 평균보다 1회 더'), findsOneWidget);
-      expect(checkIn('개인 최고까지 2회'), findsNothing);
+      expect(next.achieved, isFalse);
+      final widths = {
+        for (final e in find.byType(ReportBadgeCard).evaluate())
+          tester.getSize(find.byElementPredicate((x) => x == e)).width,
+      };
+      expect(widths, hasLength(1));
     });
 
-    testWidgets('변화 shows the recent counted reps, their scores, round '
-        'lengths and dates, this battle last', (tester) async {
+    testWidgets('변화: the chart, then the table with the dates, the form '
+        'scores and the round lengths in their units, this battle last', (
+      tester,
+    ) async {
       await show(
         tester,
         feedbackReport(depths: List.filled(6, 1.2)),
         kept: earlier([4, 5]),
       );
-      expect(find.text('변화'), findsOneWidget);
       expect(find.text('최근 3경기 · 인정 횟수'), findsOneWidget);
       expect(find.bySemanticsLabel('최근 3경기 인정 횟수: 5, 4, 6'), findsOneWidget);
+      final chart = tester.widget<ReportTrendChart>(
+        find.byType(ReportTrendChart),
+      );
+      expect(chart.values, [5, 4, 6]);
+      expect(chart.labels, ['11.13', '11.14', '이번']);
+      expect(chart.unit, '회');
+      // The head row took the old bottom row of dates.
+      expect(find.text('항목'), findsOneWidget);
       expect(find.text('11.13'), findsOneWidget);
       expect(find.text('11.14'), findsOneWidget);
       expect(find.text('이번'), findsOneWidget);
-      // Rounds of any length are compared, so each one's length shows.
+      expect(find.text('날짜'), findsNothing);
       expect(find.text('경기 시간'), findsOneWidget);
       expect(find.text('30초'), findsNWidgets(3));
+      expect(
+        find.descendant(
+          of: find.byType(ReportTrendTable),
+          matching: find.textContaining(RegExp(r'^\d+점$')),
+        ),
+        findsNWidgets(3),
+      );
+      expect(
+        tester.getRect(find.text('항목')).top,
+        greaterThan(tester.getRect(find.byType(ReportTrendChart)).bottom),
+      );
     });
 
     testWidgets('the coach line is how to fix the first issue', (tester) async {
@@ -344,6 +426,25 @@ void main() {
           .join();
       expect(said, contains('‘${issue.title}’'));
       expect(said, endsWith(issue.fix ?? issue.detail));
+    });
+
+    testWidgets("the coach is the played character's face and voice; a "
+        'report that kept none talks as GYM마우스', (tester) async {
+      await show(
+        tester,
+        FormReport.fromJson(
+          feedbackReport().toJson()..['characterId'] = 'seal',
+        ),
+      );
+      var bubble = tester.widget<ReportCoachBubble>(
+        find.byType(ReportCoachBubble),
+      );
+      expect((bubble.characterId, bubble.name), ('seal', '물렁범'));
+      await show(tester, feedbackReport());
+      bubble = tester.widget<ReportCoachBubble>(find.byType(ReportCoachBubble));
+      expect(bubble.characterId, 'mouse');
+      expect(bubble.name, CoachVoice.of('mouse').name);
+      expect(bubble.pieces.map((p) => p.text).join(), contains('찍!'));
     });
 
     testWidgets("opened with only a report, it reads the kept battles from the "
@@ -371,7 +472,7 @@ void main() {
       await tester.pump();
       expect(find.text('최근 평균과 비교'), findsOneWidget);
       // 6 counted reps against the kept battle's 4.
-      expect(find.text('+2'), findsWidgets);
+      expect(find.text('+2회'), findsOneWidget);
     });
 
     testWidgets('opened with only a report and no store, it still shows the '
@@ -379,14 +480,14 @@ void main() {
       phone(tester, height: 4000);
       await tester.pumpWidget(app(FeedbackScreen(report: _report)));
       await tester.pump();
-      expect(find.text('자세 점수'), findsOneWidget);
+      expect(find.text('FORM SCORE'), findsOneWidget);
       expect(find.text('최근 평균과 비교'), findsNothing);
     });
   });
 
   group('the report reads honestly (P14 review)', () {
-    testWidgets('an axis above and one below the recent mean show ▲ and ▼ '
-        'with the points', (tester) async {
+    testWidgets('a part above and one below the recent mean show ▲ and ▼ '
+        'with the points, without a tab to tap', (tester) async {
       // Before: every rep deep (depth 1.0) but 2 of 6 rejected (accuracy
       // 0.67). Now: 4 of 4 counted (1.0) at good depth only (0.67).
       final before = feedbackReport(
@@ -395,57 +496,35 @@ void main() {
         endedAt: DateTime(2026, 11, 14, 9, 5),
       );
       await show(tester, feedbackReport(), kept: [before]);
-      await tester.tap(find.text('최근 평균과 비교'));
-      await tester.pump();
       expect(find.text('▲ 33'), findsOneWidget);
       expect(find.text('▼ 33'), findsOneWidget);
+      expect(find.text('평균'), findsWidgets);
+      expect(ReportAxisRow.changeText(0), '평균');
     });
 
-    testWidgets('an unmeasured axis is left out of the pentagon, not drawn '
-        'at the centre', (tester) async {
-      const size = Size(300, 260);
-      final center = size.center(Offset.zero);
-      final radius = size.shortestSide / 2 - 44;
-      // Inside the chord that skips 좌우 균형 (the fifth corner), outside a
-      // shape that dips to the centre there.
-      final nearBalance =
-          center +
-          Offset.fromDirection(198 * 3.141592653589793 / 180, radius * 0.2);
-      final full = {for (final a in ReportAxis.values) a: 1.0};
-      final squat = Map.of(full)..remove(ReportAxis.balance);
-      final shape = AppColors.ink.withValues(alpha: 0.78);
-      ReportRadarPainter painter(Map<ReportAxis, double> values) =>
-          ReportRadarPainter(
-            values: values,
-            labelStyle: AppTheme.dark.textTheme.reportCardTitle,
-          );
-      expect(
-        (Canvas c) => painter(squat).paint(c, size),
-        paints
-          // the three rings and the five spokes, then the shape
-          ..path()
-          ..path()
-          ..path()
-          ..line()
-          ..line()
-          ..line()
-          ..line()
-          ..line()
-          ..path(color: shape, includes: [nearBalance]),
+    testWidgets('a part not measured is a hatched bar with no fill, not a bar '
+        'at 0', (tester) async {
+      await show(
+        tester,
+        feedbackReport(exercise: ExerciseType.squat, depths: const [0.95]),
+      );
+      final row = find.ancestor(
+        of: find.text('좌우 균형'),
+        matching: find.byType(ReportAxisRow),
       );
       expect(
-        (Canvas c) => painter({...squat, ReportAxis.balance: 0}).paint(c, size),
-        paints
-          // the three rings and the five spokes, then the shape
-          ..path()
-          ..path()
-          ..path()
-          ..line()
-          ..line()
-          ..line()
-          ..line()
-          ..line()
-          ..path(color: shape, excludes: [nearBalance]),
+        find.descendant(
+          of: row,
+          matching: find.byKey(const ValueKey('report-axis-hatch')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.byKey(const ValueKey('report-axis-fill')),
+        ),
+        findsNothing,
       );
     });
 
@@ -459,8 +538,12 @@ void main() {
           round: const Duration(seconds: 17),
         ),
       );
-      // Reps at 2, 4, ..., 12 s: two before 5.7 s, one after 11.3 s.
-      expect(find.text('0–6초 2회 · 11–17초 1회'), findsOneWidget);
+      // Reps at 2, 4, ..., 12 s: two before 5.7 s, one after 11.3 s; the
+      // thirds are 6, 5 and 6 s long.
+      expect(
+        find.bySemanticsLabel(RegExp(r'처음 6초 2회, 마지막 6초 1회$')),
+        findsOneWidget,
+      );
       expect(find.text('첫 6초 무효 없이 2회'), findsOneWidget);
       expect(find.textContaining('17초'), findsWidgets);
       await openDetail(tester);
@@ -470,11 +553,15 @@ void main() {
       expect(find.text('6–11초'), findsOneWidget);
     });
 
-    testWidgets('the way into the detail is announced as a button', (
+    testWidgets('the way into the detail is an ink button, announced as one', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
       await show(tester, feedbackReport());
+      expect(
+        tester.widget<ReportWideButton>(find.byType(ReportWideButton)).tone,
+        ReportButtonTone.ink,
+      );
       expect(
         tester.getSemantics(find.text('자세 분석 자세히 보기')),
         matchesSemantics(
@@ -483,6 +570,8 @@ void main() {
           hasTapAction: true,
           isFocusable: true,
           hasFocusAction: true,
+          hasEnabledState: true,
+          isEnabled: true,
         ),
       );
       semantics.dispose();
@@ -507,7 +596,10 @@ void main() {
     expect(find.text('입력한 체중 80 kg으로 계산했어요'), findsOneWidget);
     expect(find.textContaining('추정했어요'), findsNothing);
     expect(find.textContaining('kg 기준'), findsNothing);
-    expect(find.text('${(6 * 80 * 0.64).round()}'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('^들어 올린 무게 ${(6 * 80 * 0.64).round()}kg')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('an entered weight with a decimal is named as entered, as the '
@@ -537,7 +629,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(FeedbackDetailScreen), findsNothing);
-      expect(find.text('자세 점수'), findsOneWidget);
+      expect(find.text('FORM SCORE'), findsOneWidget);
     });
 
     testWidgets('an issue shows its side-view example, without the front-view '
@@ -692,15 +784,19 @@ void main() {
     });
   });
 
-  for (final (exercise, scale) in [
-    (ExerciseType.pushUp, 1.3),
-    (ExerciseType.pushUp, 2.0),
-    (ExerciseType.squat, 1.3),
-    (ExerciseType.squat, 2.0),
+  for (final (exercise, scale, width) in [
+    (ExerciseType.pushUp, 1.3, 360.0),
+    (ExerciseType.pushUp, 2.0, 360.0),
+    (ExerciseType.squat, 1.3, 360.0),
+    (ExerciseType.squat, 2.0, 360.0),
+    (ExerciseType.pushUp, 1.3, 320.0),
+    (ExerciseType.squat, 1.3, 320.0),
   ]) {
-    testWidgets('${exercise.name} at ${scale}x text on a 360 x 780 phone: '
-        'nothing overflows on the report or the detail', (tester) async {
-      tester.view.physicalSize = const Size(360, 780);
+    testWidgets('${exercise.name} at ${scale}x text on a ${width.round()} x '
+        '780 phone: nothing overflows on the report or the detail', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 780);
       tester.view.devicePixelRatio = 1;
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.view.reset);

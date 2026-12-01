@@ -16,7 +16,8 @@ import '../services/user/user_repository.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/feedback_viewmodel.dart';
 import '../widgets/body_weight_note.dart';
-import '../widgets/coach_parts.dart';
+import '../widgets/report_charts.dart';
+import '../widgets/report_parts.dart';
 import '../widgets/feedback_charts.dart';
 import '../widgets/feedback_parts.dart';
 import '../widgets/form_fault_clip.dart';
@@ -119,16 +120,30 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       history = state.history;
     }
     final report = widget.report;
+    // The character that played; a report that kept none talks as the
+    // mouse, as the team's rule (A20 spec 3.7).
+    final voice = CoachVoice.of(report.characterId ?? CharacterRig.defaultId);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.only(bottom: AppSpacing.s24),
           children: [
-            const _Header(title: 'REPORT', number: true),
-            _ScoreSection(report: report, metrics: metrics, history: history),
+            // A20 spec 3.1: the date only in the ink head.
+            ReportHeaderBand(date: reportDate(report.endedAt)),
+            ReportScorePanel(
+              tag: 'FORM SCORE',
+              line:
+                  '${report.exercise.koreanName} · '
+                  'vs ${report.opponentName} · ${report.roundLength.inSeconds}초',
+              score: metrics.score,
+              change: history.scoreChange(metrics),
+              label: '자세 점수',
+            ),
             _gap,
             _FormSection(report: report, metrics: metrics, history: history),
+            _gap,
+            _PaceSection(metrics: metrics),
             _gap,
             _ExerciseSection(metrics: metrics, history: history),
             ..._highlights(metrics, history),
@@ -136,10 +151,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             _TrendSection(history: history),
             _gap,
             _CoachSection(
-              line: form.coachLine(
-                metrics,
-                CoachVoice.of(report.characterId ?? CharacterRig.defaultId),
-              ),
+              voice: voice,
+              line: form.coachLine(metrics, voice),
               onDetail: () => Navigator.push<void>(
                 context,
                 MaterialPageRoute(
@@ -166,9 +179,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
 const _gap = SizedBox(height: AppSpacing.s8);
 
-/// A white band the width of the screen: every part of the report is one.
+/// A white band the width of the screen: every part of 자세 분석 자세히 보기
+/// is one.
 class _Section extends StatelessWidget {
-  const _Section({required this.child, this.padding = _padding});
+  const _Section({required this.child});
 
   static const _padding = EdgeInsets.fromLTRB(
     AppSpacing.s20,
@@ -178,12 +192,11 @@ class _Section extends StatelessWidget {
   );
 
   final Widget child;
-  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: AppColors.card,
-    child: Padding(padding: padding, child: child),
+    child: Padding(padding: _padding, child: child),
   );
 }
 
@@ -224,12 +237,9 @@ class _SectionTitle extends StatelessWidget {
 
 /// Back, and the screen's name.
 class _Header extends StatelessWidget {
-  const _Header({required this.title, this.number = false, this.trailing});
+  const _Header({required this.title, this.trailing});
 
   final String title;
-
-  /// Whether [title] is set in the number font, as "REPORT" is.
-  final bool number;
   final String? trailing;
 
   @override
@@ -248,12 +258,7 @@ class _Header extends StatelessWidget {
               color: AppColors.textPrimary,
               icon: const Icon(Icons.chevron_left_rounded),
             ),
-            Expanded(
-              child: Text(
-                title,
-                style: number ? text.feedbackTag : text.reportCardTitle,
-              ),
-            ),
+            Expanded(child: Text(title, style: text.reportCardTitle)),
             if (trailing != null)
               Flexible(
                 child: Padding(
@@ -281,129 +286,11 @@ String reportDate(DateTime time) {
       '(${days[t.weekday - 1]}) ${two(t.hour)}:${two(t.minute)}';
 }
 
-/// A small signed number on a tint: lime-tinted when it went up.
-class _DeltaChip extends StatelessWidget {
-  const _DeltaChip(this.value, {this.decimals = 0});
-
-  final double value;
-  final int decimals;
-
-  static String format(double value, int decimals) {
-    final rounded = value.toStringAsFixed(decimals);
-    if (double.parse(rounded) == 0) return (0.0).toStringAsFixed(decimals);
-    return value > 0 ? '+$rounded' : '−${rounded.substring(1)}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final up = double.parse(value.toStringAsFixed(decimals)) > 0;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: up ? AppColors.selectedFill : AppColors.cardHigh,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.small)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s8,
-          vertical: AppSpacing.s4,
-        ),
-        child: Text(format(value, decimals), style: text.coachChipNumber),
-      ),
-    );
-  }
-}
-
-/// The date, then the form score with its change against the recent mean.
-class _ScoreSection extends StatelessWidget {
-  const _ScoreSection({
-    required this.report,
-    required this.metrics,
-    required this.history,
-  });
-
-  final FormReport report;
-  final ReportMetrics metrics;
-  final ReportHistory history;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final score = metrics.score;
-    final change = history.scoreChange(metrics);
-    final seconds = report.roundLength.inSeconds;
-    return ColoredBox(
-      color: AppColors.card,
-      child: Column(
-        children: [
-          const Divider(height: 1, color: AppColors.border),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
-            child: Text(reportDate(report.endedAt), style: text.archiveLabel),
-          ),
-          const Divider(height: 1, color: AppColors.cardHigh),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s20,
-              AppSpacing.s20,
-              AppSpacing.s20,
-              AppSpacing.s20,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: AppSpacing.s8,
-                        runSpacing: AppSpacing.s4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text('자세 점수', style: text.reportCardTitle),
-                          if (change != null) _DeltaChip(change),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.s4),
-                      Text(
-                        '${report.exercise.koreanName} · '
-                        'vs ${report.opponentName} · $seconds초',
-                        style: text.feedbackMeta,
-                      ),
-                    ],
-                  ),
-                ),
-                Semantics(
-                  container: true,
-                  label: score == null ? '자세 점수 없음' : '자세 점수 $score점',
-                  child: ExcludeSemantics(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          score == null ? '—' : '$score',
-                          style: text.reportMyScore,
-                        ),
-                        const SizedBox(width: AppSpacing.s4),
-                        Text('점', style: text.reportCardTitle),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 자세 분석: the pentagon of the five axes, their status cards and the
-/// battle's pace type. With earlier battles, 최근 평균과 비교 lays their mean
-/// over the pentagon and adds the change to each card.
-class _FormSection extends StatefulWidget {
+/// 자세 분석 (A20 spec 3.2, `Rp2B`): a bar per part of the form score in
+/// the parts' order, its grade and, with earlier battles, a mark at their
+/// mean and the change from it. No tabs: this battle and the mean show
+/// together.
+class _FormSection extends StatelessWidget {
   const _FormSection({
     required this.report,
     required this.metrics,
@@ -414,379 +301,159 @@ class _FormSection extends StatefulWidget {
   final ReportMetrics metrics;
   final ReportHistory history;
 
-  @override
-  State<_FormSection> createState() => _FormSectionState();
-}
-
-class _FormSectionState extends State<_FormSection> {
-  bool _compare = false;
-
-  static const _radarHeight = 260.0;
+  static ReportGrade gradeOf(ReportStatus? status) => switch (status) {
+    ReportStatus.high => ReportGrade.high,
+    ReportStatus.standard => ReportGrade.standard,
+    ReportStatus.low => ReportGrade.low,
+    null => ReportGrade.unmeasured,
+  };
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final metrics = widget.metrics, history = widget.history;
-    final report = widget.report;
-    final compare = _compare && history.hasHistory;
-    final pace = metrics.pace;
-    final bounds = metrics.splitBounds;
-    final split = metrics.splitValid;
-    return _Section(
+    final compare = history.hasHistory;
+    return ReportSection(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionTitle(
+          ReportSectionTitle(
             '자세 분석',
             detail: '인정 ${report.validReps} · 무효 ${report.invalidReps}',
           ),
-          if (history.hasHistory) ...[
-            const SizedBox(height: AppSpacing.s12),
-            _Segments(
-              labels: const ['이번 경기', '최근 평균과 비교'],
-              selected: compare ? 1 : 0,
-              onSelect: (i) => setState(() => _compare = i == 1),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.s8),
-          Semantics(
-            container: true,
-            label: [
-              '자세 오각형',
-              for (final axis in ReportAxis.values)
-                '${axis.label} ${metrics.statusOf(axis)?.label ?? '측정 안 됨'}',
-            ].join(', '),
-            child: ExcludeSemantics(
-              child: SizedBox(
-                height: _radarHeight,
-                child: CustomPaint(
-                  painter: ReportRadarPainter(
-                    values: metrics.axes,
-                    mean: compare ? history.meanAxes : null,
-                    labelStyle: text.reportCardTitle,
-                    textScaler: _chartScaler(context),
-                  ),
-                ),
-              ),
-            ),
-          ),
           if (compare) ...[
-            const _RadarLegend(),
-            const SizedBox(height: AppSpacing.s8),
+            const SizedBox(height: ReportAxisRow.gap),
+            const ReportAxisLegend(meanLabel: '최근 5경기 평균'),
           ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (i, axis) in ReportAxis.values.indexed) ...[
-                if (i > 0) const SizedBox(width: AppSpacing.s4),
-                Expanded(
-                  child: _AxisCard(
-                    axis: axis,
-                    status: metrics.statusOf(axis),
-                    change: compare ? history.axisChange(metrics, axis) : null,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s16),
-          const Divider(height: 1, color: AppColors.cardHigh),
-          const SizedBox(height: AppSpacing.s12),
-          Text('이번 경기 유형', style: text.feedbackMeta),
-          const SizedBox(height: AppSpacing.s8),
-          Row(
-            children: [
-              DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: AppColors.selectedFill,
-                  borderRadius: BorderRadius.all(
-                    Radius.circular(AppRadius.small),
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s12,
-                    vertical: AppSpacing.s4,
-                  ),
-                  child: Text(pace.label, style: text.reportCardTitle),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s12),
-              Expanded(
-                child: Text(
-                  '${bounds[0]}–${bounds[1]}초 ${split.first}회 · '
-                  '${bounds[2]}–${bounds[3]}초 ${split.last}회',
-                  style: text.feedbackMeta,
-                ),
-              ),
-            ],
-          ),
+          const SizedBox(height: ReportAxisRow.gap),
+          for (final axis in ReportAxis.values)
+            ReportAxisRow(
+              name: axis.label,
+              value: metrics.axes[axis],
+              grade: gradeOf(metrics.statusOf(axis)),
+              gradeLabel: metrics.statusOf(axis)?.label ?? '측정 안 됨',
+              mean: compare && metrics.axes.containsKey(axis)
+                  ? history.meanAxes[axis]
+                  : null,
+              change: compare ? history.axisChange(metrics, axis) : null,
+            ),
         ],
       ),
     );
   }
 }
 
-/// Two or three choices on one grey rail; the chosen one on white.
-class _Segments extends StatelessWidget {
-  const _Segments({
-    required this.labels,
-    required this.selected,
-    required this.onSelect,
-  });
+/// 이번 경기 유형 (A20 spec 3.3, `Rp3C`): an ink box with the pace's line,
+/// its name, and the first and last thirds' counts.
+class _PaceSection extends StatelessWidget {
+  const _PaceSection({required this.metrics});
 
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onSelect;
+  final ReportMetrics metrics;
 
-  /// The design system's smallest tap target.
-  static const _height = 48.0;
+  static const _box = 44.0;
+  static const _boxRadius = 12.0;
+  static const _icon = 24.0;
+  static const _arrow = 16.0;
+  static const _numberGap = 6.0;
+  static const _nameGap = 2.0;
+  static const _countsShare = 0.5;
+
+  static IconData iconOf(ReportPace pace) => switch (pace) {
+    ReportPace.late => ReportIcons.rising,
+    ReportPace.early => ReportIcons.falling,
+    ReportPace.steady => ReportIcons.flat,
+  };
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.cardHigh,
-        borderRadius: BorderRadius.all(Radius.circular(AppRadius.small)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s4),
-        child: Row(
-          children: [
-            for (final (i, label) in labels.indexed)
-              Expanded(
-                child: Semantics(
-                  selected: i == selected,
-                  button: true,
-                  child: InkWell(
-                    onTap: () => onSelect(i),
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(AppRadius.small),
-                    ),
-                    child: Ink(
-                      height: _height,
-                      decoration: BoxDecoration(
-                        color: i == selected ? AppColors.card : null,
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(AppRadius.small),
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          label,
-                          style: text.archiveLabel.copyWith(
-                            color: i == selected
-                                ? AppColors.textPrimary
-                                : AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
+    final bounds = metrics.splitBounds;
+    final split = metrics.splitValid;
+    final quiet = AppColors.textSecondary;
+    Widget count(int value, String name, {required bool last}) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ReportNumber(
+          value: '$value',
+          unit: '회',
+          unitGap: 1,
+          style: text.statsCount.copyWith(color: last ? AppColors.ink : quiet),
+          unitStyle: text.coachSmall.copyWith(
+            color: last ? AppColors.ink : quiet,
+          ),
+        ),
+        Text(name, style: text.feedbackAxis.copyWith(color: quiet)),
+      ],
+    );
+    final first = '처음 ${bounds[1] - bounds[0]}초';
+    final lastName = '마지막 ${bounds[3] - bounds[2]}초';
+    final width = MediaQuery.sizeOf(context).width - 2 * AppSpacing.s20;
+    return ReportSection(
+      child: Semantics(
+        container: true,
+        label:
+            '이번 경기 유형 ${metrics.pace.label}, '
+            '$first ${split.first}회, $lastName ${split.last}회',
+        child: ExcludeSemantics(
+          child: Row(
+            children: [
+              SizedBox.square(
+                dimension: _box,
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    color: AppColors.ink,
+                    borderRadius: BorderRadius.all(Radius.circular(_boxRadius)),
+                  ),
+                  child: Icon(
+                    iconOf(metrics.pace),
+                    size: _icon,
+                    color: AppColors.accent,
                   ),
                 ),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RadarLegend extends StatelessWidget {
-  const _RadarLegend();
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    Widget swatch(Color color, {List<int>? dashes}) => SizedBox(
-      width: AppSpacing.s16,
-      height: AppSpacing.s8,
-      child: CustomPaint(
-        painter: FeedbackLegendLine(color: color, dashes: dashes),
-      ),
-    );
-    Widget item(Widget mark, String label) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        mark,
-        const SizedBox(width: AppSpacing.s4),
-        Text(label, style: text.feedbackMeta),
-      ],
-    );
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: AppSpacing.s16,
-      runSpacing: AppSpacing.s4,
-      children: [
-        item(swatch(AppColors.ink), '이번 경기'),
-        item(swatch(AppColors.statusGood, dashes: const [4, 3]), '최근 5경기 평균'),
-      ],
-    );
-  }
-}
-
-/// One axis under the pentagon: its name, its status and, when comparing,
-/// the change from the recent mean in points of 100.
-class _AxisCard extends StatelessWidget {
-  const _AxisCard({required this.axis, required this.status, this.change});
-
-  final ReportAxis axis;
-  final ReportStatus? status;
-  final int? change;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final status = this.status, change = this.change;
-    final low = status == ReportStatus.low;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: low ? AppColors.selectedFill : AppColors.card,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.small)),
-        border: Border.all(color: low ? AppColors.warning : AppColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: AppSpacing.s8,
-          horizontal: AppSpacing.s4,
-        ),
-        child: Column(
-          children: [
-            Text(
-              axis.label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              style: text.statsAxis,
-            ),
-            const SizedBox(height: AppSpacing.s4),
-            Text(status?.label ?? '—', style: text.reportCardTitle),
-            if (change != null)
-              Text(
-                change == 0
-                    ? '평균'
-                    : change > 0
-                    ? '▲ $change'
-                    : '▼ ${-change}',
-                style: text.coachChipNumber.copyWith(
-                  color: change < 0
-                      ? AppColors.textSecondary
-                      : AppColors.textPrimary,
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '이번 경기 유형',
+                      style: text.coachSmall.copyWith(color: quiet),
+                    ),
+                    const SizedBox(height: _nameGap),
+                    Text(metrics.pace.label, style: text.reportPaceName),
+                  ],
                 ),
               ),
-          ],
+              const SizedBox(width: AppSpacing.s8),
+              // The counts keep their size up to half the row, then shrink.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: width * _countsShare),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      count(split.first, first, last: false),
+                      const SizedBox(width: _numberGap),
+                      Icon(ReportIcons.arrow, size: _arrow, color: quiet),
+                      const SizedBox(width: _numberGap),
+                      count(split.last, lastName, last: true),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// The five-axis pentagon: three grey rings, the battle's shape in ink and,
-/// with [mean], the recent mean dashed in green. Axis names sit around it.
-/// An axis that was not measured is left out of the shape, which joins the
-/// measured corners only, and its name is greyed: it is not drawn as 0.
-class ReportRadarPainter extends CustomPainter {
-  ReportRadarPainter({
-    required this.values,
-    required this.labelStyle,
-    this.mean,
-    this.textScaler = TextScaler.noScaling,
-  });
-
-  final Map<ReportAxis, double> values;
-  final Map<ReportAxis, double>? mean;
-  final TextStyle labelStyle;
-  final TextScaler textScaler;
-
-  /// Room left around the pentagon for the names.
-  static const _margin = 44.0;
-
-  Offset _point(Offset center, double radius, int i, double share) {
-    final angle = -1.5707963267948966 + i * 2 * 3.141592653589793 / 5;
-    return center + Offset.fromDirection(angle, radius * share.clamp(0.0, 1.0));
-  }
-
-  /// The closed shape through each corner with a share; corners without
-  /// one are skipped.
-  Path _shape(Offset center, double radius, List<double?> shares) {
-    final path = Path();
-    var first = true;
-    for (final (i, share) in shares.indexed) {
-      if (share == null) continue;
-      final p = _point(center, radius, i, share);
-      first ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-      first = false;
-    }
-    return path..close();
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2 - _margin;
-    final axes = ReportAxis.values;
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = AppColors.border;
-    for (final share in [1 / 3, 2 / 3, 1.0]) {
-      canvas.drawPath(
-        _shape(center, radius, List.filled(axes.length, share)),
-        ring,
-      );
-    }
-    for (var i = 0; i < axes.length; i++) {
-      canvas.drawLine(center, _point(center, radius, i, 1), ring);
-    }
-    final shares = [for (final a in axes) values[a]];
-    canvas.drawPath(
-      _shape(center, radius, shares),
-      Paint()..color = AppColors.ink.withValues(alpha: 0.78),
-    );
-    final mean = this.mean;
-    if (mean != null && mean.isNotEmpty) {
-      final dashed = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..color = AppColors.statusGood;
-      final path = _shape(center, radius, [
-        for (final a in axes) values.containsKey(a) ? mean[a] : null,
-      ]);
-      for (final metric in path.computeMetrics()) {
-        for (var d = 0.0; d < metric.length; d += 10) {
-          canvas.drawPath(metric.extractPath(d, d + 6), dashed);
-        }
-      }
-    }
-    for (final (i, axis) in axes.indexed) {
-      final painter = TextPainter(
-        text: TextSpan(
-          text: axis.label,
-          style: values.containsKey(axis)
-              ? labelStyle
-              : labelStyle.copyWith(color: AppColors.textMuted),
-        ),
-        textDirection: TextDirection.ltr,
-        textAlign: TextAlign.center,
-        textScaler: textScaler,
-      )..layout();
-      final at = _point(center, radius + _margin / 2 + 4, i, 1);
-      painter.paint(canvas, at - Offset(painter.width / 2, painter.height / 2));
-      painter.dispose();
-    }
-  }
-
-  @override
-  bool shouldRepaint(ReportRadarPainter old) =>
-      old.values != values ||
-      old.mean != mean ||
-      old.labelStyle != labelStyle ||
-      old.textScaler != textScaler;
-}
-
-/// 운동 분석: the counted reps and the estimated calories and lifted weight,
-/// each with its change from the recent mean and its place on the 평균
-/// 이하 · 평균 · 평균 이상 bar; under the rows, once, the body weight the
-/// estimates use (A18 spec 12.4).
+/// 운동 분석 (A20 spec 3.4, `Rp4A`): the counted reps, the estimated
+/// calories and lifted weight as three number cards, each with its change
+/// from the recent mean; under them, once, the body weight the estimates
+/// use (A18 spec 12.4).
 class _ExerciseSection extends StatelessWidget {
   const _ExerciseSection({required this.metrics, required this.history});
 
@@ -795,55 +462,69 @@ class _ExerciseSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    _ExerciseRow word(ReportRow row) => switch (row.kind) {
-      ReportRowKind.validReps => _ExerciseRow(
-        label: '인정 횟수',
-        value: '${row.value.round()}',
-        unit: '회',
-        change: row.change,
-        bar: row.bar,
-      ),
-      ReportRowKind.kcal => _ExerciseRow(
-        label: '예상 소모 칼로리',
-        value: row.value.toStringAsFixed(1),
-        unit: 'kcal',
-        change: row.change,
-        decimals: 1,
-        bar: row.bar,
-      ),
-      ReportRowKind.liftedKg => _ExerciseRow(
-        label: '들어 올린 무게',
-        value: '${row.value.round()}',
-        unit: 'kg',
-        change: row.change,
-        bar: row.bar,
-      ),
-    };
-    final rows = [for (final row in history.rowsOf(metrics)) word(row)];
-    return _Section(
-      padding: const EdgeInsets.only(top: AppSpacing.s20),
+    ReportStatTile tile(ReportRow row) {
+      final change = row.change;
+      final (
+        icon,
+        name,
+        value,
+        unit,
+        changeUnit,
+        decimals,
+      ) = switch (row.kind) {
+        ReportRowKind.validReps => (
+          ReportIcons.reps,
+          '인정 횟수',
+          '${row.value.round()}',
+          '회',
+          '회',
+          0,
+        ),
+        ReportRowKind.kcal => (
+          ReportIcons.fire,
+          '예상 소모 칼로리',
+          row.value.toStringAsFixed(1),
+          'kcal',
+          ' kcal',
+          1,
+        ),
+        ReportRowKind.liftedKg => (
+          ReportIcons.dumbbell,
+          '들어 올린 무게',
+          '${row.value.round()}',
+          'kg',
+          ' kg',
+          0,
+        ),
+      };
+      return ReportStatTile(
+        icon: icon,
+        name: name,
+        value: value,
+        unit: unit,
+        change: change == null
+            ? null
+            : ReportDeltaChip.of(change, decimals: decimals, unit: changeUnit),
+      );
+    }
+
+    return ReportSection(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.s20),
-            child: _SectionTitle('운동 분석'),
+          ReportSectionTitle(
+            '운동 분석',
+            detail: history.hasHistory ? '최근 평균과 비교' : null,
+            smallDetail: true,
           ),
-          for (final (i, row) in rows.indexed) ...[
-            if (i > 0) const Divider(height: 1, color: AppColors.cardHigh),
-            row,
-          ],
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s20,
-              0,
-              AppSpacing.s20,
-              AppSpacing.s16,
-            ),
-            child: BodyWeightNote(
-              weightKg: metrics.weightKg,
-              assumed: metrics.weightAssumed,
-            ),
+          const SizedBox(height: AppSpacing.s12),
+          ReportTileRow(
+            children: [for (final row in history.rowsOf(metrics)) tile(row)],
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          BodyWeightNote(
+            weightKg: metrics.weightKg,
+            assumed: metrics.weightAssumed,
           ),
         ],
       ),
@@ -851,244 +532,54 @@ class _ExerciseSection extends StatelessWidget {
   }
 }
 
-class _ExerciseRow extends StatelessWidget {
-  const _ExerciseRow({
-    required this.label,
-    required this.value,
-    required this.unit,
-    this.change,
-    this.decimals = 0,
-    this.bar,
-  });
-
-  final String label;
-  final String value;
-  final String unit;
-  final double? change;
-  final int decimals;
-
-  /// The share of the bar up to the value; null without a mean to compare.
-  final double? bar;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final change = this.change, bar = this.bar;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s20,
-        vertical: AppSpacing.s16,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: text.feedbackMeta),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.end,
-                  spacing: AppSpacing.s4,
-                  children: [
-                    Text(value, style: text.archiveTotal),
-                    Text(unit, style: text.feedbackMeta),
-                  ],
-                ),
-                if (change != null) ...[
-                  const SizedBox(height: AppSpacing.s4),
-                  _DeltaChip(change, decimals: decimals),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.s12),
-          if (bar != null)
-            Expanded(
-              flex: 5,
-              child: Semantics(
-                container: true,
-                label: bar < 1 / 3
-                    ? '평균 이하'
-                    : bar <= 2 / 3
-                    ? '평균'
-                    : '평균 이상',
-                child: ExcludeSemantics(child: _AverageBar(share: bar)),
-              ),
-            )
-          else
-            const Spacer(flex: 5),
-        ],
-      ),
-    );
-  }
-}
-
-/// The 평균 이하 · 평균 · 평균 이상 bar in thirds, the middle one shaded,
-/// filled in green up to [share].
-class _AverageBar extends StatelessWidget {
-  const _AverageBar({required this.share});
-
-  final double share;
-
-  static const _height = 14.0;
-  static const _tick = 5.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ClipRRect(
-          borderRadius: const BorderRadius.all(
-            Radius.circular(AppRadius.small),
-          ),
-          child: SizedBox(
-            height: _height,
-            child: Stack(
-              children: [
-                const Positioned.fill(
-                  child: ColoredBox(color: AppColors.cardHigh),
-                ),
-                const Positioned.fill(
-                  child: Row(
-                    children: [
-                      Spacer(),
-                      Expanded(child: ColoredBox(color: AppColors.border)),
-                      Spacer(),
-                    ],
-                  ),
-                ),
-                FractionallySizedBox(
-                  widthFactor: share,
-                  heightFactor: 1,
-                  child: const DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.statusGood,
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(AppRadius.small),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(
-          height: _tick,
-          child: Row(
-            children: [
-              Spacer(),
-              VerticalDivider(width: 1, color: AppColors.inactive),
-              Spacer(),
-              VerticalDivider(width: 1, color: AppColors.inactive),
-              Spacer(),
-            ],
-          ),
-        ),
-        Row(
-          children: [
-            for (final (label, middle) in [
-              ('평균 이하', false),
-              ('평균', true),
-              ('평균 이상', false),
-            ])
-              Expanded(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: middle
-                      ? text.statsAxis.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        )
-                      : text.statsAxis,
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// 이번 경기 성과: what this battle reached, and the next thing to reach.
+/// 이번 경기 성과 (A20 spec 3.5, `Rp5B`): a badge card per line, side by
+/// side at the same width; the one not reached yet in grey.
 class _HighlightSection extends StatelessWidget {
   const _HighlightSection({required this.lines});
 
   final List<ReportHighlight> lines;
 
+  static IconData iconOf(ReportHighlightKind kind) => switch (kind) {
+    ReportHighlightKind.cleanStart => ReportIcons.target,
+    ReportHighlightKind.aboveMean => ReportIcons.rising,
+    ReportHighlightKind.best => ReportIcons.trophy,
+  };
+
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return _Section(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _SectionTitle('이번 경기 성과'),
-          const SizedBox(height: AppSpacing.s12),
-          Wrap(
-            spacing: AppSpacing.s8,
-            runSpacing: AppSpacing.s8,
-            children: [
-              for (final line in lines)
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: line.achieved
-                        ? AppColors.selectedFill
-                        : AppColors.cardHigh,
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(AppRadius.small),
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s12,
-                      vertical: AppSpacing.s8,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (line.achieved) ...[
-                          const Icon(
-                            Icons.check_rounded,
-                            size: AppSpacing.s16,
-                            color: AppColors.textPrimary,
-                          ),
-                          const SizedBox(width: AppSpacing.s4),
-                        ],
-                        Flexible(
-                          child: Text(
-                            line.text,
-                            style: text.archiveLabel.copyWith(
-                              color: line.achieved
-                                  ? AppColors.textPrimary
-                                  : AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ReportSection(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const ReportSectionTitle('이번 경기 성과'),
+        const SizedBox(height: AppSpacing.s12),
+        ReportTileRow(
+          children: [
+            for (final line in lines)
+              ReportBadgeCard(
+                icon: iconOf(line.kind),
+                text: line.text,
+                achieved: line.achieved,
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
 }
 
-/// 변화: counted reps of the latest battles, this one last, with the form
-/// scores and the dates under them.
+/// 변화 (A20 spec 3.6, `Rp7A`): the counted reps of the latest battles on
+/// gridlines from 0, this one last and lime, their mean dashed; under it
+/// the form scores and round lengths by date.
 class _TrendSection extends StatelessWidget {
   const _TrendSection({required this.history});
 
   final ReportHistory history;
 
-  static const _chartHeight = 130.0;
+  /// "11.29".
+  static String day(DateTime t) {
+    final l = t.toLocal();
+    return '${l.month}.${l.day.toString().padLeft(2, '0')}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1097,71 +588,55 @@ class _TrendSection extends StatelessWidget {
     // Without an earlier battle there is nothing to compare: the section
     // stays and says so (user, 2026-11-26).
     if (trend.length < 2) {
-      return _Section(
+      return ReportSection(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _SectionTitle('변화', detail: '인정 횟수'),
+            const ReportSectionTitle('변화', detail: '인정 횟수', smallDetail: true),
             const SizedBox(height: AppSpacing.s12),
             Text('비교 기록 없음', style: text.feedbackMeta),
           ],
         ),
       );
     }
-    String day(DateTime t) {
-      final l = t.toLocal();
-      return '${l.month}.${l.day.toString().padLeft(2, '0')}';
-    }
-
-    return _Section(
+    final dates = [
+      for (final (i, p) in trend.indexed)
+        i == trend.length - 1 ? '이번' : day(p.endedAt),
+    ];
+    return ReportSection(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionTitle('변화', detail: '최근 ${trend.length}경기 · 인정 횟수'),
-          const SizedBox(height: AppSpacing.s12),
-          Semantics(
-            container: true,
-            label:
+          ReportSectionTitle(
+            '변화',
+            detail: '최근 ${trend.length}경기 · 인정 횟수',
+            smallDetail: true,
+          ),
+          const SizedBox(height: ReportAxisRow.gap),
+          ReportTrendChart(
+            values: [for (final p in trend) p.validReps],
+            labels: dates,
+            unit: '회',
+            semanticsLabel:
                 '최근 ${trend.length}경기 인정 횟수: '
                 '${trend.map((p) => p.validReps).join(', ')}',
-            child: ExcludeSemantics(
-              child: SizedBox(
-                height: _chartHeight,
-                child: CustomPaint(
-                  painter: ReportTrendPainter(
-                    values: [for (final p in trend) p.validReps],
-                    labelStyle: text.coachChipNumber,
-                    textScaler: _chartScaler(context),
-                  ),
-                ),
+          ),
+          const SizedBox(height: ReportAxisRow.gap),
+          ReportTrendTable(
+            dates: dates,
+            rows: [
+              (
+                '자세 점수',
+                [for (final p in trend) p.score == null ? '—' : '${p.score}점'],
               ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s8),
-          const Divider(height: 1, color: AppColors.cardHigh),
-          const SizedBox(height: AppSpacing.s8),
-          _TrendRow(
-            label: '자세 점수',
-            cells: [for (final p in trend) p.score?.toString() ?? '—'],
-            style: text.coachChipNumber,
-          ),
-          const SizedBox(height: AppSpacing.s4),
-          _TrendRow(
-            label: '경기 시간',
-            cells: [
-              for (final p in trend)
-                '${(p.roundLength.inMilliseconds / 1000).round()}초',
+              (
+                '경기 시간',
+                [
+                  for (final p in trend)
+                    '${(p.roundLength.inMilliseconds / 1000).round()}초',
+                ],
+              ),
             ],
-            style: text.statsAxis,
-          ),
-          const SizedBox(height: AppSpacing.s4),
-          _TrendRow(
-            label: '날짜',
-            cells: [
-              for (final (i, p) in trend.indexed)
-                i == trend.length - 1 ? '이번' : day(p.endedAt),
-            ],
-            style: text.statsAxis,
           ),
         ],
       ),
@@ -1169,220 +644,43 @@ class _TrendSection extends StatelessWidget {
   }
 }
 
-class _TrendRow extends StatelessWidget {
-  const _TrendRow({
-    required this.label,
-    required this.cells,
-    required this.style,
-  });
-
-  final String label;
-  final List<String> cells;
-  final TextStyle style;
-
-  static const _labelWidth = 56.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Row(
-      children: [
-        SizedBox(
-          width: _labelWidth,
-          child: Text(label, style: text.statsAxis),
-        ),
-        for (final cell in cells)
-          Expanded(
-            child: Text(cell, textAlign: TextAlign.center, style: style),
-          ),
-      ],
-    );
-  }
-}
-
-/// The counted reps as a green line over their dashed mean, the last point
-/// filled, each value above its point.
-class ReportTrendPainter extends CustomPainter {
-  ReportTrendPainter({
-    required this.values,
-    required this.labelStyle,
-    this.textScaler = TextScaler.noScaling,
-  });
-
-  final List<int> values;
-  final TextStyle labelStyle;
-  final TextScaler textScaler;
-
-  /// Room left above and below the line for the values.
-  static const _pad = 20.0;
-
-  /// Where the line starts, past the 56-point label column of the rows
-  /// under the chart, so each point sits over its column.
-  static const _left = 56.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (values.length < 2) return;
-    final low = values.reduce((a, b) => a < b ? a : b).toDouble();
-    final high = values.reduce((a, b) => a > b ? a : b).toDouble();
-    final span = high - low == 0 ? 1.0 : high - low;
-    final column = (size.width - _left) / values.length;
-    Offset at(int i) => Offset(
-      _left + column * (i + 0.5),
-      size.height - _pad - (values[i] - low) / span * (size.height - 2 * _pad),
-    );
-    final mean = values.reduce((a, b) => a + b) / values.length;
-    final meanY =
-        size.height - _pad - (mean - low) / span * (size.height - 2 * _pad);
-    final dash = Paint()
-      ..color = AppColors.inactive
-      ..strokeWidth = 1;
-    for (var x = _left; x < size.width; x += 8) {
-      canvas.drawLine(Offset(x, meanY), Offset(x + 4, meanY), dash);
-    }
-    final line = Path()..moveTo(at(0).dx, at(0).dy);
-    for (var i = 1; i < values.length; i++) {
-      line.lineTo(at(i).dx, at(i).dy);
-    }
-    canvas.drawPath(
-      line,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..color = AppColors.statusGood,
-    );
-    for (var i = 0; i < values.length; i++) {
-      final last = i == values.length - 1;
-      canvas.drawCircle(
-        at(i),
-        last ? 6 : 4,
-        Paint()..color = last ? AppColors.statusGood : AppColors.card,
-      );
-      if (!last) {
-        canvas.drawCircle(
-          at(i),
-          4,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2
-            ..color = AppColors.statusGood,
-        );
-      }
-      final painter = TextPainter(
-        text: TextSpan(text: '${values[i]}', style: labelStyle),
-        textDirection: TextDirection.ltr,
-        textScaler: textScaler,
-      )..layout();
-      painter.paint(
-        canvas,
-        at(i) - Offset(painter.width / 2, painter.height + 8),
-      );
-      painter.dispose();
-    }
-  }
-
-  @override
-  bool shouldRepaint(ReportTrendPainter old) =>
-      old.values != values ||
-      old.labelStyle != labelStyle ||
-      old.textScaler != textScaler;
-}
-
-/// 코치 한마디, then the way into the evidence.
+/// 코치 한마디 (A20 spec 3.7, `Rp8A`): the played character's bubble, then
+/// the ink button into the evidence (자세 분석 자세히 보기).
 class _CoachSection extends StatelessWidget {
-  const _CoachSection({required this.line, required this.onDetail});
+  const _CoachSection({
+    required this.voice,
+    required this.line,
+    required this.onDetail,
+  });
 
+  final CoachVoice voice;
   final List<CoachPiece> line;
   final VoidCallback onDetail;
 
-  static const _avatar = 48.0;
+  static const _gap = 14.0;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return ColoredBox(
-      color: AppColors.card,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s20,
-              AppSpacing.s20,
-              AppSpacing.s20,
-              AppSpacing.s16,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const _SectionTitle('코치 한마디'),
-                const SizedBox(height: AppSpacing.s12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox.square(
-                      dimension: _avatar,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: AppColors.accent,
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(AppRadius.small),
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.sports_gymnastics_rounded,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.s12),
-                    Expanded(
-                      child: CoachMarkedText(
-                        pieces: line,
-                        style: text.feedbackBody,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: AppColors.cardHigh),
-          Semantics(
-            container: true,
-            button: true,
-            child: InkWell(
-              onTap: onDetail,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.s20,
-                  vertical: AppSpacing.s16,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text('자세 분석 자세히 보기', style: text.reportCardTitle),
-                    ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.textMuted,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ReportSection(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const ReportSectionTitle('코치 한마디'),
+        const SizedBox(height: _gap),
+        ReportCoachBubble(
+          characterId: voice.characterId,
+          name: voice.name,
+          pieces: line,
+        ),
+        const SizedBox(height: _gap),
+        ReportWideButton(
+          label: '자세 분석 자세히 보기',
+          onPressed: onDetail,
+          tone: ReportButtonTone.ink,
+        ),
+      ],
+    ),
+  );
 }
-
-/// The text size the charts' painted labels follow: the user's setting, up
-/// to 1.5 times, so the names still fit around the pentagon and over the
-/// trend line.
-TextScaler _chartScaler(BuildContext context) =>
-    MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5);
 
 /// What the depth is called and measured in for an exercise, in the
 /// analyzer's own words.

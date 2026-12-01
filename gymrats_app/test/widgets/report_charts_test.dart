@@ -1,0 +1,338 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymrats_app/theme/app_theme.dart';
+import 'package:gymrats_app/widgets/report_charts.dart';
+import 'package:gymrats_app/widgets/report_parts.dart';
+
+Future<void> _pump(WidgetTester tester, Widget child, {double width = 320}) =>
+    tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(width: width, child: child),
+          ),
+        ),
+      ),
+    );
+
+ReportTrendPainter _trend(
+  List<num> values, {
+  int decimals = 0,
+  String unit = '회',
+}) => ReportTrendPainter(
+  values: values,
+  labels: [
+    for (var i = 0; i < values.length; i++)
+      i == values.length - 1 ? '이번' : '11.${20 + i}',
+  ],
+  unit: unit,
+  decimals: decimals,
+  tickStyle: const TextStyle(fontSize: 10),
+  firstStyle: const TextStyle(fontSize: 12),
+  lastStyle: const TextStyle(fontSize: 15),
+  dateStyle: const TextStyle(fontSize: 11),
+  nowStyle: const TextStyle(fontSize: 11),
+  meanStyle: const TextStyle(fontSize: 10),
+);
+
+void main() {
+  group('a part of the form as a row (SPEC 3.2)', () {
+    testWidgets('the bar fills to the value in its grade\'s color with an ink '
+        'edge, the mean mark sits at the mean, the change at the right', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const ReportAxisRow(
+          name: '깊이',
+          value: 0.96,
+          grade: ReportGrade.high,
+          gradeLabel: '우수',
+          mean: 0.99,
+          change: -3,
+        ),
+      );
+      final track = tester.getRect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('report-axis-fill')),
+          matching: find.byType(Stack),
+        ),
+      );
+      final fill = tester.getRect(
+        find.byKey(const ValueKey('report-axis-fill')),
+      );
+      expect(fill.width, closeTo(track.width * 0.96, 0.01));
+      expect(fill.height, ReportAxisRow.barHeight);
+      final box =
+          tester
+                  .widget<DecoratedBox>(
+                    find.byKey(const ValueKey('report-axis-fill')),
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(box.color, AppColors.accent);
+      expect(box.border, Border.all(color: AppColors.ink, width: 1.5));
+      final mark = tester.getRect(
+        find.byKey(const ValueKey('report-axis-mean')),
+      );
+      expect(mark.center.dx - track.left, closeTo(track.width * 0.99, 0.01));
+      expect(mark.height, 20);
+      expect(find.text('▼ 3'), findsOneWidget);
+      expect(find.text('우수'), findsOneWidget);
+      expect(find.bySemanticsLabel('깊이 우수, 최근 평균보다 3 낮음'), findsOneWidget);
+    });
+
+    testWidgets('표준 is grey and 부족 amber; without earlier battles no mark '
+        'and no change', (tester) async {
+      await _pump(
+        tester,
+        const Column(
+          children: [
+            ReportAxisRow(
+              name: '템포',
+              value: 0.34,
+              grade: ReportGrade.low,
+              gradeLabel: '부족',
+            ),
+            ReportAxisRow(
+              name: '후반 유지력',
+              value: 0.6,
+              grade: ReportGrade.standard,
+              gradeLabel: '표준',
+            ),
+          ],
+        ),
+      );
+      final fills = tester
+          .widgetList<DecoratedBox>(
+            find.byKey(const ValueKey('report-axis-fill')),
+          )
+          .map((b) => (b.decoration as BoxDecoration).color);
+      expect(fills, [AppColors.warning, AppColors.inactive]);
+      expect(find.byKey(const ValueKey('report-axis-mean')), findsNothing);
+      expect(find.textContaining('▲'), findsNothing);
+      expect(find.bySemanticsLabel('템포 부족'), findsOneWidget);
+    });
+
+    testWidgets('not measured: a hatched bar, a grey name, 측정 안 됨', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const ReportAxisRow(
+          name: '좌우 균형',
+          value: null,
+          grade: ReportGrade.unmeasured,
+          gradeLabel: '측정 안 됨',
+        ),
+      );
+      expect(find.byKey(const ValueKey('report-axis-hatch')), findsOneWidget);
+      expect(find.byKey(const ValueKey('report-axis-fill')), findsNothing);
+      expect(
+        tester.widget<Text>(find.text('좌우 균형')).style!.color,
+        AppColors.inactive,
+      );
+      expect(find.text('측정 안 됨'), findsOneWidget);
+    });
+
+    test('the change words: ▲, ▼ and 평균; and as heard', () {
+      expect(ReportAxisRow.changeText(22), '▲ 22');
+      expect(ReportAxisRow.changeText(-3), '▼ 3');
+      expect(ReportAxisRow.changeText(0), '평균');
+      expect(ReportAxisRow.wordsOf('정확도', '우수', 22), '정확도 우수, 최근 평균보다 22 높음');
+      expect(ReportAxisRow.wordsOf('템포', '부족', 0), '템포 부족, 최근 평균과 같음');
+      expect(ReportAxisRow.wordsOf('템포', '부족', null), '템포 부족');
+    });
+
+    testWidgets('the legend: a lime swatch for this battle, a grey mark for '
+        'the mean', (tester) async {
+      await _pump(tester, const ReportAxisLegend(meanLabel: '최근 5경기 평균'));
+      expect(find.text('이번 경기'), findsOneWidget);
+      expect(find.text('최근 5경기 평균'), findsOneWidget);
+    });
+
+    test('the hatch paints white, then grey stripes', () {
+      expect(
+        (Canvas c) => const ReportHatchPainter().paint(c, const Size(100, 12)),
+        paints
+          ..rect(color: AppColors.card)
+          ..line(color: AppColors.cardHigh, strokeWidth: 6),
+      );
+    });
+  });
+
+  group('the trend chart (SPEC 3.6)', () {
+    test('the top tick is the highest value rounded up to three steps of '
+        'whole tens, at least 30', () {
+      expect(ReportTrendPainter.topOf(24), 30);
+      expect(ReportTrendPainter.topOf(30), 30);
+      expect(ReportTrendPainter.topOf(31), 60);
+      expect(ReportTrendPainter.topOf(0), 30);
+      expect(ReportTrendPainter.topOf(5.4), 30);
+    });
+
+    test("points spread from the design's 80 to 270 of 320, at any width", () {
+      expect(ReportTrendPainter.xOf(0, 2, 320), 80);
+      expect(ReportTrendPainter.xOf(1, 2, 320), 270);
+      expect(ReportTrendPainter.xOf(3, 7, 320), 175);
+      expect(ReportTrendPainter.xOf(1, 2, 640), 540);
+    });
+
+    test('y: 0 at 128, the top tick at 16', () {
+      expect(ReportTrendPainter.yOf(0, 30), 128);
+      expect(ReportTrendPainter.yOf(30, 30), 16);
+      expect(ReportTrendPainter.yOf(24, 30), closeTo(38.4, 0.01));
+    });
+
+    test('the ink line, white dots, and this battle a bigger lime dot', () {
+      expect(
+        (Canvas c) => _trend([7, 24]).paint(c, const Size(320, 150)),
+        paints
+          ..circle(
+            x: 80,
+            y: ReportTrendPainter.yOf(7, 30),
+            radius: 5,
+            color: AppColors.card,
+          )
+          ..circle(x: 80, radius: 5, color: AppColors.ink)
+          ..circle(x: 270, radius: 7, color: AppColors.accent)
+          ..circle(x: 270, radius: 7, color: AppColors.ink),
+      );
+    });
+
+    test('only the first and this battle are written, with the unit; the '
+        'mean is named "평균 N" with its unit', () {
+      final written = _trend([7, 12, 9, 24]).texts;
+      expect(written.where((w) => w.endsWith('회') && !w.startsWith('평균')), [
+        '7회',
+        '24회',
+      ]);
+      expect(written, contains('평균 13회'));
+      // The ticks and the names under the points.
+      expect(written, containsAll(['0', '10', '20', '30']));
+      expect(written, containsAll(['11.20', '11.21', '11.22', '이번']));
+    });
+
+    test("a hold's seconds keep one decimal", () {
+      final written = _trend([18.2, 24.6], decimals: 1, unit: '초').texts;
+      expect(written, containsAll(['18.2초', '24.6초', '평균 21.4초']));
+    });
+
+    test('"평균 N" sits over the line at the right, else under it, else over '
+        'it at the left, never on a dot or a value', () {
+      const label = Size(50, 12);
+      final over = ReportTrendPainter.meanLabelAt(
+        label: label,
+        meanY: 80,
+        width: 320,
+        taken: const [],
+      );
+      expect(over, const Offset(270, 64));
+      final under = ReportTrendPainter.meanLabelAt(
+        label: label,
+        meanY: 80,
+        width: 320,
+        taken: [const Offset(280, 60) & const Size(10, 10)],
+      );
+      expect(under, const Offset(270, 84));
+      final left = ReportTrendPainter.meanLabelAt(
+        label: label,
+        meanY: 80,
+        width: 320,
+        taken: [
+          const Offset(280, 60) & const Size(10, 10),
+          const Offset(280, 86) & const Size(10, 10),
+        ],
+      );
+      expect(left, const Offset(ReportTrendPainter.tickColumn, 64));
+    });
+
+    testWidgets('seven battles at 320 with large text: nothing overflows', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+            child: Scaffold(
+              body: SizedBox(
+                width: 280,
+                child: Column(
+                  children: [
+                    const ReportTrendChart(
+                      values: [3, 15, 9, 22, 18, 30, 24],
+                      labels: [
+                        '11.20',
+                        '11.21',
+                        '11.22',
+                        '11.23',
+                        '11.24',
+                        '11.25',
+                        '이번',
+                      ],
+                      unit: '회',
+                    ),
+                    ReportTrendTable(
+                      dates: const [
+                        '11.20',
+                        '11.21',
+                        '11.22',
+                        '11.23',
+                        '11.24',
+                        '11.25',
+                        '이번',
+                      ],
+                      rows: [
+                        ('자세 점수', List.filled(7, '100점')),
+                        ('경기 시간', List.filled(7, '30초')),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('the trend table', () {
+    testWidgets('the head row: 항목, the dates and 이번; this battle in '
+        'Oxanium 800 ink, the others grey; columns 70 wide', (tester) async {
+      await _pump(
+        tester,
+        const ReportTrendTable(
+          dates: ['11.29', '이번'],
+          rows: [
+            ('자세 점수', ['75점', '87점']),
+            ('경기 시간', ['13초', '30초']),
+          ],
+        ),
+      );
+      expect(find.text('항목'), findsOneWidget);
+      expect(find.text('11.29'), findsOneWidget);
+      expect(find.text('이번'), findsOneWidget);
+      final now = tester.widget<Text>(find.text('87점')).style!;
+      expect((now.fontWeight, now.color), (FontWeight.w800, AppColors.ink));
+      final before = tester.widget<Text>(find.text('75점')).style!;
+      expect(before.color, AppColors.textSecondary);
+      expect(
+        tester
+            .getSize(
+              find
+                  .ancestor(
+                    of: find.text('87점'),
+                    matching: find.byType(SizedBox),
+                  )
+                  .first,
+            )
+            .width,
+        ReportTrendTable.column,
+      );
+    });
+  });
+}
