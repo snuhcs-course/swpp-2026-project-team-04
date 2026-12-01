@@ -1,6 +1,6 @@
 # AI Collaboration notes: Iteration 5 (2026-11-21 ~ 2026-12-04) – Woohyun Song
 Status: draft (iteration open) | Written by: Woohyun Song | Merged by the PM into `AI-Collaboration-Report-Iteration-5.md` (P27)
-Tools used: Claude Code (Opus 5.5), with the repo's `reviewer` subagent; Claude Design (the user's design canvas); Claude on claude.ai (A2's spec and data; P8's spec and state mockups; A9's spec; A11's spec and its screenshots); Claude on claude.ai with the Claude Design canvas (the arcade art)
+Tools used: Claude Code (Opus 5.5), with the repo's `reviewer` subagent; Claude Design (the user's design canvas); Claude on claude.ai (A2's spec and data; P8's spec and state mockups; A9's spec; A11's spec and its screenshots; A19's spec); Claude on claude.ai with the Claude Design canvas (the arcade art)
 
 Evidence per step, items a–f of the AI Collaboration Report Guidelines v1.1. Input prompts are in
 [g1fted13-Prompt-Log.md](g1fted13-Prompt-Log.md).
@@ -1490,11 +1490,11 @@ These were made from the A5 session at the user's word; their full evidence is i
 - Search `progress.md` "Decisions and notes" for a team rule before choosing a precedent from older code.
 - Format files by name, never by folder.
 
-## A17 `feat/iter5-pushup-wording` – '푸시업' 표기 통일 (an Unexpected task, 선조치 후보고), 2026-12-01
+## A19 `feat/iter5-pushup-wording` – '푸시업' 표기 통일 (an Unexpected task approved by the PM 2026-12-01, first numbered A17), 2026-12-01
 
 ### a. Where AI was used
-- **The hand-off:** `.claude/design/a17-pushup-wording/SPEC.md` v1.0, local and not committed; read from the main folder only, since this step ran in the worktree `C:\dev\swpp-a17` while A16 ran in the main folder. TODO(g1fted13): say who wrote SPEC v1.0 (and with which tool, if AI was used).
-- **Harness check before any code:** Claude Code (Claude Opus 5.5) read the Claude hooks, the shared git hooks (`pre-commit`, `commit-msg`, `pre-push`) and the Session Exporter command. It reported how each finds the repo root, the branch, `ownership.json` and the export folder. None pointed at the main folder. It added the local A17 step (n 26, 49 allowed paths, `only` lines for 15 files of other owners) and checked that a write outside the step is blocked.
+- **The hand-off:** `.claude/design/a17-pushup-wording/SPEC.md` v1.0, local and not committed; read from the main folder only, since this step ran in the worktree `C:\dev\swpp-a17` while A18 ran in the main folder. A19 SPEC v1.0 was written by Claude (Opus 5.5) in a claude.ai project chat, from Woohyun Song's decisions (spell everything '푸시업', split it out as its own task (then A17), include the goal titles saved on the phone); it found and sorted every '푸쉬업' on `main` `cb78a50`, and Woohyun Song reviewed it. It was revised the same day with a line moving the work to a git worktree.
+- **Harness check before any code:** Claude Code (Claude Opus 5.5) read the Claude hooks, the shared git hooks (`pre-commit`, `commit-msg`, `pre-push`) and the Session Exporter command. It reported how each finds the repo root, the branch, `ownership.json` and the export folder. None pointed at the main folder. It added the local step (first A17, renumbered A19 by the PM) (n 26, 49 allowed paths, `only` lines for 15 files of other owners) and checked that a write outside the step is blocked.
 - **The survey:** it sorted the `git grep` hits into screen text (three lines), comments (20 lines in 11 files), tests (131 lines in 34 files), the README line and records left as they are. It checked every store on the phone: only `FeedbackGoal.title` keeps Korean exercise text.
 - **The code and tests:** Claude Code wrote all of it, in four commits.
   - `e3a1153`: the spelling in 47 files and the new `test/wording/pushup_wording_test.dart`.
@@ -1510,8 +1510,8 @@ These were made from the A5 session at the user's word; their full evidence is i
 - [Woohyun Song, 12-01] "폰 확인 끝났어. 게임 시작 종목 시트, 주간 랭킹 탭, 상대 찾기 알약, 아케이드 판 정보와 보스 소개, 운동일지 칩·개인 최고·경기 줄, 지난 리포트와 상세 리포트 모두 '푸시업'으로 나왔어. 정해 둔 순서대로 진행해."
 
 ### c. What AI did well
-- **The harness check found a gap before the push:** the `pre-push` hook never writes the Prompt Log. It only checks the files' scope and AI attribution. So the user's step 6 ("pre-push 훅이 … 넣지 않으면 push하지 말고 멈춘다") would always stop. The report proposed running the export with `--repo "C:/dev/swpp-a17"` before the push, and the user agreed. The export then held this worktree's session only (A16's sessions are under another path).
-- **Shared files edited safely:** `ownership.json` and `progress.md` are shared with the A16 session. Each edit re-read the file, checked that rewriting it changed no other byte (CRLF, indent), and checked it had not changed before writing.
+- **The harness check found a gap before the push:** the `pre-push` hook never writes the Prompt Log. It only checks the files' scope and AI attribution. So the user's step 6 ("pre-push 훅이 … 넣지 않으면 push하지 말고 멈춘다") would always stop. The report proposed running the export with `--repo "C:/dev/swpp-a17"` before the push, and the user agreed. The export then held this worktree's session only (A18's sessions are under another path).
+- **Shared files edited safely:** `ownership.json` and `progress.md` are shared with the A18 session. Each edit re-read the file, checked that rewriting it changed no other byte (CRLF, indent), and checked it had not changed before writing.
 - **Tests that prove they catch the problem:** the saved-title test failed before the fix. The `lib/` scan and the name test failed when the old spelling was put back for a moment.
 
 ### d. Hallucinations / errors
