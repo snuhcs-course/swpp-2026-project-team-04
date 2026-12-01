@@ -75,7 +75,7 @@ Rect _chip(WidgetTester tester, String text) => tester.getRect(
 );
 
 /// The 12-letter Korean nicknames of the design's tightest case.
-const _longMe = '새벽네시푸쉬업하는사람들';
+const _longMe = '새벽네시푸시업하는사람들';
 const _longOpponent = '스쿼트만삼백개하는고양이';
 
 void main() {
@@ -309,11 +309,11 @@ void main() {
     testWidgets('the cut is by width, not by letters: six Korean letters fit '
         'whole and a seventh is cut', (tester) async {
       bool cut(String name) => _paragraph(tester, name).didExceedMaxLines;
-      await _pumpHud(tester, myName: '푸쉬업하는곰', opponentName: 'hellohello');
-      expect(cut('푸쉬업하는곰'), isFalse);
+      await _pumpHud(tester, myName: '푸시업하는곰', opponentName: 'hellohello');
+      expect(cut('푸시업하는곰'), isFalse);
       expect(cut('hellohello'), isFalse);
-      await _pumpHud(tester, myName: '푸쉬업하는곰들', opponentName: 'iiiiiiiiiiii');
-      expect(cut('푸쉬업하는곰들'), isTrue);
+      await _pumpHud(tester, myName: '푸시업하는곰들', opponentName: 'iiiiiiiiiiii');
+      expect(cut('푸시업하는곰들'), isTrue);
       expect(cut('iiiiiiiiiiii'), isFalse, reason: 'twelve narrow letters');
     });
 

@@ -678,7 +678,7 @@ void main() {
       expect(find.text('실제상대'), findsOneWidget);
       expect(find.text('로그인사용자'), findsOneWidget);
       expect(find.text('AI'), findsNothing);
-      expect(find.text('푸쉬업 · 30초'), findsOneWidget);
+      expect(find.text('푸시업 · 30초'), findsOneWidget);
       expect(find.text('경기 규칙'), findsOneWidget);
       expect(find.byType(OnlineBattleScreen), findsNothing);
       expect(camera.startCount, 0);
@@ -1137,7 +1137,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('온라인 대결'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('푸쉬업').last);
+      await tester.tap(find.text('푸시업').last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(

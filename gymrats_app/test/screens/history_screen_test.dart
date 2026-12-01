@@ -177,7 +177,7 @@ void main() {
     (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
   );
 
-  /// Picks the 전체 tab's scope chip: 전체, 푸쉬업, 스쿼트 or 버티기.
+  /// Picks the 전체 tab's scope chip: 전체, 푸시업, 스쿼트 or 버티기.
   Future<void> scope(WidgetTester tester, String label) async {
     final chip = find.descendant(
       of: find.byType(ArchiveChips<ArchiveScope>),
@@ -231,8 +231,8 @@ void main() {
       expect(find.bySemanticsLabel('경기 4판'), findsOneWidget);
       expect(find.bySemanticsLabel('버티기 0회'), findsOneWidget);
       // No words under the numbers (A18 spec 5): the split is heard only.
-      expect(find.text('푸쉬업 3판 · 스쿼트 1판 · 버티기 0회'), findsNothing);
-      expect(find.bySemanticsLabel('푸쉬업 3판 · 스쿼트 1판 · 버티기 0회'), findsOneWidget);
+      expect(find.text('푸시업 3판 · 스쿼트 1판 · 버티기 0회'), findsNothing);
+      expect(find.bySemanticsLabel('푸시업 3판 · 스쿼트 1판 · 버티기 0회'), findsOneWidget);
     });
 
     testWidgets("this week's push-ups: battles, reps per battle, best "
@@ -240,7 +240,7 @@ void main() {
       withBattles();
       await open(tester);
       await tester.pumpAndSettle();
-      await scope(tester, '푸쉬업');
+      await scope(tester, '푸시업');
       expect(find.bySemanticsLabel('경기 3판'), findsOneWidget);
       expect(find.bySemanticsLabel('평균 19회'), findsOneWidget);
       expect(find.bySemanticsLabel('최고 점수 240점'), findsOneWidget);
@@ -251,7 +251,7 @@ void main() {
       withBattles();
       await open(tester);
       await tester.pumpAndSettle();
-      await scope(tester, '푸쉬업');
+      await scope(tester, '푸시업');
       await tester.tap(find.text('전체 기간'));
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('경기 4판'), findsOneWidget);
@@ -265,7 +265,7 @@ void main() {
       withBattles();
       await open(tester);
       await tester.pumpAndSettle();
-      await scope(tester, '푸쉬업');
+      await scope(tester, '푸시업');
       // The switch says 인정 (A18 spec 5); the title still 인정 횟수.
       await tester.tap(
         find.descendant(
@@ -284,7 +284,7 @@ void main() {
       withBattles([_battles.last]);
       await open(tester);
       await tester.pumpAndSettle();
-      await scope(tester, '푸쉬업');
+      await scope(tester, '푸시업');
       expect(find.bySemanticsLabel('경기 0판'), findsOneWidget);
       expect(find.bySemanticsLabel('최고 점수 –'), findsOneWidget);
       expect(find.text('이 기간에 기록된 경기가 없어요.'), findsOneWidget);
@@ -302,14 +302,14 @@ void main() {
         scrollable: vertical.first,
       );
       expect(
-        find.bySemanticsLabel('푸쉬업 최고 240점, 인정 24회 · 11.14'),
+        find.bySemanticsLabel('푸시업 최고 240점, 인정 24회 · 11.14'),
         findsOneWidget,
       );
       expect(
         find.bySemanticsLabel('스쿼트 최고 490점, 인정 20회 · 11.14'),
         findsOneWidget,
       );
-      await scope(tester, '푸쉬업');
+      await scope(tester, '푸시업');
       await tester.scrollUntilVisible(
         find.text('개인 최고'),
         200,
@@ -422,13 +422,13 @@ void main() {
       // the score without 인정, which a screen reader still hears.
       expect(find.text('KO승'), findsOneWidget);
       expect(find.text('vs RepBot 고수'), findsOneWidget);
-      expect(find.text('푸쉬업 · 아케이드 · 14:30'), findsOneWidget);
+      expect(find.text('푸시업 · 아케이드 · 14:30'), findsOneWidget);
       expect(find.text('스쿼트 · 온라인 · 13:42'), findsOneWidget);
       expect(find.text('240 점', findRichText: true), findsOneWidget);
       expect(find.text('24회'), findsOneWidget);
       expect(
         find.bySemanticsLabel(
-          RegExp('^KO승\nvs RepBot 고수\n푸쉬업 · 아케이드 · 14:30\n240점\n인정 24회'),
+          RegExp('^KO승\nvs RepBot 고수\n푸시업 · 아케이드 · 14:30\n240점\n인정 24회'),
         ),
         findsOneWidget,
       );

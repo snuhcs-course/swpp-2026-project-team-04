@@ -37,7 +37,7 @@ class WeeklyRankingsTabs extends StatelessWidget {
   };
 
   /// The exercise names: the app's labels, as the screen wrote them before
-  /// ('푸쉬업', user 2026-11-28).
+  /// (user 2026-11-28; push-ups spelled '푸시업' since A19, 2026-12-01).
   static String exerciseName(ExerciseType exercise) => exercise.koreanName;
 
   @override

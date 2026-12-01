@@ -136,7 +136,7 @@ void main() {
       expect(find.text('자세 점수'), findsOneWidget);
       expect(find.text('$score'), findsWidgets);
       expect(find.bySemanticsLabel('자세 점수 $score점'), findsOneWidget);
-      expect(find.text('푸쉬업 · vs AI 봇 · 고수 · 30초'), findsOneWidget);
+      expect(find.text('푸시업 · vs AI 봇 · 고수 · 30초'), findsOneWidget);
       expect(find.text('인정 4 · 무효 1'), findsOneWidget);
     });
 

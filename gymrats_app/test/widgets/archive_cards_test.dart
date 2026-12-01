@@ -115,8 +115,8 @@ void main() {
                   .decoration!
               as ShapeDecoration;
       StadiumBorder edge(String label) => pill(label).shape as StadiumBorder;
-      expect(pill('푸쉬업').color, AppColors.accent);
-      expect(edge('푸쉬업').side.color, AppColors.ink);
+      expect(pill('푸시업').color, AppColors.accent);
+      expect(edge('푸시업').side.color, AppColors.ink);
       expect(pill('스쿼트').color, AppColors.card);
       expect(edge('스쿼트').side.color, AppColors.border);
       await tester.tap(find.text('스쿼트'));
@@ -274,7 +274,7 @@ void main() {
         ),
       );
       expect(
-        find.bySemanticsLabel('푸쉬업 최고 170점, 인정 18회 · 11.23'),
+        find.bySemanticsLabel('푸시업 최고 170점, 인정 18회 · 11.23'),
         findsOneWidget,
       );
       expect(
@@ -487,7 +487,7 @@ void main() {
         find.bySemanticsLabel('하이 플랭크 최고 40초, 버티기 · 11.26'),
         findsOneWidget,
       );
-      final push = tester.getTopLeft(find.text('푸쉬업'));
+      final push = tester.getTopLeft(find.text('푸시업'));
       final plank = tester.getTopLeft(find.text('하이 플랭크'));
       expect(plank.dy, push.dy);
       expect(plank.dx, greaterThan(push.dx));
@@ -515,7 +515,7 @@ void main() {
   });
 
   group('scopes and 운동량 (P13)', () {
-    testWidgets('전체 · 푸쉬업 · 스쿼트 · 버티기 chips', (tester) async {
+    testWidgets('전체 · 푸시업 · 스쿼트 · 버티기 chips', (tester) async {
       ArchiveScope? picked;
       await _show(
         tester,
@@ -552,8 +552,8 @@ void main() {
       );
       expect(find.bySemanticsLabel('버티기 2회'), findsOneWidget);
       // No words under the numbers (A18 spec 5): the split is heard only.
-      expect(find.text('푸쉬업 3판 · 스쿼트 1판 · 버티기 2회'), findsNothing);
-      expect(find.bySemanticsLabel('푸쉬업 3판 · 스쿼트 1판 · 버티기 2회'), findsOneWidget);
+      expect(find.text('푸시업 3판 · 스쿼트 1판 · 버티기 2회'), findsNothing);
+      expect(find.bySemanticsLabel('푸시업 3판 · 스쿼트 1판 · 버티기 2회'), findsOneWidget);
     });
 
     const amount = ArchiveAmount(

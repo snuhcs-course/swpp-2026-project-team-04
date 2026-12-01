@@ -647,7 +647,7 @@ void main() {
       );
       expect(find.text('STAGE 6 · 1F BOSS'), findsOneWidget);
       expect(find.text('R1 패배'), findsOneWidget);
-      expect(find.text('푸쉬업 · 패배'), findsOneWidget);
+      expect(find.text('푸시업 · 패배'), findsOneWidget);
       expect(find.text('88 : 132'), findsOneWidget);
       expect(find.text('스쿼트'), findsOneWidget);
       expect(find.text('R1부터 다시'), findsOneWidget);
@@ -682,7 +682,7 @@ void main() {
         ),
       );
       expect(find.text('R2 패배'), findsOneWidget);
-      expect(find.text('푸쉬업 · 승리'), findsOneWidget);
+      expect(find.text('푸시업 · 승리'), findsOneWidget);
       expect(find.text('165 : 120'), findsOneWidget);
       expect(find.text('스쿼트 · 패배'), findsOneWidget);
       expect(find.text('100 : 140'), findsOneWidget);
@@ -713,7 +713,7 @@ void main() {
       );
       expect(find.text('STAGE 6 · 1F 동네 체육관'), findsOneWidget);
       expect(find.text('1층 클리어!'), findsOneWidget);
-      expect(find.text('푸쉬업 · KO 승리'), findsOneWidget);
+      expect(find.text('푸시업 · KO 승리'), findsOneWidget);
       expect(find.text('스쿼트 · KO 승리'), findsOneWidget);
       expect(find.text('200 : 95'), findsOneWidget);
       expect(find.text('시립 체육관'), findsOneWidget);

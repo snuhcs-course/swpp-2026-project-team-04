@@ -337,7 +337,7 @@ void main() {
       expect(vm.state.filtered.map((m) => m.playedAt), [todayEarly, yesterday]);
       expect(ArchiveFilter.values.map((f) => f.label), [
         '전체',
-        '푸쉬업',
+        '푸시업',
         '스쿼트',
         '온라인',
         '아케이드',
@@ -711,7 +711,7 @@ void main() {
       ]);
       expect(ArchiveScope.values.map((s) => s.label), [
         '전체',
-        '푸쉬업',
+        '푸시업',
         '스쿼트',
         '버티기',
       ]);

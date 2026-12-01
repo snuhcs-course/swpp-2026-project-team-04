@@ -124,7 +124,7 @@ void main() {
     // No AI 1v1 and no 이어하기, though the last battle was against a bot.
     expect(find.text('AI 1v1'), findsNothing);
     expect(find.text('초보 · 중수 · 고수'), findsNothing);
-    expect(find.text('푸쉬업 · AI 1v1 · 고수'), findsNothing);
+    expect(find.text('푸시업 · AI 1v1 · 고수'), findsNothing);
     // A11: no 규칙 보기 (the rules open from home's ? and 환경설정).
     expect(find.text('규칙 보기'), findsNothing);
     // Replaced by 친구와의 대전 (P9): no play-again row, no rule line.
@@ -261,7 +261,7 @@ void main() {
       tester,
       find.descendant(
         of: find.byType(ExerciseSheet),
-        matching: find.text('푸쉬업'),
+        matching: find.text('푸시업'),
       ),
     );
     expect(find.textContaining('lobby'), findsNothing);

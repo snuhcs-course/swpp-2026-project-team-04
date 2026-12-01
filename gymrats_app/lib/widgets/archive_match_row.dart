@@ -302,7 +302,7 @@ class _ArchiveRowFrame extends StatelessWidget {
 
 /// One battle in the journal's 경기 tab (A18 spec 5): its exercise's
 /// picture, "vs 러너" with a crown when it raised the exercise's best,
-/// "푸쉬업 · 온라인 · 16:04", the user's score and counted reps, and the
+/// "푸시업 · 온라인 · 16:04", the user's score and counted reps, and the
 /// result's cell (승, KO승 lime; 패, KO패 pink; 무 as before). An arcade
 /// battle names its stage in the title. Tappable when [onTap] is set.
 class ArchiveMatchRow extends StatelessWidget {
@@ -349,7 +349,7 @@ class ArchiveMatchRow extends StatelessWidget {
   /// "STAGE 6 R1 · 물렁범" (`Opponent.arcadeName`).
   static final _arcade = RegExp(r'^(STAGE \d+(?: R[12])?) · (.+)$');
 
-  /// "푸쉬업 · 온라인 · 16:04 · 상대 나감": the exercise, the kind when the
+  /// "푸시업 · 온라인 · 16:04 · 상대 나감": the exercise, the kind when the
   /// server said it, the time when kept, and the opponent leaving.
   static String detailLine(MatchRecord match) {
     final at = match.playedAt?.toLocal();

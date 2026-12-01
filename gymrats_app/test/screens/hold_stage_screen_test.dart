@@ -752,7 +752,7 @@ void main() {
       }
       expect(find.text('STAGE 4'), findsOneWidget);
       expect(
-        find.text('${CharacterRig.standard.art('mouse').name} · 푸쉬업'),
+        find.text('${CharacterRig.standard.art('mouse').name} · 푸시업'),
         findsOneWidget,
       );
       final owner = tester.widget<GymOwnerFigure>(
@@ -974,7 +974,7 @@ void main() {
       final mouse = CharacterRig.standard.art('mouse').name;
       expect(
         ArcadeNextStageCard.nameOf(ArcadeCatalog.stage(4)),
-        '$mouse · 푸쉬업',
+        '$mouse · 푸시업',
       );
       expect(ArcadeNextStageCard.nameOf(ArcadeCatalog.stage(5)), '물렁범 · 의자 자세');
       expect(ArcadeNextStageCard.nameOf(ArcadeCatalog.stage(6)), '보스 매치 · 물렁범');

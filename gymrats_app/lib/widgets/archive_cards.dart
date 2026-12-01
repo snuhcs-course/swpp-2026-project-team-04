@@ -628,7 +628,7 @@ class ArchiveSummary extends StatelessWidget {
   /// The period's holds, shown for 전체 in the best score's place.
   final int holds;
 
-  /// "푸쉬업 3판 · 스쿼트 1판 · 버티기 2회".
+  /// "푸시업 3판 · 스쿼트 1판 · 버티기 2회".
   static String split(ArchiveGrowth growth, int holds) => [
     for (final MapEntry(:key, :value) in growth.perExercise.entries)
       '${key.koreanName} $value판',
@@ -1566,7 +1566,7 @@ class _VolumeRow extends StatelessWidget {
   }
 }
 
-/// 전체 · 푸쉬업 · 스쿼트 · 버티기 on the 전체 tab (user, 2026-11-26).
+/// 전체 · 푸시업 · 스쿼트 · 버티기 on the 전체 tab (user, 2026-11-26).
 class ArchiveScopeChips extends StatelessWidget {
   const ArchiveScopeChips({
     super.key,

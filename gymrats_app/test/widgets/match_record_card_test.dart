@@ -114,7 +114,7 @@ void main() {
       ),
     );
     expect(find.text('패'), findsOneWidget);
-    expect(find.text('푸쉬업 · 10월 21일 09:05'), findsOneWidget);
+    expect(find.text('푸시업 · 10월 21일 09:05'), findsOneWidget);
   });
 
   testWidgets('the opponent stands over the exercise and the date', (
@@ -122,11 +122,11 @@ void main() {
   ) async {
     await show(tester, MatchRecordCard(match: _match(), showDate: true));
     final opponent = tester.getRect(find.text('vs 진영'));
-    final played = tester.getRect(find.text('푸쉬업 · 10월 21일 09:05'));
+    final played = tester.getRect(find.text('푸시업 · 10월 21일 09:05'));
     expect(opponent.bottom, lessThanOrEqualTo(played.top));
     expect(opponent.left, played.left);
     expect(
-      tester.widget<Text>(find.text('푸쉬업 · 10월 21일 09:05')).style?.color,
+      tester.widget<Text>(find.text('푸시업 · 10월 21일 09:05')).style?.color,
       AppColors.textSecondary,
     );
   });
@@ -162,7 +162,7 @@ void main() {
 
   testWidgets('the exercise shows alone without the date', (tester) async {
     await show(tester, MatchRecordCard(match: _match()));
-    expect(find.text('푸쉬업'), findsOneWidget);
+    expect(find.text('푸시업'), findsOneWidget);
     expect(find.textContaining('10월'), findsNothing);
   });
 

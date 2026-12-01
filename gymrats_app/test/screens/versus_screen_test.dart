@@ -52,7 +52,7 @@ FeedbackGoal _goal(
   ExerciseType exercise, {
   GoalKind kind = GoalKind.reps,
   int target = 22,
-  String title = '푸쉬업 22회 인정받기',
+  String title = '푸시업 22회 인정받기',
   String characterId = 'kangaroo',
 }) => FeedbackGoal(
   exercise: exercise,
@@ -325,7 +325,7 @@ void main() {
     expect(exitButton, findsOneWidget);
     expect(find.text('게임 나가기'), findsOneWidget);
     expect(find.text('MATCH FOUND'), findsOneWidget);
-    expect(find.text('푸쉬업 · 30초'), findsOneWidget);
+    expect(find.text('푸시업 · 30초'), findsOneWidget);
     expect(find.text('나'), findsOneWidget);
     expect(find.text('우현'), findsOneWidget);
     expect(find.text('VS'), findsOneWidget);
@@ -417,7 +417,7 @@ void main() {
           )
           .first,
     );
-    final exercise = tester.getRect(find.text('푸쉬업 · 30초'));
+    final exercise = tester.getRect(find.text('푸시업 · 30초'));
     expect(exit.left, 20);
     expect(found.left, greaterThan(exit.right));
     // Two lines, both ending at the right padding.
@@ -1586,7 +1586,7 @@ void main() {
         AppColors.warning,
       );
       expect(
-        find.text(CoachMarkedText.keepWords('푸쉬업 22회 인정받기')),
+        find.text(CoachMarkedText.keepWords('푸시업 22회 인정받기')),
         findsOneWidget,
       );
       // The card holds the title alone.
@@ -1609,7 +1609,7 @@ void main() {
         contains('bear'),
       );
       final title = tester.widget<Text>(
-        find.text(CoachMarkedText.keepWords('푸쉬업 22회 인정받기')),
+        find.text(CoachMarkedText.keepWords('푸시업 22회 인정받기')),
       );
       expect(title.style!.fontFamily, AppFonts.display);
       expect(title.style!.fontSize, 32);
@@ -1623,7 +1623,7 @@ void main() {
       final store = MemoryGoalStore()
         ..goals[(1, ExerciseType.pushUp)] = _goal(ExerciseType.pushUp);
       await open(tester, goals: store, auth: auth);
-      expect(find.bySemanticsLabel('이번 판 미션, 푸쉬업 22회 인정받기'), findsOneWidget);
+      expect(find.bySemanticsLabel('이번 판 미션, 푸시업 22회 인정받기'), findsOneWidget);
       expect(find.bySemanticsLabel('미션을 준 캐릭터 그루'), findsOneWidget);
       semantics.dispose();
     });

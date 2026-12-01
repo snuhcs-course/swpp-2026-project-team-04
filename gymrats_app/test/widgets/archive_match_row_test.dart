@@ -107,12 +107,12 @@ void main() {
 
     test('the detail (A18 spec 5): the exercise, the kind when known, the '
         'time, the opponent leaving', () {
-      expect(ArchiveMatchRow.detailLine(_battle()), '푸쉬업 · 아케이드 · 16:04');
+      expect(ArchiveMatchRow.detailLine(_battle()), '푸시업 · 아케이드 · 16:04');
       expect(
         ArchiveMatchRow.detailLine(_battle(online: true, left: true)),
-        '푸쉬업 · 온라인 · 16:04 · 상대 나감',
+        '푸시업 · 온라인 · 16:04 · 상대 나감',
       );
-      expect(ArchiveMatchRow.detailLine(_battle(online: null)), '푸쉬업 · 16:04');
+      expect(ArchiveMatchRow.detailLine(_battle(online: null)), '푸시업 · 16:04');
       expect(
         ArchiveMatchRow.detailLine(
           const MatchRecord(
@@ -122,7 +122,7 @@ void main() {
             opponentReps: 0,
           ),
         ),
-        '푸쉬업',
+        '푸시업',
       );
     });
 
@@ -164,14 +164,14 @@ void main() {
       );
       expect(find.text('승'), findsOneWidget);
       expect(find.text('vs 러너'), findsOneWidget);
-      expect(find.text('푸쉬업 · 아케이드 · 16:04'), findsOneWidget);
+      expect(find.text('푸시업 · 아케이드 · 16:04'), findsOneWidget);
       expect(find.text('185 점', findRichText: true), findsOneWidget);
       // The reps under the score without 인정 (A18 spec 5); heard with it.
       expect(find.text('18회'), findsOneWidget);
       expect(
         tester.getSemantics(find.byType(ArchiveMatchRow)),
         isSemantics(
-          label: '승\nvs 러너\n푸쉬업 · 아케이드 · 16:04\n185점\n인정 18회',
+          label: '승\nvs 러너\n푸시업 · 아케이드 · 16:04\n185점\n인정 18회',
           hasTapAction: true,
         ),
       );

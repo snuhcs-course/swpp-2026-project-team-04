@@ -2692,3 +2692,52 @@ flutter test
 Acceptance criteria → tests (the user's decision on the two Codex findings):
 - Rows start by their points before, end by their points now → 'a player who played during my battle starts where the ranking before had them', 'my first battle: rows above me start in the order before', 'a newcomer starts by its points now among rows that moved'; unchanged results → the design table and golden tests, unmodified
 - Across a week reset only the chip, no ladder, nothing of last week → "the new week's first battle: late, never the ladder", "across a week reset: only the chip, with the new week's values", "across a week reset: no ladder and nothing of last week, then only the chip with the new week's values"
+
+#### 2026-12-01 · code at commits `e3a1153` to `051165b` (four commits, on `origin/main` `cb78a50`) · step A19 `feat/iter5-pushup-wording` ('푸시업' 표기 통일, an Unexpected task approved by the PM 2026-12-01, first numbered A17; due 12/2)
+The app wrote push-ups two ways: '푸쉬업' on most screens (the exercise name `koreanName` and the 운동일지 chips) and '푸시업' on others (tutorial, rules, voice cues). Every spelling in `lib/`, the tests and the README screen guide is now '푸시업'. A push-up goal saved on the phone before the change keeps its old title in storage and reads as '푸시업' (`FeedbackGoal.fromJson`). Records under `docs/` and the recorded `test/ai_eval/cases` notes keep the spelling they were written with. Screen behavior, server values and scoring are unchanged. I ran these on Windows:
+
+```sh
+cd gymrats_app
+flutter analyze
+flutter test
+flutter test test/wording/pushup_wording_test.dart test/services/feedback/goal_store_test.dart
+git grep -n "푸쉬업"            # from the repo root
+```
+
+No server, camera or device is needed: the wording test reads the files under `lib/`, and the goal test uses `FlutterSecureStorage.setMockInitialValues`.
+
+- **Tests on `051165b`:**
+  - `flutter analyze` found no issues.
+  - The full `flutter test`: 5864 passed, 0 failed, 10 skipped (the ones skipped on `main`: a live server smoke test and nine known push-up judge errors). The same full run passed at each commit (`e3a1153`: 5862; `5295538` and after: 5864).
+  - The two files in the last command: 13 passed.
+  - The saved-title test failed before the fix ("Actual: '푸쉬업 6회 인정받기'"). The `lib/` scan and the `koreanName` test both failed when the old spelling was put back in `exercise_type_korean.dart` for a moment.
+- **`git grep -n "푸쉬업"`:** nothing in `gymrats_app/lib`, `gymrats_app/test` (outside `test/ai_eval/cases`) or `README.md`. It remains in 20 files under `docs/` (89 lines: prompt logs, AI notes, testing notes) and in one `test/ai_eval/cases/SWH` recording note, as the spec says.
+- **Changed existing tests:** in `e3a1153`, 34 test files had only the expected word changed (131 lines). Every removed line, with the spelling swapped, is the same as the added line (131 of 131), so no assertion, finder or count changed. Fifteen changed files belong to other steps (5 in `lib/`, 10 tests; P13, P14, P15 송현우; P9, P10 박진영): spelling only, under the local A19 step's `only` lines (PM 승인 12/1 (상우), 표기만).
+- **Coverage:** not measured on this PC (the local rule). The numbers come from the PR #130 CI comment "Tests and coverage (GitHub Actions)" on `d96afea` (2026-12-01 05:21 KST, [run 46502455620](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/46502455620), [comment](https://github.com/snuhcs-course/swpp-2026-project-team-04/pull/130#issuecomment-7290787182)); its app code is the same as `051165b` (the later commits change only the notes).
+
+  | Component | Frameworks | Target | Actual | Date | Command / Report |
+  |---|---|---|---|---|---|
+  | Model | flutter_test | 90% | 99.6% (1124/1129) | 12/01 | CI `coverage_per_file.sh` + `coverage_by_layer.py` |
+  | ViewModel | flutter_test, fakes | 90% | 98.8% (3203/3241) | 12/01 | same |
+  | Service | flutter_test, MockClient, fakes | 85% | 97.4% (5798/5955) | 12/01 | same |
+  | View | flutter_test (widget) | 75% | 98.3% (20542/20901) | 12/01 | same |
+  | API server | pytest, pytest-django, pytest-cov | 90% | 98% (430 passed; `server/` unchanged) | 12/01 | CI `pytest --cov=accounts --cov=matches --cov=gymrats` |
+
+  - Every target is met; the total is 98.2% (31318/31905).
+  - CI's `flutter test` gave 5864 passed, 10 skipped, 0 failed.
+  - CI left five files out of the coverage numbers after a 240 s timeout, none of them this change's: `online_battle_session_test.dart`, `simulated_player_test.dart`, `iter5_pose_evaluation_test.dart`, `arcade_star_judge_test.dart` and `sound_services_test.dart`. They ran in its `flutter test`.
+- **Review:** the `reviewer` subagent ran twice. Run 1 (`5295538`): APPROVE with two Minors: a dated comment in `weekly_rankings_tabs.dart` that the find-and-replace made wrong, and a guard test that checked only the first and last syllables of the search word. Both fixed (`7ecc3b7`, `051165b`). Run 2: APPROVE, no findings.
+- **Phone check (Galaxy S26+, release build from this branch, 2026-12-01, Woohyun Song):** '푸시업' on the 게임 시작 exercise sheet, the weekly ranking tab, the 상대 찾기 pill, the arcade stage info and boss intro, the 운동일지 chips, personal best and match rows, the past and detailed reports, and the MATCH FOUND screen ('푸시업 · 30초' on an arcade push-up stage). The battle stage header is left out: it never shows the exercise name (no battle stage widget uses `koreanName`). The coach talk and the goal card with a goal saved before the change were not checked on the phone; they are covered by the tests (the saved title by the goal store test above).
+
+### Test cases added or changed in this step
+| Layer | File | What it covers |
+|---|---|---|
+| Design | `test/wording/pushup_wording_test.dart` (new) | no Dart file under `lib/` holds the old spelling (searched from code points, so the test file does not hold it); `ExerciseType.pushUp.koreanName` is '푸시업'; the search word is the old spelling (its middle syllable decoded from its jamo) |
+| Service | `test/services/feedback/goal_store_test.dart` (updated) | a push-up goal saved as '푸쉬업 6회 인정받기' reads as '푸시업 6회 인정받기' with every other field the same; other saved titles read as saved; the fixture title spelled '푸시업' |
+| Model, ViewModel, View, App flow | 33 other test files (updated) | the expected word only: `main_test`, `screens/` (ai_setup, arcade_boss, arcade_flow, arcade, feedback, feedback_stats, friends, history, hold_stage, matching, online_lobby, play, result, versus, weekly_rankings), `services/feedback/coach_script_test`, `utils/korean_josa_test`, `viewmodels/` (arcade, history), `widgets/` (arcade_map, archive_cards, archive_match_row, battle_mode_card, battle_stage_hud, coach_graphics, exercise_sheet, feedback_stats_cards, feedback_stats_filters, match_record_card, result_report, victory_seat, weekly_rankings_tabs) |
+
+### Acceptance criteria → tests (SPEC 4 and 6; the step is not in the local task.md)
+- No '푸쉬업' in `lib/` → pushup_wording_test 'no Dart file under lib/ spells push-ups the earlier way'
+- The name on screen is '푸시업' → pushup_wording_test 'the push-up name on screen is 푸시업'; the updated screen and widget tests
+- A saved '푸쉬업 6회 인정받기' reads as '푸시업 6회 인정받기' → goal_store_test 'a push-up goal saved with the earlier spelling reads as 푸시업 (A19)'; other titles unchanged → 'other saved titles read as they were saved'
+- `flutter analyze` and `flutter test` pass → the results above
