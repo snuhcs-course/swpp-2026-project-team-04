@@ -1692,6 +1692,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **Shell escapes again:** Python edits through Bash heredocs left `\'` in two test names (caught by `flutter analyze`) and a heredoc with a full-width space failed to parse; the scripts moved to files.
 - **Test fixtures that did not mean what they said:** the "late" pace fixture produced a steady pace, and a push-up fixture with no reps still measured arm balance from its samples, so its score was not empty. The failing tests showed both.
 - **A local coverage run against this PC's rule:** started for the notes and stopped; coverage comes from CI.
+- **A screenshot with a transparent background:** the capture test drew the arcade hold result without the `Scaffold` that paints its background in the app (`hold_stage_screen.dart`), and the split script's RGBA → RGB turned the 430,109 transparent pixels black. The image was checked by eye on a white viewer, where it looked right. The user saw it black on GitHub after PR #132 opened. Fixed in `628f5e1`: the capture uses the app's parents, and every saved PNG's alpha is checked. Cost: one docs commit, a CI run and the PR body's links.
 
 ### e. Prompt revisions
 - **The screenshots:**
