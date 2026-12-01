@@ -350,7 +350,7 @@ void main() {
       await _pump(tester, controller, _state(me: 10), characters: characters);
       await _wait(tester, 100);
       // The clock started at 0 with the first frame. 그루 moves its parts
-      // by its stage motion (A16), standing on its feet.
+      // by its stage motion (A18), standing on its feet.
       final kangaroo = CharacterIdleRig.standard.motionOf(
         'kangaroo',
         IdleKind.stage,

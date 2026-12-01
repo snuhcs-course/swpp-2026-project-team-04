@@ -594,7 +594,7 @@ extension VictoryDefeatScene on VictoryScene {
     double opacity = 1,
     double? idleMs,
   }) {
-    // A character with an idle motion of its parts moves them (A16, the
+    // A character with an idle motion of its parts moves them (A18, the
     // stage motion; its rest pose outside the guard), not the whole picture.
     final parts = pose == BattlePose.idle
         ? CharacterIdleRig.standard.motionFor(characterId, IdleKind.stage)

@@ -562,7 +562,7 @@ extension CharacterText on TextTheme {
     color: AppColors.ink,
   );
 
-  // 캐릭터 선택 as a hero select (A16 spec 3, design Ui12CharFinal).
+  // 캐릭터 선택 as a hero select (A18 spec 3, design Ui12CharFinal).
 
   /// "02 / CHARACTER" beside the back button: Oxanium 700, 12, spaced 3.
   TextStyle get characterPageTag => bodySmall!.copyWith(
@@ -2538,7 +2538,7 @@ extension RankingText on TextTheme {
       _ranking(family: AppFonts.body, size: 10, weight: FontWeight.w700);
 }
 
-/// The text styles of 운동일지 (A16 spec 5, designs `Ui12LogA_All` and
+/// The text styles of 운동일지 (A18 spec 5, designs `Ui12LogA_All` and
 /// `Ui12LogA_Match`) that the theme lacks. Screens change only their color
 /// or weight.
 extension LogText on TextTheme {

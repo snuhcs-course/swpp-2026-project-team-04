@@ -4,13 +4,13 @@ import '../models/character_rig.dart';
 import 'character_idle_rig_data.dart';
 import 'character_motion.dart';
 
-/// Which idle motion a character makes (A16 spec 2): [select] where it
+/// Which idle motion a character makes (A18 spec 2): [select] where it
 /// stands alone (캐릭터 선택, 친구 대기, 매칭 대기, ...), with the one-two of
 /// GYM마우스 and 그루; [stage] where two face each other (the battle stage,
 /// MATCH FOUND, the result scenes, the tutorial's stage), without it.
 enum IdleKind { select, stage }
 
-/// The idle motions of the parts (A16 spec 2), read once from
+/// The idle motions of the parts (A18 spec 2), read once from
 /// [characterIdleRigJson]: for GYM마우스, 그루, 곰탱이 and 펭뚱이 a [select]
 /// and a [stage] motion in the home rig's form, so a frame is a pose table
 /// `CharacterFigurePainter` draws as it draws home's exercise. 물렁범 and

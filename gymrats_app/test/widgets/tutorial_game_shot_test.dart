@@ -389,7 +389,7 @@ void main() {
   });
 
   testWidgets('a fighter in the idle pose stands in the rest pose of '
-      'its stage motion (A16); 물렁범 and a blow draw the rig poses', (
+      'its stage motion (A18); 물렁범 and a blow draw the rig poses', (
     tester,
   ) async {
     final parts = CharacterIdleRig.standard;

@@ -195,7 +195,7 @@ void main() {
       );
       expect(torso(drawn(tester)!), torso(motion.frameAt(0)));
       await tester.pump(const Duration(milliseconds: 920));
-      // In the one-two (A16 spec 2) at 920 ms.
+      // In the one-two (A18 spec 2) at 920 ms.
       final now = torso(drawn(tester)!);
       final want = torso(motion.frameAt(920));
       for (var i = 0; i < want.length; i++) {
@@ -324,7 +324,7 @@ void main() {
       expect(cast.opponentIdle, same(rig.art('bear').idleMotion));
       expect(cast.opponentIdleOffsetMs, 230);
       expect((cast.hitStarDx, cast.hitStarUp), (48, 58));
-      // A16: the stage motions of their parts.
+      // A18: the stage motions of their parts.
       final parts = CharacterIdleRig.standard;
       expect(cast.meIdleParts, same(parts.motionOf('penguin', IdleKind.stage)));
       expect(

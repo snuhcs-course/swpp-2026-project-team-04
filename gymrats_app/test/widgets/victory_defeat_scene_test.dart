@@ -424,7 +424,7 @@ void main() {
 
     test('in guard from 880 to 1500 ms both move as the stage\'s idle, on '
         'one clock; not before, not on the way out', () {
-      // 곰탱이 moves its parts (A16, the stage motion); 물렁범 moves the whole
+      // 곰탱이 moves its parts (A18, the stage motion); 물렁범 moves the whole
       // picture (W3).
       final scene = _scene('bear', VictoryResult.draw, opponentId: 'seal');
       final rig = CharacterRig.standard;

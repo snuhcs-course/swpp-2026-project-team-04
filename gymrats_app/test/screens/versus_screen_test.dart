@@ -946,7 +946,7 @@ void main() {
         'stage; the pedestals and the words stay', (tester) async {
       await openNow(tester);
       final rig = CharacterRig.standard;
-      // GYM마우스 moves its parts (A16, the stage motion); RepBot moves the
+      // GYM마우스 moves its parts (A18, the stage motion); RepBot moves the
       // whole picture (W3).
       final mouse = CharacterIdleRig.standard.motionOf(
         CharacterRig.defaultId,
@@ -1026,7 +1026,7 @@ void main() {
         tester.widget<CharacterFigure>(character(BattleSide.me)).pose,
         BattlePose.idle,
       );
-      // GYM마우스 stands in its stage motion's rest pose (A16).
+      // GYM마우스 stands in its stage motion's rest pose (A18).
       expect(
         tester.widget<CharacterFigure>(character(BattleSide.me)).idle,
         same(

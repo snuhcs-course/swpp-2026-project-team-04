@@ -857,7 +857,7 @@ class VictoryFigure {
 /// and [side]'s team color, its feet (70, 150 of its box) at [foot], [scale]
 /// times its size, facing left when [mirrored], moved about its feet by
 /// [idle] (the stage's idle motion), or in the idle pose moving its parts
-/// by [parts] (A16: the stage motion of the parts).
+/// by [parts] (A18: the stage motion of the parts).
 class VictoryFighter {
   const VictoryFighter({
     required this.characterId,

@@ -8,7 +8,7 @@ import '../theme/app_theme.dart';
 import 'archive_cards.dart';
 import 'archive_chart.dart';
 
-/// The head of one day in the journal's 경기 tab (A16 spec 5): its name in
+/// The head of one day in the journal's 경기 tab (A18 spec 5): its name in
 /// Do Hyeon, "오늘" or "어제" with the date beside it ("11.30 (월)"), or the
 /// date with its weekday ("11.29" "(일)"); how many on the right.
 class ArchiveDayHeader extends StatelessWidget {
@@ -99,7 +99,7 @@ class ArchiveDayHeader extends StatelessWidget {
   }
 }
 
-/// A row of the 경기 tab's list (A16 spec 5, design `Ui12LogA_Match`): a
+/// A row of the 경기 tab's list (A18 spec 5, design `Ui12LogA_Match`): a
 /// 60 high white card with an ink edge; the picture's cell on the left, the
 /// words, the number on the right and the result's cell at the far right.
 class _ArchiveRowFrame extends StatelessWidget {
@@ -300,7 +300,7 @@ class _ArchiveRowFrame extends StatelessWidget {
   }
 }
 
-/// One battle in the journal's 경기 tab (A16 spec 5): its exercise's
+/// One battle in the journal's 경기 tab (A18 spec 5): its exercise's
 /// picture, "vs 러너" with a crown when it raised the exercise's best,
 /// "푸쉬업 · 온라인 · 16:04", the user's score and counted reps, and the
 /// result's cell (승, KO승 lime; 패, KO패 pink; 무 as before). An arcade
@@ -436,7 +436,7 @@ class _BestCrown extends StatelessWidget {
   );
 }
 
-/// One played hold in the journal's 경기 tab (A16 spec 5): its pose's
+/// One played hold in the journal's 경기 tab (A18 spec 5): its pose's
 /// picture, "STAGE 3 · 하이 플랭크", "버티기 · 21:10 · 경고 2", the time held
 /// and its stars, and the result's cell ("클리어" lime, "실패" pink).
 /// Tappable when [onTap] is set: the hold's report.
@@ -449,7 +449,7 @@ class ArchiveHoldRow extends StatelessWidget {
   /// "STAGE 3", as an arcade battle names its stage.
   static String titleLine(HoldRecord hold) => 'STAGE ${hold.stage}';
 
-  /// "하이 플랭크 · 21:10": the pose first, as a battle's exercise is (A16
+  /// "하이 플랭크 · 21:10": the pose first, as a battle's exercise is (A18
   /// spec 5); the pose says it was a hold. The warnings are heard only
   /// ([warningWords]): the line fits a 360 wide phone without them.
   static String detailLine(HoldRecord hold) {

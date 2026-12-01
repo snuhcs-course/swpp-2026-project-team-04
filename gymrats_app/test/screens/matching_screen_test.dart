@@ -179,7 +179,7 @@ void main() {
     expect(find.text('기다리는 동안 자리를 준비해 두세요'), findsOneWidget);
     expect(find.text('휴대폰을 머리 앞 약 1m 바닥에 세워\n화면이 나를 보게 두세요.'), findsOneWidget);
     expect(find.textContaining('2~3m'), findsNothing);
-    // No nickname letter in the radar (A16): the character, GYM마우스 when
+    // No nickname letter in the radar (A18): the character, GYM마우스 when
     // the account's is not known.
     expect(find.text('우'), findsNothing);
     expect(
@@ -196,7 +196,7 @@ void main() {
 
   testWidgets('the account\'s character stands in the middle of the radar '
       'on a lime disc over a lime glow, as Ui12Face d in its 140 box at '
-      '(74, 74) of 288 (A16 spec 4)', (tester) async {
+      '(74, 74) of 288 (A18 spec 4)', (tester) async {
     final characters = CharacterViewModel(
       store: MemoryCharacterStore()..values[7] = 'penguin',
     );
@@ -676,7 +676,7 @@ void main() {
           body: SizedBox(
             width: 360,
             height: 500,
-            // The character in the middle keeps its own idle clock (A16);
+            // The character in the middle keeps its own idle clock (A18);
             // held here, so only the radar is watched.
             child: TickerMode(
               enabled: false,
@@ -770,7 +770,7 @@ void main() {
   });
 
   testWidgets('the character shows at once, before the name is loaded and '
-      'after; no person icon and no initial (A16)', (tester) async {
+      'after; no person icon and no initial (A18)', (tester) async {
     repository.gate = Completer();
     await open(tester);
     expect(find.byType(CharacterIdleFigure), findsOneWidget);

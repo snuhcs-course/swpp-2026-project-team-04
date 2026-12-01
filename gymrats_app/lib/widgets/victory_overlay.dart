@@ -617,7 +617,7 @@ class VictoryPainter extends CustomPainter {
 
   /// A character as the battle stage draws it ([CharacterFigure]): its pose
   /// by name, its team's color, the stage's drawPatch, the idle motion about
-  /// its feet, or in the idle pose its parts' frame (A16). Static and open
+  /// its feet, or in the idle pose its parts' frame (A18). Static and open
   /// to tests, which draw one fighter alone.
   @visibleForTesting
   static void paintFighter(Canvas canvas, VictoryFighter fighter) {

@@ -300,7 +300,7 @@ class BattleFxFighter {
   final bool front;
 
   /// In the idle pose, the frame of the character's idle motion of its
-  /// parts (A16 spec 2); null draws the rig's idle pose.
+  /// parts (A18 spec 2); null draws the rig's idle pose.
   final CharacterIdlePose? idle;
 }
 
@@ -723,7 +723,7 @@ class _MyRep {
 /// runs, and where the hit star sits. The default is W2's stand-in: both
 /// breathe in step and the star is 34 px from the middle, 76 px up.
 ///
-/// A character with an idle motion of its parts (A16 spec 2) moves its
+/// A character with an idle motion of its parts (A18 spec 2) moves its
 /// parts while idle ([meIdleParts], [opponentIdleParts]) instead of the
 /// whole picture.
 class BattleFxCast {
@@ -1268,7 +1268,7 @@ class BattleFxTimeline {
       var scale = 1.0;
       var opacity = 1.0;
       // The character's idle motion (W2's breathing by default), in the
-      // idle pose only: its parts' (A16) or else the whole picture's.
+      // idle pose only: its parts' (A18) or else the whole picture's.
       final idlePose = m.pose == BattlePose.idle
           ? cast.idlePoseAt(who, now, still: reducedMotion)
           : null;

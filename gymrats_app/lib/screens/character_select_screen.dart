@@ -9,7 +9,7 @@ import '../viewmodels/character_select_viewmodel.dart';
 import '../viewmodels/character_viewmodel.dart';
 import '../widgets/character_figure.dart';
 
-/// 캐릭터 선택 (A16 spec 3, design `Ui12CharFinal`), as a hero select: the
+/// 캐릭터 선택 (A18 spec 3, design `Ui12CharFinal`), as a hero select: the
 /// picked character large on a grey grid crossed by two lime bands, its
 /// number and name at the top right, and under a line the five characters
 /// as face cells and "이 캐릭터로 하기", which saves the pick and goes back.

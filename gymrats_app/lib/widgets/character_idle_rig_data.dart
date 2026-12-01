@@ -1,4 +1,4 @@
-/// The idle motions (A16 spec 2, `idle_rig.json`, version idle-rig-1) as a
+/// The idle motions (A18 spec 2, `idle_rig.json`, version idle-rig-1) as a
 /// Dart string, so they are read without an asset. For each character with
 /// a motion of its parts, `select` (standing alone) and `stage` (on the
 /// battle stage), in the home rig's form (`character_motion_data.dart`):
@@ -11,7 +11,7 @@ const characterIdleRigJson = r'''
 {
   "version":"idle-rig-1",
   "extends":"w3-rig-2",
-  "note":"A16 새 대기 동작. 키 포즈와 시간표는 w4-home-rig(character_motion_data.dart)와 같은 형식이라 CharacterMotion.fromJson 과 readKeyPoses 로 그대로 읽힌다. select 는 캐릭터 선택·매칭 대기 등 혼자 서 있는 화면(GYM마우스·그루는 원투), stage 는 대결 무대의 대기(원투 없음). 곰탱이·펭뚱이는 둘이 같다. 물렁범과 RepBot 은 여기 없고 W3 idleMotion(그림 전체 움직임)을 그대로 쓴다. 대기 포즈에만 쓴다(공격·맞음·KO·승리 포즈는 W3 그대로). 눈 중심은 상자 y 56 아래에 남는다.",
+  "note":"A18 새 대기 동작. 키 포즈와 시간표는 w4-home-rig(character_motion_data.dart)와 같은 형식이라 CharacterMotion.fromJson 과 readKeyPoses 로 그대로 읽힌다. select 는 캐릭터 선택·매칭 대기 등 혼자 서 있는 화면(GYM마우스·그루는 원투), stage 는 대결 무대의 대기(원투 없음). 곰탱이·펭뚱이는 둘이 같다. 물렁범과 RepBot 은 여기 없고 W3 idleMotion(그림 전체 움직임)을 그대로 쓴다. 대기 포즈에만 쓴다(공격·맞음·KO·승리 포즈는 W3 그대로). 눈 중심은 상자 y 56 아래에 남는다.",
   "characters":{
     "mouse":{
       "select":{

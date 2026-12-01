@@ -747,7 +747,7 @@ void main() {
   });
 
   testWidgets('a fighter in the idle pose is drawn in its parts frame '
-      '(A16); in another pose the frame is not drawn', (tester) async {
+      '(A18); in another pose the frame is not drawn', (tester) async {
     final bear = CharacterIdleRig.standard.motionOf('bear', IdleKind.stage)!;
     VictoryFighter fighter({
       BattlePose pose = BattlePose.idle,

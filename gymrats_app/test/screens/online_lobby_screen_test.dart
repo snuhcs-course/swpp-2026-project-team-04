@@ -1172,7 +1172,7 @@ void main() {
     expect(created!.character, 'seal');
     expect(created!.accessToken, auth.session!.token);
     expect(find.text('실시간 상대를 찾는 중'), findsOneWidget);
-    // The radar stands my character in its middle (A16).
+    // The radar stands my character in its middle (A18).
     expect(
       tester
           .widget<BattleSearchRadar>(find.byType(BattleSearchRadar))

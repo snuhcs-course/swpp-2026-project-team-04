@@ -23,7 +23,7 @@ import 'character_motion.dart';
 /// of home's motion here too (user, 2026-11-14, W4 spec 10.1).
 ///
 /// In the idle pose, [idle] (a frame of the character's idle motion of its
-/// parts, A16 spec 2) is drawn in place of the rig's idle pose.
+/// parts, A18 spec 2) is drawn in place of the rig's idle pose.
 class CharacterFigure extends StatelessWidget {
   const CharacterFigure({
     super.key,
@@ -79,7 +79,7 @@ class CharacterFigure extends StatelessWidget {
 /// A [CharacterFigure] standing idle and moving as its character does, on
 /// its own clock, for anywhere a character stands alone (캐릭터 선택, 친구
 /// 대기, 친구 초대, 아케이드 지도, 매칭 대기). A character with an idle
-/// motion of its parts makes its `select` motion (A16 spec 2: knees,
+/// motion of its parts makes its `select` motion (A18 spec 2: knees,
 /// arms, gloves, head and tail); 물렁범 and RepBot keep the W3 motion of the
 /// whole picture (spec 6 "대기 움직임": hopping, rocking or stretching about
 /// its feet). When the device asks for reduced motion it holds still: the
@@ -182,7 +182,7 @@ class BattleCharacters {
   String of(BattleSide side) => side == BattleSide.me ? me : opponent;
 
   /// What these characters change in the stage's effects (spec 6): their
-  /// own idle motions (A16: the `stage` motion of the parts where the
+  /// own idle motions (A18: the `stage` motion of the parts where the
   /// character has one, else the W3 motion of the whole picture), the
   /// opponent's running 230 ms later, and the hit star where the blows land.
   BattleFxCast get cast {

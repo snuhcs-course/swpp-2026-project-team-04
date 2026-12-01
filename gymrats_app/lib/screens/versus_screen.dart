@@ -916,7 +916,7 @@ class _Figure extends StatelessWidget {
                     child: _VersusCharacter(
                       characterId: characterId,
                       side: side,
-                      // The parts' stage motion (A16) where the character
+                      // The parts' stage motion (A18) where the character
                       // has one; then the whole picture holds still.
                       parts: cast.idlePoseAt(side, ms, still: still),
                       idle: still || cast.partsOf(side) != null
@@ -988,7 +988,7 @@ class _WhiteOutline extends StatelessWidget {
 /// character [characterId] in its idle pose and [side]'s team color, in
 /// its [size] box facing right with the feet at [foot], moved about the
 /// feet by its idle motion [idle] as on the stage (up, rock, stretch), or
-/// moving its parts by [parts] (A16: the stage motion of the parts).
+/// moving its parts by [parts] (A18: the stage motion of the parts).
 /// [_Figure] mirrors the opponent's, edges it white and stands it on its
 /// pedestal. A screen reader reads it as a picture with the character's
 /// name.

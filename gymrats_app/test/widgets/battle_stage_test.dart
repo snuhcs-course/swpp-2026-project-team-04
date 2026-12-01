@@ -705,7 +705,7 @@ void main() {
     });
 
     testWidgets('in the idle pose each character draws its frame of the '
-        'idle motion of its parts (A16)', (tester) async {
+        'idle motion of its parts (A18)', (tester) async {
       const characters = BattleCharacters(me: 'kangaroo', opponent: 'seal');
       final fx = BattleFxTimeline()..cast = characters.cast;
       final frame = fx.frame(350);

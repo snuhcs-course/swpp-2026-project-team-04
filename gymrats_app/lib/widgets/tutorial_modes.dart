@@ -27,7 +27,7 @@ class TutorialModes extends StatelessWidget {
       '아케이드: ${TutorialModes.arcadeSummary}, 푸시업, 스쿼트, 하이 플랭크, '
       '의자 자세, ${TutorialModes.arcadeNote.join(' ')}';
 
-  /// The arcade's line (A16 spec 6, design `Ui12Modes` `bc`).
+  /// The arcade's line (A18 spec 6, design `Ui12Modes` `bc`).
   static const arcadeSummary = '층마다 보스를 깨는 싱글플레이';
 
   /// The two lines under the arcade's tiles: what only the arcade has.
@@ -140,7 +140,7 @@ class TutorialModeIcon {
   final double k;
   final double scale;
 
-  /// A hold's tile is amber with an ink floor and a white clock (A16 spec
+  /// A hold's tile is amber with an ink floor and a white clock (A18 spec
   /// 6); a rep's is white with a gray floor.
   Color get tile => clock ? AppColors.warning : AppColors.card;
   Color get floor => clock ? AppColors.ink : AppColors.pictogramFloor;
@@ -530,7 +530,7 @@ class _ArcadeWords extends StatelessWidget {
           ],
         ),
         const SizedBox(height: _wordsGap),
-        // As the online card's last line: 11 on a 15 line (A16 spec 6).
+        // As the online card's last line: 11 on a 15 line (A18 spec 6).
         for (final line in TutorialModes.arcadeNote)
           TutorialModeWord(
             line,

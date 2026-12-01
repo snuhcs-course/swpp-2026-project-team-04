@@ -82,7 +82,7 @@ void main() {
     });
   });
 
-  group('the bar chart (A16 spec 5)', () {
+  group('the bar chart (A18 spec 5)', () {
     test('slots at most 100 wide, centred together; bars at most 48', () {
       expect(BarChartLayout.centers(2, 316), [108, 208]);
       expect(BarChartLayout.barWidth(2, 316), 48);
@@ -154,7 +154,7 @@ void main() {
     });
   });
 
-  group('the pictograms (A16 spec 5)', () {
+  group('the pictograms (A18 spec 5)', () {
     testWidgets('each draws in its 24 box, scaled to its size', (tester) async {
       for (final pictogram in ArchivePictogram.values) {
         await tester.pumpWidget(

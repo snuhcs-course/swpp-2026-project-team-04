@@ -264,7 +264,7 @@ class _SearchArea extends StatelessWidget {
 }
 
 /// The same elapsed timer and animated radar for either matching service,
-/// with the user's chosen character in its middle (A16 spec 4).
+/// with the user's chosen character in its middle (A18 spec 4).
 class BattleSearchRadar extends StatelessWidget {
   const BattleSearchRadar({
     super.key,
@@ -301,7 +301,7 @@ class BattleSearchRadar extends StatelessWidget {
 }
 
 /// Spinning radar with the user's character in the middle, standing on a
-/// lime disc over a lime glow (A16 spec 4, design `Ui12Face` `d`).
+/// lime disc over a lime glow (A18 spec 4, design `Ui12Face` `d`).
 class _Radar extends StatelessWidget {
   const _Radar({required this.animation, required this.characterId});
 
@@ -353,7 +353,7 @@ class _Radar extends StatelessWidget {
   }
 }
 
-/// The middle of the radar (A16 spec 4, design `Ui12Face` `d` in its 140
+/// The middle of the radar (A18 spec 4, design `Ui12Face` `d` in its 140
 /// box at (74, 74) of the radar's 288): a lime glow 103.6 across, a lime
 /// disc 80 x 16 with an ink edge, and the character at 0.58 times its size
 /// standing on the disc and making its `select` motion. Everything is in

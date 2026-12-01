@@ -433,7 +433,7 @@ class TutorialGameShot extends StatelessWidget {
     final fightAt = s.knockout ? _knockoutMeet : meet;
     final struck = s.hit >= 1;
     // A still: a character with an idle motion of its parts stands in that
-    // motion's rest pose (A16, the stage motion).
+    // motion's rest pose (A18, the stage motion).
     final cast = _characters().cast;
     BattleFxFighter fighter({
       required BattlePose pose,

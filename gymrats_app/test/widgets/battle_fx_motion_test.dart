@@ -2618,7 +2618,7 @@ void main() {
     });
   });
 
-  group('the idle motions of the parts (A16 spec 2)', () {
+  group('the idle motions of the parts (A18 spec 2)', () {
     final rig = CharacterRig.standard;
     final parts = CharacterIdleRig.standard;
 

@@ -71,7 +71,7 @@ void main() {
       expect(ArchiveMatchRow.chipLabel(_battle(mine: 12)), '무');
     });
 
-    test('the title names the opponent (A16 spec 5: vs 닉네임)', () {
+    test('the title names the opponent (A18 spec 5: vs 닉네임)', () {
       expect(ArchiveMatchRow.titleLine(_battle()), 'vs 러너');
       expect(
         ArchiveMatchRow.titleLine(_battle(exercise: ExerciseType.squat)),
@@ -105,7 +105,7 @@ void main() {
       );
     });
 
-    test('the detail (A16 spec 5): the exercise, the kind when known, the '
+    test('the detail (A18 spec 5): the exercise, the kind when known, the '
         'time, the opponent leaving', () {
       expect(ArchiveMatchRow.detailLine(_battle()), '푸쉬업 · 아케이드 · 16:04');
       expect(
@@ -166,7 +166,7 @@ void main() {
       expect(find.text('vs 러너'), findsOneWidget);
       expect(find.text('푸쉬업 · 아케이드 · 16:04'), findsOneWidget);
       expect(find.text('185 점', findRichText: true), findsOneWidget);
-      // The reps under the score without 인정 (A16 spec 5); heard with it.
+      // The reps under the score without 인정 (A18 spec 5); heard with it.
       expect(find.text('18회'), findsOneWidget);
       expect(
         tester.getSemantics(find.byType(ArchiveMatchRow)),
@@ -202,7 +202,7 @@ void main() {
     });
 
     testWidgets('개인 최고 as a crown beside the title only with a gain '
-        '(A16 spec 5)', (tester) async {
+        '(A18 spec 5)', (tester) async {
       await _show(tester, ArchiveMatchRow(match: _battle(), bestGain: 55));
       expect(find.byKey(const ValueKey('archive-best-badge')), findsOneWidget);
       expect(
@@ -224,7 +224,7 @@ void main() {
       expect(find.byKey(const ValueKey('archive-best-badge')), findsNothing);
     });
 
-    testWidgets('the result cell (A16 spec 5): 승 and KO승 lime, 패 and KO패 '
+    testWidgets('the result cell (A18 spec 5): 승 and KO승 lime, 패 and KO패 '
         'pink, 무 as before', (tester) async {
       Color cell(String word) =>
           (tester
@@ -312,7 +312,7 @@ void main() {
           now: DateTime(2026, 11, 24, 21),
         ),
       );
-      // The name and the date apart (A16 spec 5), heard as one line.
+      // The name and the date apart (A18 spec 5), heard as one line.
       expect(find.text('오늘'), findsOneWidget);
       expect(find.text('11.24 (화)'), findsOneWidget);
       expect(find.text('2경기'), findsOneWidget);
@@ -343,7 +343,7 @@ void main() {
     );
 
     test('the words', () {
-      // A short title, the pose first under it (A16 spec 5).
+      // A short title, the pose first under it (A18 spec 5).
       expect(ArchiveHoldRow.titleLine(hold()), 'STAGE 3');
       expect(ArchiveHoldRow.detailLine(hold()), '하이 플랭크 · 21:10');
       expect(ArchiveHoldRow.warningWords(hold()), '버티기 · 경고 2');
@@ -360,7 +360,7 @@ void main() {
       expect(find.text('STAGE 3'), findsOneWidget);
       expect(find.text('하이 플랭크 · 21:10'), findsOneWidget);
       expect(find.text('24.6 초', findRichText: true), findsOneWidget);
-      // The arcade's row shows its stars (A16 spec 5): two earned of three.
+      // The arcade's row shows its stars (A18 spec 5): two earned of three.
       expect(
         [
           for (final view in tester.widgetList<ArchivePictogramView>(

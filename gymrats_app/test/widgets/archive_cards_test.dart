@@ -65,7 +65,7 @@ void main() {
       expect(selected('이번 달'), isFalse);
       await tester.tap(find.text('이번 달'));
       expect(chosen, StatsPeriod.month);
-      // The design's pill, 38 high (A16 spec 5), the chosen one in ink.
+      // The design's pill, 38 high (A18 spec 5), the chosen one in ink.
       expect(
         tester.getSize(find.byType(ArchivePeriodPicker)).height,
         ArchivePeriodPicker.height,
@@ -170,7 +170,7 @@ void main() {
     ) async {
       await _show(tester, ArchiveSummary(growth: _growth()));
       expect(find.bySemanticsLabel('경기 3판'), findsOneWidget);
-      // The middle figure is 평균 (A16 spec 5), on an ink card.
+      // The middle figure is 평균 (A18 spec 5), on an ink card.
       expect(find.bySemanticsLabel('평균 5.5회'), findsOneWidget);
       expect(find.text('경기당 인정'), findsNothing);
       expect(find.bySemanticsLabel('최고 점수 240점'), findsOneWidget);
@@ -205,7 +205,7 @@ void main() {
       expect(find.bySemanticsLabel('경기별 점수: 60점, 110점'), findsOneWidget);
       expect(find.text('11.10'), findsOneWidget);
       expect(find.text('11.11'), findsNothing);
-      // Bars (A16 spec 5), each with its exercise's picture under it.
+      // Bars (A18 spec 5), each with its exercise's picture under it.
       final bars = find.byWidgetPredicate(
         (w) => w is CustomPaint && w.painter is ArchiveBarPainter,
       );
@@ -440,7 +440,7 @@ void main() {
                   .painter!
               as ArchiveBarPainter;
       expect(painter.values, [20.1, 15, 24.6]);
-      // The poses told apart by their pictures (A16 spec 5), as the colours
+      // The poses told apart by their pictures (A18 spec 5), as the colours
       // and legend did on the line chart.
       expect(
         [
@@ -532,7 +532,7 @@ void main() {
     });
 
     testWidgets('전체\'s summary has the holds; the split by exercise is '
-        'heard, not written (A16 spec 5)', (tester) async {
+        'heard, not written (A18 spec 5)', (tester) async {
       await _show(
         tester,
         const ArchiveSummary(
@@ -551,7 +551,7 @@ void main() {
         ),
       );
       expect(find.bySemanticsLabel('버티기 2회'), findsOneWidget);
-      // No words under the numbers (A16 spec 5): the split is heard only.
+      // No words under the numbers (A18 spec 5): the split is heard only.
       expect(find.text('푸쉬업 3판 · 스쿼트 1판 · 버티기 2회'), findsNothing);
       expect(find.bySemanticsLabel('푸쉬업 3판 · 스쿼트 1판 · 버티기 2회'), findsOneWidget);
     });
@@ -586,7 +586,7 @@ void main() {
       expect(find.bySemanticsLabel('들어 올린 무게 4.2t, 증가 600 kg'), findsOneWidget);
       expect(find.text('근지구력 지수'), findsNothing);
       expect(find.text('체중 65 kg 기준 추정'), findsOneWidget);
-      // Under the card (A16 spec 5), not inside it.
+      // Under the card (A18 spec 5), not inside it.
       final card = tester.getRect(find.byType(ArchiveLogCard));
       expect(
         tester.getRect(find.text('체중 65 kg 기준 추정')).top,

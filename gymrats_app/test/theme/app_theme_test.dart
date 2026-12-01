@@ -849,7 +849,7 @@ void main() {
     });
   });
 
-  test('캐릭터 선택 as a hero select (A16): Oxanium for the tag and the '
+  test('캐릭터 선택 as a hero select (A18): Oxanium for the tag and the '
       'number, spaced 3; Do Hyeon for the name, the cell tag and the button; '
       'all ink', () {
     final text = AppTheme.light.textTheme;
@@ -874,7 +874,7 @@ void main() {
     expect(text.characterBigName.height, 1);
   });
 
-  test('운동일지 (A16): Do Hyeon titles, Oxanium numbers, Plex words; all '
+  test('운동일지 (A18): Do Hyeon titles, Oxanium numbers, Plex words; all '
       'ink', () {
     final text = AppTheme.light.textTheme;
     for (final (style, family, size, weight) in [

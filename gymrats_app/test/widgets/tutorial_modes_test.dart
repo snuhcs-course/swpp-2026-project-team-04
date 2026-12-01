@@ -162,7 +162,7 @@ void main() {
     expect(wordSize('다른 사람과 1:1 대결').height, 18);
     expect(wordSize('점수를 모아 주간 랭킹을 올려요').height, 16);
     expect(wordSize('의자 자세').height, 13);
-    // The arcade's two lines under its tiles (A16 spec 6): 11 on a 15 line,
+    // The arcade's two lines under its tiles (A18 spec 6): 11 on a 15 line,
     // in the online card's last line's style.
     for (final line in TutorialModes.arcadeNote) {
       expect(wordSize(line).height, 15, reason: line);
@@ -314,7 +314,7 @@ void main() {
         if (painter.icon.clock) circles++;
       }
       expect(circles, 2);
-      // A hold's tile (A16 spec 6): an ink floor and a white clock.
+      // A hold's tile (A18 spec 6): an ink floor and a white clock.
       expect(
         find.byWidget(tiles.evaluate().last.widget),
         paints
@@ -358,7 +358,7 @@ void main() {
       );
     });
 
-    testWidgets('the hold tiles are amber, the rep tiles white (A16 spec 6)', (
+    testWidgets('the hold tiles are amber, the rep tiles white (A18 spec 6)', (
       tester,
     ) async {
       await pumpModes(tester);

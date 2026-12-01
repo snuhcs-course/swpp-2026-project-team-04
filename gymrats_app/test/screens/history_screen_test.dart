@@ -230,7 +230,7 @@ void main() {
       // squat.
       expect(find.bySemanticsLabel('경기 4판'), findsOneWidget);
       expect(find.bySemanticsLabel('버티기 0회'), findsOneWidget);
-      // No words under the numbers (A16 spec 5): the split is heard only.
+      // No words under the numbers (A18 spec 5): the split is heard only.
       expect(find.text('푸쉬업 3판 · 스쿼트 1판 · 버티기 0회'), findsNothing);
       expect(find.bySemanticsLabel('푸쉬업 3판 · 스쿼트 1판 · 버티기 0회'), findsOneWidget);
     });
@@ -266,7 +266,7 @@ void main() {
       await open(tester);
       await tester.pumpAndSettle();
       await scope(tester, '푸쉬업');
-      // The switch says 인정 (A16 spec 5); the title still 인정 횟수.
+      // The switch says 인정 (A18 spec 5); the title still 인정 횟수.
       await tester.tap(
         find.descendant(
           of: find.byType(ArchiveSegments<ArchiveMeasure>),
@@ -401,7 +401,7 @@ void main() {
       await open(tester);
       await tester.pumpAndSettle();
       await toMatches(tester);
-      // The day's name and its date apart (A16 spec 5); a screen reader
+      // The day's name and its date apart (A18 spec 5); a screen reader
       // hears them as one line.
       expect(find.text('오늘'), findsOneWidget);
       expect(find.text('11.14 (토)'), findsOneWidget);
@@ -418,7 +418,7 @@ void main() {
       await open(tester);
       await tester.pumpAndSettle();
       await toMatches(tester);
-      // A16 spec 5: 'vs 닉네임', then '종목 · 종류 · 시각'; the reps under
+      // A18 spec 5: 'vs 닉네임', then '종목 · 종류 · 시각'; the reps under
       // the score without 인정, which a screen reader still hears.
       expect(find.text('KO승'), findsOneWidget);
       expect(find.text('vs RepBot 고수'), findsOneWidget);

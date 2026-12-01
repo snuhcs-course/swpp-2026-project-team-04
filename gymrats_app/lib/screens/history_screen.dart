@@ -159,7 +159,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 const _side = AppSpacing.s20;
 
 /// A state of the whole page in its card, under the tabs at the page's
-/// sides (A16 spec 5: the states the design does not draw).
+/// sides (A18 spec 5: the states the design does not draw).
 class _PageState extends StatelessWidget {
   const _PageState(this.message);
 
@@ -176,7 +176,7 @@ class _PageState extends StatelessWidget {
 
 /// The back button and "03 / LOG", "운동일지" leaning large with a pale
 /// "LOG" behind it, then the 전체 | 경기 tabs in an ink-edged pill, the
-/// chosen one lime (A16 spec 5).
+/// chosen one lime (A18 spec 5).
 class _Top extends StatelessWidget {
   const _Top();
 

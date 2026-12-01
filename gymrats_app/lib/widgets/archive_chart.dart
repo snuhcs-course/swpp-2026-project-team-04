@@ -180,7 +180,7 @@ class ArchiveTrendPainter extends CustomPainter {
       !listEquals(old.colors, colors);
 }
 
-/// Where 운동일지's bar chart puts its bars (A16 spec 5, design
+/// Where 운동일지's bar chart puts its bars (A18 spec 5, design
 /// `Ui12LogA_All` "경기별 점수"): inside a card [sideRoom] from each side, the
 /// bars stand on a base line [base] from the top, the highest [tallest]
 /// high, each in the middle of its slot; the slots are at most [maxSlot]

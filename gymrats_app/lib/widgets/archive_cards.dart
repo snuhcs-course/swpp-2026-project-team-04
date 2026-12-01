@@ -132,7 +132,7 @@ class ArchiveLean extends StatelessWidget {
   );
 }
 
-/// A title of 운동일지 (A16 spec 5): Do Hyeon 22 leaning, with a [trailing]
+/// A title of 운동일지 (A18 spec 5): Do Hyeon 22 leaning, with a [trailing]
 /// control or legend at the right.
 class ArchiveLogTitle extends StatelessWidget {
   const ArchiveLogTitle(this.title, {super.key, this.trailing});
@@ -619,7 +619,7 @@ class _ArchiveSummaryCard extends StatelessWidget {
 
 /// The period's battles, counted reps per battle and, for 전체, the holds;
 /// for one exercise its best score. On an ink card, no words under the
-/// numbers (A16 spec 5).
+/// numbers (A18 spec 5).
 class ArchiveSummary extends StatelessWidget {
   const ArchiveSummary({super.key, required this.growth, this.holds = 0});
 
@@ -1227,7 +1227,7 @@ class ArchiveHoldChart extends StatelessWidget {
   }
 }
 
-/// "이번 주 운동량" on the 전체 tab (A16 spec 5): estimated calories and
+/// "이번 주 운동량" on the 전체 tab (A18 spec 5): estimated calories and
 /// lifted weight of the period's battles kept on this phone, each with its
 /// picture, its number, the change against the period before and two bars
 /// (this one lime, the one before grey); 전체 기간 has no period before.
