@@ -64,7 +64,7 @@ class FeedbackGoal {
     'fromMatch': fromMatch,
   };
 
-  /// The push-up spelling goal titles were saved with before A17
+  /// The push-up spelling goal titles were saved with before A19
   /// (2026-12-01), written as code points so lib/ holds only '푸시업'.
   static const _earlierPushUp = '\u{D478}\u{C26C}\u{C5C5}';
 

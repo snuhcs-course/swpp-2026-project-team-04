@@ -2739,5 +2739,5 @@ No server, camera or device is needed: the wording test reads the files under `l
 ### Acceptance criteria → tests (SPEC 4 and 6; the step is not in the local task.md)
 - No '푸쉬업' in `lib/` → pushup_wording_test 'no Dart file under lib/ spells push-ups the earlier way'
 - The name on screen is '푸시업' → pushup_wording_test 'the push-up name on screen is 푸시업'; the updated screen and widget tests
-- A saved '푸쉬업 6회 인정받기' reads as '푸시업 6회 인정받기' → goal_store_test 'a push-up goal saved with the earlier spelling reads as 푸시업 (A17)'; other titles unchanged → 'other saved titles read as they were saved'
+- A saved '푸쉬업 6회 인정받기' reads as '푸시업 6회 인정받기' → goal_store_test 'a push-up goal saved with the earlier spelling reads as 푸시업 (A19)'; other titles unchanged → 'other saved titles read as they were saved'
 - `flutter analyze` and `flutter test` pass → the results above

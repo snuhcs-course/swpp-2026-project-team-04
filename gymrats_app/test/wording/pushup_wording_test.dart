@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymrats_app/models/exercise_type.dart';
 import 'package:gymrats_app/models/exercise_type_korean.dart';
 
-/// The app writes push-ups one way, '푸시업' (A17, user decision 2026-12-01).
+/// The app writes push-ups one way, '푸시업' (A19, user decision 2026-12-01).
 void main() {
   // The earlier spelling, built from its code points so this file does not
   // hold the word it looks for.

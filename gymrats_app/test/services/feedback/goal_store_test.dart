@@ -86,7 +86,7 @@ void main() {
     });
 
     test('a push-up goal saved with the earlier spelling reads as 푸시업 '
-        '(A17)', () async {
+        '(A19)', () async {
       // The earlier spelling, from its code points: test/ holds only 푸시업.
       final earlier = String.fromCharCodes(const [0xD478, 0xC26C, 0xC5C5]);
       final saved = _goal(exercise: ExerciseType.pushUp, target: 6);
