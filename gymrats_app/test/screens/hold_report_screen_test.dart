@@ -435,6 +435,33 @@ void main() {
       expect((old.first.left, old.first.right), (0.0, 200.0));
     });
 
+    test("each held span rounds its own ends, as RpH's rx 6", () {
+      final canvas = _RecordingCanvas();
+      HoldTimelinePainter(
+        record: HoldRecord(
+          endedAt: DateTime(2026, 11, 27, 9),
+          pose: HoldPose.plank,
+          stage: 3,
+          held: const Duration(seconds: 17),
+          elapsed: const Duration(seconds: 20),
+          stars: 1,
+          starSeconds: const [10, 20, 30],
+          heldSpans: const [
+            HoldRecordSpan(start: Duration.zero, end: Duration(seconds: 10)),
+            HoldRecordSpan(
+              start: Duration(seconds: 13),
+              end: Duration(seconds: 20),
+            ),
+          ],
+        ),
+        starStyle: const TextStyle(),
+        warningStyle: const TextStyle(),
+        axisStyle: const TextStyle(),
+      ).paint(canvas, const Size(200, 80));
+      expect(canvas.radii, hasLength(2));
+      expect(canvas.radii, everyElement(const Radius.circular(AppRadius.bar)));
+    });
+
     HoldTimelinePainter painterOf(HoldRecord r) => HoldTimelinePainter(
       record: r,
       starStyle: const TextStyle(),
@@ -449,7 +476,13 @@ void main() {
         (Canvas c) => painterOf(record).paint(c, const Size(267, 110)),
         paints
           ..rrect(color: AppColors.cardHigh)
-          ..rrect(color: AppColors.statusGood)
+          ..rrect(
+            rrect: RRect.fromRectAndRadius(
+              const Rect.fromLTWH(0, 38, 267, 22),
+              const Radius.circular(AppRadius.bar),
+            ),
+            color: AppColors.statusGood,
+          )
           ..rect(color: AppColors.cardHigh)
           ..rect(
             color: AppColors.warning.withValues(
@@ -550,10 +583,19 @@ void main() {
 class _RecordingCanvas implements Canvas {
   final rects = <Rect>[];
 
+  /// Each green box's corner, the same at its four corners.
+  final radii = <Radius>[];
+
   @override
   void drawRRect(RRect rrect, Paint paint) {
     if (paint.color.toARGB32() == AppColors.statusGood.toARGB32()) {
       rects.add(rrect.outerRect);
+      radii.add(rrect.tlRadius);
+      assert(
+        rrect.trRadius == rrect.tlRadius &&
+            rrect.brRadius == rrect.tlRadius &&
+            rrect.blRadius == rrect.tlRadius,
+      );
     }
   }
 
