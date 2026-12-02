@@ -1812,7 +1812,7 @@ These were made from the A5 session at the user's word; their full evidence is i
   - PM 한상우 assigned the task on 12/2.
   - Woohyun Song chose a new page over the existing one (12/2, after comparing drafts) and decided, on 12/3, that the phones and tags follow the game page's parts, not the original.
   - Woohyun Song checked the page on a Galaxy S26+ (12/3 about 2:55, cable unplugged, a build of `fa4993f`): it shows as the spec says.
-  - After that check Woohyun Song chose four chips over the two tabs (design C of three; Claude had recommended S), because the push-up and squat pages look alike and 다음 ran past the last page, and added the rule that a large text shrinks all four labels by one factor with at least 6 between them.
+  - After that check Woohyun Song chose four chips over the two tabs (design C of three; SPEC 4.1: "시안은 세 가지였다(S 지금 탭 모양 네 칸, C 칩 네 개, N 네 칸 + 장 수). Claude는 S를 추천했고, 사용자는 C를 골랐다."), because the push-up and squat pages look alike and 다음 ran past the last page, and added the rule that a large text shrinks all four labels by one factor with at least 6 between them.
   - Woohyun Song checked the chips on the same phone (12/3 about 4:14, cable unplugged, a build of `58af32c`): the chosen chip follows the page, each chip goes to its section's first page, 다음 and 완료 where they belong, the labels on one line with room between them.
 
 ### b. Prompt history (representative; the input prompts are in the Prompt Log)
