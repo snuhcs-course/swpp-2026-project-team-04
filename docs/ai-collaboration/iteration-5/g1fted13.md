@@ -1728,7 +1728,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 ## A20 PR 2 `feat/iter5-report-redesign-2` – 리포트 다시 그리기 (자세 분석 화면 · 버티기 리포트, and two follow-ups to the detailed report; the same Unexpected task, local step A20.2; PR 1 is #132), 2026-12-02
 
 ### a. Where AI was used
-- **The code and tests:** Claude Code (Claude Opus 5.5) wrote all of it, in eleven commits on top of a merge of PR 1's branch (the eleventh, `7d3fb3a`, rewords two comments after the follow-ups' review); `main` was merged in at `f3720c9` after PR 1 merged.
+- **The code and tests:** Claude Code (Claude Opus 5.5) wrote all of it, in twelve commits on top of a merge of PR 1's branch (the eleventh, `7d3fb3a`, rewords two comments after the follow-ups' review; the twelfth, `c0fa3b2`, fixes the automatic Codex review's finding); `main` was merged in at `f3720c9` after PR 1 merged.
   - `ec67316`: `lib/services/feedback/rep_bottom_angles.dart` (each counted rep's bottom hip or elbow angle from the stored samples) and the `FormFeedback` fields the screen draws.
   - `088c14f`: the form analysis screen (잘한 점 cards, 10초 구간 rows, depth bars, the hip and elbow figures) and `lib/widgets/report_figures.dart`; the old line charts and their panel removed.
   - `4339e02`: `ReportCoachLine.hold` (SPEC 5.6) and the hold highlights' kinds.
@@ -1766,6 +1766,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **A commit message that named the AI tool:** the message for the designs-and-spec note named it, against the repo's rule. The auto-mode permission check blocked the command twice before anything ran; the message was rewritten and every PR 2 commit message checked clean.
 - **A removal path the safety check could not resolve:** a scratch folder was to be removed through a path with `..`; the check stopped it (nothing existed there to delete) and the capture ran into a new folder.
 - **A score example whose coach line was not checked:** the first example (74 → 81) said its coach line changed; the record had two turned-down reps, so the line names that issue at both commits and the tempo sentence is never said. The reviewer ran it and found it; the example now uses a record with none turned down, checked at both commits (79 → 86), with its arithmetic.
+- **A left-right sentence that could contradict the numbers beside it:** the elbow section put the analyzer's verdict (every working sample) beside each arm's mean of the counted reps' bottom angles. No test or reviewer caught that two sources sat side by side; the automatic Codex review on PR #133 did. Fixed in `c0fa3b2`: the sentence is said only when the shown means agree with it. Codex's own suggestion, the verdict from the means, was not taken: it would have contradicted the 잘한 점 card and the 좌우 균형 part, which keep the analyzer's verdict.
 - **A note about my own brief:** item e first said the phase 5–6 reviewer was not told to run in the foreground; its brief did say so. The final review asked for the quote, which showed the mistake.
 - **Shell escapes and colour checks in tests:** a Bash heredoc failed to parse again (the script moved to a file), and a test compared `Paint.color` with a constant `Color`, which differ in their float channels; the test now compares 32-bit values.
 
