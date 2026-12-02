@@ -267,6 +267,21 @@ void main() {
             await show(tester, pace, textScale: scale);
             expectClear(tester, 6);
             expect(tester.takeException(), isNull);
+            // A slice with no rep stays a plain grey floor, also in the
+            // marked part of the round (slice 5 of the late mark).
+            for (var i = 0; i < 6; i++) {
+              if (pace.buckets[i] > 0) continue;
+              final floor = find.byKey(ValueKey('coach-pace-bar-$i'));
+              final decoration =
+                  tester.widget<Container>(floor).decoration! as BoxDecoration;
+              expect(decoration.color, AppColors.chartBar, reason: 'slice $i');
+              expect(decoration.border, isNull, reason: 'slice $i');
+              expect(
+                tester.getSize(floor).height,
+                CoachPaceCard.floorHeight,
+                reason: 'slice $i',
+              );
+            }
           }
         });
       }
