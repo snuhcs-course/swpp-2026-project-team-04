@@ -333,6 +333,8 @@ void main() {
       expect(words.data, name);
       expect(words.style?.fontSize, 15);
       expect(words.style?.color, AppColors.ink);
+      // The design's chips have no letter spacing.
+      expect(words.style?.letterSpacing, 0);
       expect(
         words.style?.fontWeight,
         chosen ? FontWeight.w700 : FontWeight.w500,
@@ -352,6 +354,25 @@ void main() {
     expect(bar.height, 48);
     for (final rect in rects) {
       expect(rect.center.dy, closeTo(bar.center.dy, 0.01));
+    }
+  });
+
+  testWidgets('where the four fit, their words keep the design\'s 15 and '
+      'the room left goes between them', (tester) async {
+    await show(tester, HelpScreen(onStart: () {}));
+    for (final name in chipNames) {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: chip(name), matching: find.byType(RichText)),
+      );
+      expect(paragraph.textScaler.scale(15), 15, reason: name);
+    }
+    final rects = [for (final name in chipNames) tester.getRect(chipBox(name))];
+    for (var i = 1; i < rects.length; i++) {
+      expect(
+        rects[i].left - rects[i - 1].right,
+        greaterThan(_minGap),
+        reason: '$i',
+      );
     }
   });
 

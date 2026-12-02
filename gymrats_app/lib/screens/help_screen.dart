@@ -283,11 +283,13 @@ class _SectionChips extends StatelessWidget {
   static String tabPosition(int index, int count) =>
       '탭 $count개 중 ${index + 1}번째';
 
-  /// The design's 15, medium, bold when chosen.
+  /// The design's 15, medium, bold when chosen, with no letter spacing
+  /// (the theme's 0.5 would not leave the four 15 at 360 wide).
   static TextStyle _style(TextTheme text, {required bool chosen}) =>
       _Page.labelStyle(text).copyWith(
         color: AppColors.ink,
         fontWeight: chosen ? FontWeight.w700 : FontWeight.w500,
+        letterSpacing: 0,
       );
 
   void _choose(TutorialSection section) {
@@ -304,8 +306,13 @@ class _SectionChips extends StatelessWidget {
   static TextScaler _fit(TextStyle bold, TextScaler system, double width) {
     final base = bold.fontSize!;
     final count = TutorialSection.values.length;
+    // The chips' sides and edges: one chosen, the others with the thin edge.
     final room =
-        width - count * 2 * (_side + _chosenEdge) - (count - 1) * minGap;
+        width -
+        count * 2 * _side -
+        (count - 1) * 2 * _edge -
+        2 * _chosenEdge -
+        (count - 1) * minGap;
     double wordsAt(double scale) {
       var words = 0.0;
       for (final section in TutorialSection.values) {
