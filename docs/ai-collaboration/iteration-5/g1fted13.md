@@ -1853,7 +1853,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 
 ### f. Manual fixes and why
 - **Code:** none. No code was edited by hand, so there are no manual-fix markers.
-- **Prompt Log:** added by the session export before the push.
+- **Prompt Log:** the export before the push (`2026-12-03_feat-iter5-tutorial-archive.zip`, one session, re-scan passed) gave six entries. The client's injected `<browser_instruction>` notice in front of the first prompt and the context summary the client sent when the conversation was compacted were cut by hand (not the user's text), and the phone's device id was redacted; all noted in the log.
 
 ### Takeaway
 - Ask about the spec's named parts against the original in the plan report; one answer covered every phone and tag.
