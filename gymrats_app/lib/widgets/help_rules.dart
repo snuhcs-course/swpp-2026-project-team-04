@@ -60,10 +60,13 @@ abstract final class HelpRules {
     ExerciseType.squat => '스쿼트',
   };
 
-  /// What the counter above the title names: the exercise, or the game on
-  /// the first page.
-  static String sectionName(ExerciseType? exercise) =>
-      exercise == null ? '게임 소개' : exerciseName(exercise);
+  /// What the counter above the title names: [page]'s exercise, the game on
+  /// the first pages, or 운동일지 on the last (A24).
+  static String sectionName(TutorialPage page) => switch (page.exercise) {
+    final exercise? => exerciseName(exercise),
+    null when page.step == TutorialStep.archive => '운동일지',
+    null => '게임 소개',
+  };
 
   /// The words of [page].
   static HelpPage of(TutorialPage page) {
@@ -125,6 +128,10 @@ abstract final class HelpRules {
       TutorialStep.report => const HelpPage(
         title: '끝나면 리포트를 받아요',
         body: '캐릭터가 이번 판을 이야기해 줘요.',
+      ),
+      TutorialStep.archive => const HelpPage(
+        title: '지난 판은 운동일지에서',
+        body: '홈에서 운동일지를 누르면 다시 볼 수 있어요.',
       ),
     };
   }

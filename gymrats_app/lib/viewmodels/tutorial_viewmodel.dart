@@ -7,8 +7,9 @@ import '../services/telemetry/telemetry_service.dart';
 
 /// The tutorial's pages and which one shows: two pages about the game, then
 /// every push-up page, then every squat page, each in the order a battle
-/// goes (team chat 2026-11-14; the first page and combo, user 2026-11-15;
-/// the second page about the game, A13).
+/// goes, then the page about 운동일지 (team chat 2026-11-14; the first page
+/// and combo, user 2026-11-15; the second page about the game, A13; the
+/// 운동일지 page, A24).
 ///
 /// The screen turns the pages and words them; this keeps the order and the
 /// place, so a swipe, 이전/다음 and the exercise tabs all agree.
@@ -29,14 +30,25 @@ class TutorialViewModel extends ChangeNotifier {
   /// The pages about the game as a whole, before either exercise's.
   static const gamePages = [TutorialPage.welcome, TutorialPage.modes];
 
-  /// Every page for [rules]: the game, then push-ups, then squats.
+  /// The pages after both exercises': where the past battles are (A24).
+  static const endPages = [TutorialPage.archive];
+
+  /// The groups of pages told for no exercise, each counted on its own:
+  /// 게임 소개 1 / 2, then 운동일지 1 / 1.
+  static const _sharedGroups = [gamePages, endPages];
+
+  /// Every page for [rules]: the game, then push-ups, then squats, then
+  /// 운동일지.
   static List<TutorialPage> pagesFor(BattleRules rules) => [
     ...gamePages,
     for (final exercise in exercises)
       for (final step in TutorialStep.values)
-        if (!gamePages.any((page) => page.step == step) &&
+        if (!_sharedGroups.any(
+              (group) => group.any((page) => page.step == step),
+            ) &&
             (step != TutorialStep.average || earnsAverage(exercise, rules)))
           TutorialPage(exercise, step),
+    ...endPages,
   ];
 
   /// Whether a rep of [exercise] can be graded average under [rules]. Only
@@ -69,11 +81,13 @@ class TutorialViewModel extends ChangeNotifier {
 
   /// Page [index] as its exercise counts it: (number from 1, count), e.g.
   /// (3, 11) for "푸시업 3 / 11"; (1, 2) and (2, 2) for the pages about
-  /// the game, which come first.
+  /// the game, which come first; (1, 1) for the 운동일지 page, last.
   (int, int) positionOf(int index) {
-    final exercise = pages[index].exercise;
+    final page = pages[index];
+    final exercise = page.exercise;
     if (exercise == null) {
-      return (index + 1, pages.where((page) => page.exercise == null).length);
+      final group = _sharedGroups.firstWhere((group) => group.contains(page));
+      return (group.indexOf(page) + 1, group.length);
     }
     return (index - firstIndexOf(exercise) + 1, countOf(exercise));
   }

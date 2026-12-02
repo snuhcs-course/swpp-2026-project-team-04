@@ -12,6 +12,7 @@ import 'package:gymrats_app/services/telemetry/telemetry_service.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/widgets/accent_button.dart';
 import 'package:gymrats_app/widgets/help_pictures.dart';
+import 'package:gymrats_app/widgets/tutorial_archive.dart';
 import 'package:gymrats_app/widgets/tutorial_modes.dart';
 import 'package:gymrats_app/widgets/help_rules.dart';
 import 'package:gymrats_app/viewmodels/tutorial_viewmodel.dart';
@@ -83,20 +84,41 @@ void main() {
     return (shown.single.widget as HelpPicture).page;
   }
 
+  /// [finder]'s matches that are not drawn in a page's picture: the
+  /// 운동일지 picture has its own '운동일지' words and tab dots (A24).
+  List<Element> outsidePicture(Finder finder) {
+    final inPicture = find
+        .descendant(of: find.byType(HelpPicture), matching: finder)
+        .evaluate()
+        .toSet();
+    return [
+      for (final element in finder.evaluate())
+        if (!inPicture.contains(element)) element,
+    ];
+  }
+
+  /// The page dots under the page.
+  List<Element> pageDots() => outsidePicture(find.byType(AnimatedContainer));
+
   final order = HelpRules.order;
   final pages = HelpRules.pages;
 
   testWidgets('다음 turns through the two game pages, every push-up page, '
-      'then every squat page', (tester) async {
+      'every squat page, then the 운동일지 page', (tester) async {
     final handle = tester.ensureSemantics();
     await show(tester, HelpScreen(onStart: () {}));
     expect(find.text('게임 규칙'), findsOneWidget);
     for (var index = 0; index < pages.length; index++) {
       if (index > 0) await tapNext(tester);
       final page = order[index];
-      final name = HelpRules.sectionName(page.exercise);
-      final first = order.indexWhere((p) => p.exercise == page.exercise);
-      final count = order.where((p) => p.exercise == page.exercise).length;
+      final name = HelpRules.sectionName(page);
+      // Counted within its section: 게임 소개, an exercise, or 운동일지.
+      final section = [
+        for (final p in order)
+          if (HelpRules.sectionName(p) == name) p,
+      ];
+      final first = order.indexOf(section.first);
+      final count = section.length;
       expect(shownPage(tester), page);
       expect(find.text(pages[index].title), findsOneWidget);
       if (pages[index].hasBody) {
@@ -108,10 +130,14 @@ void main() {
         expect(find.text(''), findsNothing);
       }
       expect(
-        find.text(
-          page.exercise == null ? name : '$name ${index - first + 1} / $count',
+        outsidePicture(
+          find.text(
+            page.exercise == null
+                ? name
+                : '$name ${index - first + 1} / $count',
+          ),
         ),
-        findsOneWidget,
+        hasLength(1),
       );
       expect(
         find.bySemanticsLabel('$name $count장 중 ${index - first + 1}장'),
@@ -368,7 +394,7 @@ void main() {
   });
 
   testWidgets('at 360 wide the picture fills its card edge to edge: 316×248, '
-      'the two game pages 316×326', (tester) async {
+      'the two game pages 316×326, 운동일지 316×248', (tester) async {
     await show(tester, HelpScreen(onStart: () {}), size: const Size(360, 780));
     Size picture() => tester.getSize(
       find.byWidgetPredicate(
@@ -383,6 +409,8 @@ void main() {
     await tapNext(tester);
     expect(picture(), const Size(316, 248));
     expect(HelpPicture.sizeOf(order[2]), const Size(316, 248));
+    // The 운동일지 page keeps the exercises' board (A24 spec 4).
+    expect(HelpPicture.sizeOf(TutorialPage.archive), const Size(316, 248));
   });
 
   testWidgets('the current page has the long lime dot with an ink edge; 이전 '
@@ -433,6 +461,129 @@ void main() {
     expect(find.byType(TutorialModes), findsOneWidget);
     expect(find.bySemanticsLabel(TutorialModes.label), findsOneWidget);
     handle.dispose();
+  });
+
+  group('the 운동일지 page, last (A24)', () {
+    /// The tabs a screen reader hears as chosen.
+    Set<String> chosenTabs(WidgetTester tester) => {
+      for (final name in const ['푸시업', '스쿼트'])
+        if (tester
+                .getSemantics(find.bySemanticsLabel(name))
+                .getSemanticsData()
+                .flagsCollection
+                .isSelected ==
+            Tristate.isTrue)
+          name,
+    };
+
+    testWidgets('from home: 운동일지 above its title, one dot, neither tab '
+        'chosen, the archive picture, and 완료', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openFromHome(tester);
+      await toLastPage(tester);
+      expect(shownPage(tester), TutorialPage.archive);
+      expect(find.text('지난 판은 운동일지에서'), findsOneWidget);
+      expect(find.text('홈에서 운동일지를 누르면 다시 볼 수 있어요.'), findsOneWidget);
+      // The words' 운동일지, not the picture's.
+      expect(outsidePicture(find.text('운동일지')), hasLength(1));
+      expect(find.text('운동일지 1 / 1'), findsNothing);
+      expect(pageDots(), hasLength(1));
+      expect(
+        tester.getSize(find.byElementPredicate((e) => e == pageDots().single)),
+        const Size(26, 10),
+      );
+      expect(find.bySemanticsLabel('운동일지 1장 중 1장'), findsOneWidget);
+      expect(chosenTabs(tester), isEmpty);
+      expect(find.byType(TutorialArchive), findsOneWidget);
+      expect(find.bySemanticsLabel(TutorialArchive.label), findsOneWidget);
+      expect(find.text('완료'), findsOneWidget);
+      expect(find.text('다음'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('a tab there still jumps to that exercise\'s first page', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await show(tester, HelpScreen(onStart: () {}));
+      await toLastPage(tester);
+      await tester.tap(find.bySemanticsLabel('스쿼트'));
+      await tester.pumpAndSettle();
+      expect(
+        shownPage(tester),
+        const TutorialPage(ExerciseType.squat, TutorialStep.intro),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('the squat report is no longer last: 다음, and after sign-up '
+        '건너뛰기 without the hint', (tester) async {
+      await show(tester, HelpScreen(onStart: () {}));
+      for (var page = 1; page < HelpRules.pages.length - 1; page++) {
+        await tapNext(tester);
+      }
+      expect(
+        shownPage(tester),
+        const TutorialPage(ExerciseType.squat, TutorialStep.report),
+      );
+      expect(find.text('스쿼트 10 / 10'), findsOneWidget);
+      expect(find.text('다음'), findsOneWidget);
+      expect(find.text('완료'), findsNothing);
+      expect(find.text('건너뛰기'), findsOneWidget);
+      expect(find.text('홈 화면의 ?로 다시 볼 수 있어요'), findsNothing);
+
+      await tapNext(tester);
+      expect(shownPage(tester), TutorialPage.archive);
+      expect(find.text('홈 화면의 ?로 다시 볼 수 있어요'), findsOneWidget);
+      expect(find.text('건너뛰기'), findsNothing);
+    });
+
+    testWidgets('after sign-up the hint is on the 운동일지 page alone', (
+      tester,
+    ) async {
+      await show(tester, HelpScreen(onStart: () {}));
+      for (var index = 0; index < pages.length; index++) {
+        if (index > 0) await tapNext(tester);
+        expect(
+          find.text('홈 화면의 ?로 다시 볼 수 있어요'),
+          order[index] == TutorialPage.archive ? findsOneWidget : findsNothing,
+          reason: '${order[index]}',
+        );
+      }
+    });
+
+    testWidgets('at 360×780 after sign-up its words stay above the dots and '
+        'the page does not scroll', (tester) async {
+      await show(
+        tester,
+        HelpScreen(onStart: () {}),
+        size: const Size(360, 780),
+      );
+      await toLastPage(tester);
+      expect(tester.takeException(), isNull);
+      final body = tester.getRect(find.text('홈에서 운동일지를 누르면 다시 볼 수 있어요.'));
+      final dot = tester.getRect(
+        find.byElementPredicate((e) => e == pageDots().single),
+      );
+      expect(body.bottom, lessThanOrEqualTo(dot.top));
+      final scroll = tester.state<ScrollableState>(
+        find
+            .ancestor(
+              of: find.text('지난 판은 운동일지에서'),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(scroll.position.maxScrollExtent, 0);
+      expect(
+        tester.getSize(
+          find.byWidgetPredicate(
+            (w) => w is HelpPicture && w.page == TutorialPage.archive,
+          ),
+        ),
+        const Size(316, 248),
+      );
+    });
   });
 
   testWidgets('swiping turns the pages too', (tester) async {
@@ -606,6 +757,19 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       expect(ends(telemetry).single['result'], 'completed');
       expect(ends(telemetry).single['last_page'], pages);
+    });
+
+    testWidgets('closing on the squat report, no longer last, is skipped at '
+        'page 23 of 24 (A24)', (tester) async {
+      final telemetry = await showWith(tester, HelpScreen(onStart: () {}));
+      expect(telemetry.pending.single['pages_total'], 24);
+      for (var i = 1; i < 23; i++) {
+        await tester.tap(find.text('다음'));
+        await tester.pumpAndSettle();
+      }
+      await tester.pumpWidget(const SizedBox());
+      expect(ends(telemetry).single['result'], 'skipped');
+      expect(ends(telemetry).single['last_page'], 23);
     });
 
     testWidgets('closing the onboarding tutorial mid-way is skipped at its '

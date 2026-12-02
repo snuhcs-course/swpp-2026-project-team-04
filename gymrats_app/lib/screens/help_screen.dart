@@ -167,7 +167,7 @@ class _HelpScreenState extends State<HelpScreen> {
                       count: count,
                       current: number - 1,
                       label:
-                          '${HelpRules.sectionName(_tutorial.exercise)} '
+                          '${HelpRules.sectionName(_tutorial.page)} '
                           '$count장 중 $number장',
                     ),
                     if (hint) ...[
@@ -442,8 +442,8 @@ class _Page extends StatelessWidget {
         const SizedBox(height: AppSpacing.s20),
         Text(
           page.exercise == null
-              ? HelpRules.sectionName(null)
-              : '${HelpRules.sectionName(page.exercise)} $number / $count',
+              ? HelpRules.sectionName(page)
+              : '${HelpRules.sectionName(page)} $number / $count',
           style: labelStyle(text),
         ),
         const SizedBox(height: _lineGap),

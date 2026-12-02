@@ -8,6 +8,7 @@ import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/widgets/help_pictures.dart';
 import 'package:gymrats_app/widgets/pose_silhouette_guide.dart';
 import 'package:gymrats_app/widgets/pose_silhouette_squat.dart';
+import 'package:gymrats_app/widgets/tutorial_archive.dart';
 import 'package:gymrats_app/widgets/tutorial_draft.dart';
 import 'package:gymrats_app/widgets/tutorial_figure_painters.dart';
 import 'package:gymrats_app/widgets/tutorial_game_shot.dart';
@@ -190,6 +191,18 @@ void main() {
     expect(
       HelpPicture.sizeOf(TutorialPage.modes),
       const Size(HelpPicture.width, HelpPicture.welcomeHeight),
+    );
+  });
+
+  testWidgets('the 운동일지 page shows home and the two journal tabs, named '
+      'as the A24 design names it, on the exercises\' board', (tester) async {
+    await show(tester, TutorialPage.archive);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TutorialArchive), findsOneWidget);
+    expect(HelpPicture.labelOf(TutorialPage.archive), TutorialArchive.label);
+    expect(
+      HelpPicture.sizeOf(TutorialPage.archive),
+      const Size(HelpPicture.width, HelpPicture.height),
     );
   });
 

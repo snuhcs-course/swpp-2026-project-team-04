@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/exercise_type.dart';
 import '../models/tutorial_page.dart';
 import '../services/feedback/coach_script.dart';
+import '../viewmodels/tutorial_viewmodel.dart';
+import 'tutorial_archive.dart';
 import 'tutorial_draft.dart';
 import 'tutorial_modes.dart';
 import 'tutorial_setup_scenes.dart';
@@ -21,14 +23,18 @@ class HelpPicture extends StatelessWidget {
 
   /// The board of a page's picture (A12 design `TutDraft`, 316 x 248); the
   /// two pages about the game are taller ([welcomeHeight], `TutX` g0 and
-  /// A13 `TutModes`).
+  /// A13 `TutModes`). The 운동일지 page keeps the exercises' board, so its
+  /// words stay clear of the dots with the first run's hint under them
+  /// (A24).
   static const width = 316.0;
   static const height = 248.0;
   static const welcomeHeight = 326.0;
 
   /// The board [page]'s picture is drawn on.
-  static Size sizeOf(TutorialPage page) =>
-      Size(width, page.exercise == null ? welcomeHeight : height);
+  static Size sizeOf(TutorialPage page) => Size(
+    width,
+    TutorialViewModel.gamePages.contains(page) ? welcomeHeight : height,
+  );
 
   /// What a screen reader hears for [page]'s picture: the A12 design's
   /// `aria-label`, its two misspelled particles fitted (user 2026-11-28).
@@ -58,6 +64,7 @@ class HelpPicture extends StatelessWidget {
       TutorialStep.report => TutorialCoachTalk.label(
         CoachVoice.of(TutorialCoachTalk.speaker),
       ),
+      TutorialStep.archive => TutorialArchive.label,
     };
   }
 
@@ -82,6 +89,7 @@ class HelpPicture extends StatelessWidget {
       TutorialStep.welcome => const TutorialWelcome(),
       TutorialStep.modes => const TutorialModes(),
       TutorialStep.report => const TutorialCoachTalk(),
+      TutorialStep.archive => const TutorialArchive(),
     };
     // A drawing scaled as a whole: its words keep the drawing's size
     // whatever the system text size (the page's own words follow it).
