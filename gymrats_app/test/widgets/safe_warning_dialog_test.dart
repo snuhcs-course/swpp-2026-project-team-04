@@ -114,6 +114,7 @@ void main() {
     final order = [for (final rect in rects) rect.top];
     expect(order, orderedEquals([...order]..sort()));
     expect(rects[1].top - rects[0].bottom, AppSpacing.s20);
+    expect(rects[2].top - rects[1].bottom, AppSpacing.s8);
     expect(rects[3].top - rects[2].bottom, AppSpacing.s24);
     expect(rects[4].top - rects[3].bottom, AppSpacing.s12);
   });
@@ -330,7 +331,13 @@ void main() {
         expect(target.height, greaterThanOrEqualTo(kMinInteractiveDimension));
         expect(target.width, greaterThanOrEqualTo(kMinInteractiveDimension));
         // The whole card fits on the screen without scrolling.
-        expect(inside.bottom, lessThanOrEqualTo(780));
+        final scroll = tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byType(Dialog),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        expect(scroll.position.maxScrollExtent, 0);
         await tester.tap(button);
         await tester.pumpAndSettle();
         expect(seen, isTrue);
@@ -351,6 +358,7 @@ void main() {
         );
         expect(shown(tester, text), 1);
       }
+      expect(lines(tester, message), greaterThan(2));
       expect(lines(tester, note), greaterThan(1));
       expect(tester.takeException(), isNull);
     });
