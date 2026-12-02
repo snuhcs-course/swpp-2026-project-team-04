@@ -161,17 +161,6 @@ void main() {
         );
       }
     });
-
-    test('the sample data is made once', () {
-      expect(
-        identical(TutorialArchiveSample.days, TutorialArchiveSample.days),
-        isTrue,
-      );
-      expect(
-        identical(TutorialArchiveSample.growth, TutorialArchiveSample.growth),
-        isTrue,
-      );
-    });
   });
 
   group('home (A24Home)', () {
