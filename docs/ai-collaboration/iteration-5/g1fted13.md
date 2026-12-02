@@ -1728,7 +1728,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 ## A20 PR 2 `feat/iter5-report-redesign-2` – 리포트 다시 그리기 (자세 분석 화면 · 버티기 리포트, and two follow-ups to the detailed report; the same Unexpected task, local step A20.2; PR 1 is #132), 2026-12-02
 
 ### a. Where AI was used
-- **The code and tests:** Claude Code (Claude Opus 5.5) wrote all of it, in ten commits on top of a merge of PR 1's branch.
+- **The code and tests:** Claude Code (Claude Opus 5.5) wrote all of it, in eleven commits on top of a merge of PR 1's branch (the eleventh, `7d3fb3a`, rewords two comments after the follow-ups' review); `main` was merged in at `f3720c9` after PR 1 merged.
   - `ec67316`: `lib/services/feedback/rep_bottom_angles.dart` (each counted rep's bottom hip or elbow angle from the stored samples) and the `FormFeedback` fields the screen draws.
   - `088c14f`: the form analysis screen (잘한 점 cards, 10초 구간 rows, depth bars, the hip and elbow figures) and `lib/widgets/report_figures.dart`; the old line charts and their panel removed.
   - `4339e02`: `ReportCoachLine.hold` (SPEC 5.6) and the hold highlights' kinds.
@@ -1736,7 +1736,7 @@ These were made from the A5 session at the user's word; their full evidence is i
   - `93e4e60`, `8d7efe4`: the two reviews' fixes. `0696a67`: whole words in the notes (found in the screenshots). `eec2806`: the re-review's test for the round span ends.
   - After the user's phone check, two decisions of the user (12/2, acted on first and reported after): `06431eb` leaves out the parts of the form score an exercise never measures (a squat's 좌우 균형), and `3e6fcde` takes tempo out of the form score, its report row and the coach line. Claude Code added the exception lines for 송현우's `report_metrics.dart` and its test: the reason the user gave for taking tempo out, and one more sentence for `ReportAxis.appliesTo` (decision 1), which the user had not worded. Woohyun Song chose on 12/2 to keep that sentence, after the reason as worded.
 - **Screenshots:** Claude Code rendered the seven images (the seventh, the detailed report's top after 12/2, with PR 1's capture data) from the branch's widgets with a temporary capture test in the scratchpad (PR 1's method, made-up data close to the boards' numbers) and cut each long screen at a grey gap with PIL; every PNG's alpha was checked (PR 1's lesson).
-- **Review:** the `reviewer` subagent ran twice on PR 2's phases (both CHANGES_REQUESTED, item d) and once on the fixes (APPROVE on `0696a67`, two Minors fixed). Every brief told it to run in the foreground; the re-review's brief also told it to run on an exported copy while the screenshots ran in the worktree (item e).
+- **Review:** the `reviewer` subagent ran twice on PR 2's phases (both CHANGES_REQUESTED, item d), once on the fixes (APPROVE on `0696a67`, two Minors fixed), once on the notes and images (APPROVE on `15d312c`, five note Minors fixed), on the 12/2 follow-ups (CHANGES_REQUESTED for the score example, item d) and their fixes (APPROVE on `e376084`), and before the push (CHANGES_REQUESTED: two prompts missing from the Prompt Log, item f). Every brief told it to run in the foreground; the re-review's brief also told it to run on an exported copy while the screenshots ran in the worktree (item e).
 - **Not done by AI:**
   - PM 한상우 approved the scope on 12/1.
   - Woohyun Song approved the widened exception line (item e), did the phone check on 12/2 and decided the two follow-ups from it. The phone check of PR 2 and the follow-ups passed (Woohyun Song, 12/2, a build of `e376084`).
@@ -1781,7 +1781,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 
 ### f. Manual fixes and why
 - **Code:** none. No code was edited by hand, so there are no manual-fix markers.
-- **Prompt Log:** the export before the push (`2026-12-02_feat-iter5-report-redesign-2.zip`, one session, re-scan passed) gave nine entries. The client's injected `<browser_instruction>` notice in front of two prompts and the context summary the client sent when the conversation was compacted were cut by hand (not the user's text); the cut is noted in the log.
+- **Prompt Log:** the export before the push (`2026-12-02_feat-iter5-report-redesign-2.zip`, one session, re-scan passed) gave nine entries. The client's injected `<browser_instruction>` notice in front of two prompts and the context summary the client sent when the conversation was compacted were cut by hand (not the user's text). Two prompts the user typed while the agent was working (03:35, 03:58) were not in it: the extractor reads only ordinary prompts, and the session keeps these as queued messages. The pre-push review found the gap; they were added by hand from the redacted export, so the section has ten entries. Both are noted in the log.
 
 ### Takeaway
 - Turn SPEC's acceptance list into tests before the first review; both PR 2 reviews stopped on tests SPEC named.

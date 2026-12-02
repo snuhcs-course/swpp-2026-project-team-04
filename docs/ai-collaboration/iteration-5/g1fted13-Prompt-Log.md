@@ -1766,9 +1766,28 @@ A20 작업을 시작해. 리포트 화면들(게임 리포트, 상세 리포트,
 </pasted_content id=\"7b94\">"
 
 ## 2026-12-02 · Woohyun Song · feat/iter5-report-redesign-2
-<!-- Cut: the client's injected <browser_instruction> notice in front of the 05:22 and 11:21 prompts, and the 04:17 entry, the context summary the client sent when the conversation was compacted (neither is the user's text); the 04:17 key stays so a later export does not add it again. The pasted blocks are the user's own; nothing else was cut or redacted by hand. -->
+<!-- Cut: the client's injected <browser_instruction> notice in front of the 05:22 and 11:21 prompts, and the 04:17 entry, the context summary the client sent when the conversation was compacted (neither is the user's text); the 04:17 key stays so a later export does not add it again. The pasted blocks are the user's own; nothing else was cut or redacted by hand. Added by hand: the 03:35 and 03:58 prompts, typed while the agent was working, which the extractor does not read (the session keeps them as queued messages); their text is from the redacted export. -->
+<!-- 8d4a7af6 2026-12-01T18:35:29.290Z -->
+[Woohyun Song, 12-02 03:35] "<pasted_content id=\"7b94\">
+PR 1에 올린 스크린샷 중 아케이드 버티기 결과 화면이 앱과 달라. 배경이 빠져서 투명하게 저장됐고, GitHub에서는 검은 바탕으로 보여. 그래서 'STAGE 3 · 1F', '버틴 시간', '0:24', 별 아래 '15초·20초·30초'가 거의 안 읽혀. 앱에서는 밝은 회색 바탕에 흰 격자야.
+
+고칠 것:
+1. 원인 찾기: 이 화면의 바탕을 그리는 부모가 캡처에 빠졌는지 확인해. 후보는 Scaffold 배경, 테마 배경색, 아케이드 화면의 배경 위젯이야. 앱에서 이 화면을 여는 것과 같은 부모 구성으로 다시 그려.
+2. 투명 픽셀 없애기: 저장한 PNG에 투명 픽셀이 하나도 없어야 해. 알파 채널을 직접 검사해서 확인해. 필요하면 앱 배경색 위에 합성해서 저장해.
+3. 나머지 3장도 같은 검사: 게임 리포트, 상세 리포트 2장도 투명 픽셀이 있는지 검사하고, 있으면 같은 방법으로 다시 만들어.
+4. 눈으로 확인: 새 이미지를 열어서 앱과 같은 바탕인지, 글자가 다 읽히는지 봐. 앱 화면과 확실히 비교하기 어려우면 나한테 폰 캡처를 요청해.
+5. 올리기: docs/images/testing/a20-report-redesign/의 같은 파일 이름으로 바꿔서 docs 커밋 하나로 push해. PR 본문의 이미지 링크는 새 커밋 SHA로 바꿔.
+
+끝나면 고친 원인, 다시 만든 이미지 목록과 크기, 새 HEAD를 보고해.
+</pasted_content id=\"7b94\">
+
+(그리고 앞으로 한국어로 답해. 세션 중간부터 너가 영어로 답하고 있어)"
+
 <!-- 8d4a7af6 2026-12-01T18:40:19.928Z -->
 [Woohyun Song, 12-02 03:40] "사진 확인했어. 격자는 코드대로가 맞으니 그대로 둬. 폰 캡처는 필요 없어. CI 커버리지 옮기는 것과 PR 2 계속 진행해."
+
+<!-- 8d4a7af6 2026-12-01T18:58:41.078Z -->
+[Woohyun Song, 12-02 03:58] "#132는 CI test 끝났어"
 
 <!-- 8d4a7af6 2026-12-01T19:17:24.879Z -->
 
