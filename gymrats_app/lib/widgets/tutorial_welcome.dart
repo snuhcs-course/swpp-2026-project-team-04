@@ -56,9 +56,9 @@ class TutorialWelcome extends StatelessWidget {
           ])
             Positioned(
               left: left,
-              width: TutorialScreenshot.width,
+              width: TutorialScreenshot.defaultWidth,
               top: _nameTop,
-              child: Center(child: _ShotName(name, color: color)),
+              child: Center(child: TutorialShotName(name, color: color)),
             ),
         ],
       ),
@@ -67,21 +67,32 @@ class TutorialWelcome extends StatelessWidget {
 }
 
 /// A phone screenshot in small (`TutShot`, 130 wide): a 360 x 780 screen
-/// shrunk inside a 2 ink edge with 12 corners and a drop shadow.
+/// shrunk inside a 2 ink edge with 12 corners and a drop shadow. The
+/// 운동일지 page's three phones are narrower ([width] 102, A24); the frame
+/// stays the same (user 2026-12-03).
 class TutorialScreenshot extends StatelessWidget {
-  const TutorialScreenshot({super.key, required this.child});
+  const TutorialScreenshot({
+    super.key,
+    required this.child,
+    this.width = defaultWidth,
+  });
 
   /// The 360 x 780 screen.
   final Widget child;
 
-  static const width = 130.0;
+  /// The phone's width, its edge included.
+  final double width;
+
+  static const defaultWidth = 130.0;
   static const _edge = 2.0;
   static const _corner = 12.0;
   static const _screen = Size(360, 780);
 
-  static double get scale => (width - 2 * _edge) / _screen.width;
-  static double get height =>
-      (_screen.height * scale + 2 * _edge).roundToDouble();
+  /// How much the screen is shrunk to fit inside the edge.
+  double get scale => (width - 2 * _edge) / _screen.width;
+
+  /// The phone's height, its edge included: the screen's shape kept.
+  double get height => (_screen.height * scale + 2 * _edge).roundToDouble();
 
   @override
   Widget build(BuildContext context) {
@@ -121,8 +132,9 @@ class TutorialScreenshot extends StatelessWidget {
 }
 
 /// A screenshot's name under it: Do Hyeon on [color] in an ink-edged tag.
-class _ShotName extends StatelessWidget {
-  const _ShotName(this.name, {required this.color});
+/// The 운동일지 page names its phones with the same tag (A24).
+class TutorialShotName extends StatelessWidget {
+  const TutorialShotName(this.name, {super.key, required this.color});
 
   final String name;
   final Color color;
