@@ -1816,3 +1816,62 @@ These were made from the A5 session at the user's word; their full evidence is i
 - Turn SPEC's acceptance list into tests before the first review; both PR 2 reviews stopped on tests SPEC named.
 - Test a figure at the ends of its input, not only at the design's numbers.
 - Check a score's rule against how the phone measures its input: tempo assumed a whole descent and got the middle half.
+
+## A23 `feat/iter5-coach-previous` – 이야기 듣기 '이전' (assigned by the PM 12/2, scope corrected 12/3), 2026-12-03
+
+### a. Where AI was used
+- **The hand-off:** the local `.claude/design/a23-a24/SPEC.md` v1.1 (sections 0–3 and 8–11 for A23) and its design bundle (`design/A23*.dc.html` with PNGs), not committed. As the spec records, the designs are the confirmed page "A23 이야기 듣기 ‹ › · A24 튜토리얼 운동일지 장 · 확정 (12/3)" of the canvas "GymRats 메인 메뉴 시안", and the spec was written for two sessions running at once (A24 in another worktree).
+- **Planning:** Claude Code (Claude Opus 5.5) made the branch from `origin/main` `7070e24`, added the local A23 step (`ownership.json`, n 28), read the spec, the designs and the coach code, and reported SPEC 11's items before any code: the names `back()`, `canGoBack`, `canGoNext`, the one existing test that breaks, the commits, the screenshot method, the note TODOs it could fill from GitHub and five questions (Prompt Log, 12-03).
+  - Two differences from the designs were reported, not changed: the app's past page dots are `textMuted` (the designs, also the 'current' board, draw them `border`), and the end row's gap is 10 in the app (8 in the design, taken).
+- **The code and tests:** Claude Code wrote all of it in four commits.
+  - `cfe1dd4`: `CoachViewModel.back()`, `CoachState.canGoBack` and `canGoNext`, and `tap()` going on from an answered question.
+  - `24b724e`: ‹ › beside the dots, the end row's ‹, the answered question's hint and next mark, and 건너뛰기's 48 tap area.
+  - `db93ca5`: 8 at the end buttons' sides, so 상세 리포트로 fits whole at 360 (found in the screenshots).
+  - `1937245`: the reviewer's two Minors.
+- **The notes' TODOs** (`cc579f2`): Claude Code read the CI comments of PRs #90, #92, #91, #97 and #133 with `gh` and copied their per-layer coverage into the A4, A5, P16, P8 and A20 entries; the user's answers closed the rest (item e).
+- **Screenshots:** Claude Code rendered the five scenes from the branch's widgets with a temporary capture test in the scratchpad (A20's method).
+- **Review:** the `reviewer` subagent reviewed `cfe1dd4` and `24b724e`: APPROVE with two Minors, fixed in `1937245`.
+- **Not done by AI:**
+  - PM 한상우 assigned A23 on 12/2 and corrected its scope on 12/3.
+  - Woohyun Song answered the plan's five questions (the console numbers, the A15 phone check, the P16 manual fixes, who made the A12 designs, the 48 tap areas) and decided 건너뛰기's 48 tap area. The phone check is the user's (SPEC 8), before the PR.
+
+### b. Prompt history (representative; the input prompts are in the Prompt Log)
+- [Woohyun Song, 12-03] "이번 세션에서는 Iteration 5의 A23을 한다. PM 상우가 12/2 밤에 나(송우현, g1fted13)에게 배정했다. … **범위 정정:** 처음 배정 문구는 "게임 리포트로 돌아가는 뒤로가기"였지만, PM이 12/3 0:59에 정정했다."
+- [Woohyun Song, 12-03] "계획 확인했어. 이대로 코드 시작해. 질문 답은 아래와 같아. … 5. ‹ › 누르는 영역: 네 제안대로 그림은 지름 40, 누르는 영역은 48로 해. … 코치 화면 테스트에 androidTapTargetGuideline 검사(meetsGuideline)를 넣어."
+- [Woohyun Song, 12-03, a choice in a question] "건너뛰기도 48로 (권장)"
+
+### c. What AI did well
+- **One rule for both buttons:** `canGoNext` is exactly "a tap on the dialog box does something", so ›, the box's button state and the next mark all read the same value; the answered question needed one change in `tap()` and none in the picking code, which still saves only while the choices show.
+- **Nothing saved twice, checked:** the test counts the fake store's writes and clears across going back to the question, trying to pick again and going on twice.
+- **The 48 tap areas without moving anything:** the squares stick out of the circles by 4 on every side and the row starts 4 higher, so the circles, the 18, 14 and 4 gaps and the row's height stay as designed; the test checks the circles' places and that no square reaches the box.
+- **A pre-existing gap brought to the user:** the guideline check failed only on 건너뛰기 (44, unchanged since A10); it was asked as a question with both ways, not fixed or skipped quietly.
+- **Scope kept:** a required `onBack` broke `coach_parts_test.dart`, which A23 may not edit; making it optional kept the change inside A23's files.
+
+### d. Hallucinations / errors
+- **Two of my own tests were wrong at first:** one counted one tap too few to reach the third line, another checked the end before it had typed out. Both failed on the first run and were corrected before the commit; the code was right.
+- **Comparing lines that are rebuilt:** two tests compared the answer line with `==`; `CoachScript.answer` builds a new line each time, so equal text failed. They compare the text now.
+- **A layout fault the tests did not catch:** with the new ‹ in the end row, 상세 리포트로 shrank to 74 % (84 of 113). Every test passed; the screenshot showed it. Fixed in `db93ca5` with a test that the words fit whole at 360.
+- **A capture that drew squares:** the first screenshots showed every icon as a box because the capture test loaded the app's fonts but not the Material icon font. A capture fix only; the app was right.
+- **The reviewer's two Minors:** the end row's ‹ kept an ink edge when it could not be pressed (reachable only without `onBack`), and a test comment said a tap showed more than it could.
+- **A shell script that did not parse:** the TODO script was first sent inside a Bash heredoc and failed to parse; it was written to a file and run from there, as in A20.
+
+### e. Prompt revisions
+- **The scope:**
+  - Before (the PM's first wording, quoted in the user's prompt): "게임 리포트로 돌아가는 뒤로가기"
+  - After (the PM, 12/3 0:59, quoted in the same prompt): "'이전'을 누르면 바로 앞 캐릭터 대사를 다시 들을 수 있게, 기존 '다음' 동작은 유지, 첫 대사에서는 '이전'을 누를 수 없게."
+  - Why it worked: the corrected wording named the three rules a test can check (back one line, next unchanged, off on the first line), and the spec's section 1 grew from them.
+- **The A12 TODO:**
+  - Before (SPEC 9): "디자인 시안과 SPEC v1.1은 claude.ai의 Claude가 캔버스에 그리고 썼고, 사용자가 시안을 골랐다"로 채운다.
+  - After (Woohyun Song): "명세의 한 줄 대신, A11 항목처럼 "Who made them"을 아래 내용으로 써. 한국어 인용은 그대로 두고 나머지는 영어로."
+  - Why it worked: the user gave the rounds, the choices and their quotes, so the entry records who decided what instead of one line that only names the tool.
+- **The tap areas:**
+  - Before (my plan): "제 제안은 그림은 40 그대로 두고 누르는 영역만 48로 잡는 것입니다."
+  - After (Woohyun Song): "… 누르는 영역이 대화창의 누르는 영역과 겹치지 않는지 확인하고, 코치 화면 테스트에 androidTapTargetGuideline 검사(meetsGuideline)를 넣어."
+  - Why it worked: asking for the guideline check, not only the sizes, made the test look at the whole screen, and that is how the old 44 건너뛰기 was found.
+
+### f. Manual fixes and why
+- None: no code was edited by hand in this step, so there are no manual-fix markers.
+
+### Takeaway
+- Look at the screen, not only the tests: a fitted label can shrink without any test failing.
+- Check a rule on the whole screen (`meetsGuideline`), not only on the new widgets.

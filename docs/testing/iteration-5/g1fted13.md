@@ -3078,3 +3078,58 @@ flutter test test/services/feedback/rep_bottom_angles_test.dart test/widgets/rep
 - 6.15 → design_tokens_test '$path uses only design tokens' for `lib/widgets/report_figures.dart`; `flutter analyze` and `flutter test` above
 - 12/2 decision, no row for a part an exercise never measures → feedback_screen_test "each part's pill says 우수 · 표준 · 부족; a squat has no 좌우 균형 row and no part is 템포 (12/2, the user)", 'a push-up whose arms were not seen: 좌우 균형 stays, 측정 안 됨 on a hatched bar', 'a part not measured is a hatched bar with no fill, not a bar at 0'; report_metrics_test 'which axes an exercise has: a squat no 좌우 균형 (12/2)'
 - 12/2 decision, tempo out of the report and the form score → report_metrics_test "no tempo (taken out 12/2): a rep's descent makes no axis and does not move the score", 'is the weighted mean of the axes, out of 100', "the weights stay 0.30, 0.25, 0.20 and 0.15 (tempo's 0.10 taken out 12/2); the score divides by the measured ones", 'a battle kept from before 12/2 is scored by the same rule when shown again: …'; report_coach_line_test "24 counted, none turned down, depth 부족 (the design's example had tempo, taken out 12/2)", 'the largest weight wins: depth, then late hold, then balance (tempo taken out 12/2)'
+
+#### 2026-12-03 · code at commits `cfe1dd4` to `1937245` (four code commits, on `origin/main` `7070e24`) · step A23 `feat/iter5-coach-previous` (이야기 듣기 '이전'; assigned by the PM 12/2, scope corrected 12/3)
+The coach talk ('이야기 듣기') only went forward. The PM's first wording was a back button to the game report; the PM corrected it on 12/3 at 0:59: '이전' shows the character's line just before, '다음' keeps its behaviour, and '이전' cannot be pressed on the first line. Spec: the local `.claude/design/a23-a24/SPEC.md` v1.1, sections 0–3 and 8–11, with the designs `A23R3f`, `A23R3`, `A23R3q`, `A23R3qa`, `A23R3e`. The server, the API, the storage format, the score rules and the goal saving rules are unchanged.
+
+- **View model** (`cfe1dd4`): `CoachViewModel.back()` goes to the page before, shown whole (a typing line stops); from the question to the last line of the talk, also when the talk opened at the question; from the end to the page it ended on. A goal already picked (or 사양할래) stays, so its question keeps the choices shut, shows the next mark, goes on to its answer and saves nothing again. After 건너뛰기 from the question, the end goes back to the question with its choices open. `CoachState.canGoBack` and `canGoNext` tell the screen which buttons can be pressed.
+- **Screen** (`24b724e`, `db93ca5`, `1937245`): ‹ and › beside the dots (40 circles; grey `border` edge and `inactive` arrow when off), 14 under the box, 18 from the dots, the hint 4 under them; a 52 × 52 ‹ at the left of the end row, 8 apart. The end buttons have 8 at their sides so 상세 리포트로 fits whole at 360 wide (found in the screenshots, `db93ca5`).
+- **The user's decision 12/3:** ‹ and › are drawn at 40 but tap in 48 squares, which do not reach the dialog box; 건너뛰기 keeps its 44 pill but taps in 48. The coach screen tests check `meetsGuideline(androidTapTargetGuideline)` on every kind of page (사용자 결정 12/3).
+- **Own choice:** `CoachStage.onBack` is optional (null leaves both ‹ off), so `test/widgets/coach_parts_test.dart`, which builds a stage and is outside A23's files, needs no change.
+
+Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule):
+
+```sh
+cd gymrats_app
+flutter pub get
+flutter analyze
+flutter test
+flutter test test/viewmodels/coach_viewmodel_test.dart test/screens/coach_screen_test.dart \
+  test/widgets/coach_parts_test.dart test/screens/result_screen_test.dart test/design_tokens_test.dart
+```
+
+- **Tests on `1937245`:**
+  - `flutter analyze` found no issues.
+  - The full `flutter test`: 6114 passed, 0 failed, 10 skipped (the suite's usual skips; none in this change). This PC also has an ignored local capture tool from A12 (`test/widgets/tutorial_zzdebug_test.dart`, never committed) that adds one more skip to a local run; it is not counted here.
+  - Before the first two commits (both changes in the tree) the full suite was 6113 / 0 / 10, and the five files above 293 / 0. Before `db93ca5`, `coach_screen_test` (31 passed); before `1937245`, `coach_screen_test`, `coach_parts_test` and `design_tokens_test` (156 passed).
+  - No fake was added. The view model test counts goal writes with its existing `_Store` (a `MemoryGoalStore`, one counter added); no network, server, camera or ML Kit.
+- **Coverage:** not measured on this PC. It is copied from the PR's CI comment "Tests and coverage (GitHub Actions)" once CI has run on the pushed head.
+- **Review:** the `reviewer` subagent reviewed the code (`cfe1dd4`, `24b724e`): APPROVE, two Minors, both fixed in `1937245`: the end row's ‹ kept an ink edge when it could not be pressed (now `border` and `inactive`, with a test), and a test comment claimed more than its tap showed.
+- **Found in the screenshots:** the icons drew as squares (the capture had not loaded the icon font; a capture fix only), and 상세 리포트로 had 84 of the 113 it needs beside the new ‹ and shrank to 74 % (`db93ca5`, with a test that it fits whole at 360).
+- **Changed existing tests:** one assertion in my own `coach_screen_test`: '다음' is now the name of the dialog box and of ›, so the test checks the box's '다음' inside the box. The dialog box, 건너뛰기, choosing, end button and reduced motion tests pass unchanged.
+- **Phone check:** not yet: the user checks SPEC 8 on the Galaxy S26+ (a release build, the cable out) before the PR.
+- **Screenshots:** rendered from the branch's widgets at `1937245`'s code by a temporary capture test kept outside the repo (the real `CoachScreen` and `CoachViewModel` at 360 × 780, pixel ratio 3, shrunk to 540 wide; the app's fonts and the Material icon font, light theme; the design's squat battle with 18 counted, 물렁범; all opaque, each checked against its design).
+
+![첫 대사](../../images/testing/a23-coach-previous/1-first-line.png) ![가운데 대사](../../images/testing/a23-coach-previous/2-middle-line.png) ![미션 질문](../../images/testing/a23-coach-previous/3-question.png) ![고른 뒤 돌아온 질문](../../images/testing/a23-coach-previous/4-question-after-choice.png) ![이야기가 끝난 뒤](../../images/testing/a23-coach-previous/5-end.png)
+
+*From the left, as `A23R3f`, `A23R3`, `A23R3q`, `A23R3qa`, `A23R3e`: the first line (‹ off), a middle line (both on), the question before a choice (› off), the question after a choice reached with ‹ (choices shut, the next mark, 대화창을 누르면 다음으로), and the end with ‹ at the left.*
+
+| Layer | File | What it covers |
+|---|---|---|
+| ViewModel | `test/viewmodels/coach_viewmodel_test.dart` (updated) | the first line (이전 does nothing); back to the first line shown whole, going on types again; back while typing; from the question to the last line, also when opened at the question; the open question's 다음 only while it types; back to an answered question (choices shut, the choice kept, 다음 to its answer, no second write or clear), also for 사양할래; after the end to the answer, or after 건너뛰기 to the open question where a goal can still be picked; 다음 while the end types; `canGoBack` and `canGoNext` on every page forward and back; before loading; reduced motion |
+| View | `test/screens/coach_screen_test.dart` (updated) | ‹ off and › on at the first line, both on in the middle, names 이전 and 다음 with their enabled state and colours; 40 circles in 48 squares, 18, 14 and 4, no square on the box; ‹ shows the line before; › off on the open question once it is out; the answered question's next mark, hint and › to the answer; the end row's ‹ (52, 8 apart, 상세 리포트로 whole) bringing back the dots and 건너뛰기; a stage without `onBack`; the tap target guideline on every kind of page; 건너뛰기's 44 pill in a 48 tap area; every page going back fits at 360 × 780 at 1x and 1.5x text; the box's '다음' (one assertion updated) |
+
+### Acceptance criteria → tests (SPEC 1–3; the step is in the local SPEC)
+- 1.1 First line → coach_viewmodel_test 'the first line: 이전 does nothing; 다음 shows the line, then goes on'; coach_screen_test 'the first line: ‹ off, › on; the middle: both on; their names 이전 and 다음'
+- 1.1 Second line to the end of the talk, shown whole; forward types again → coach_viewmodel_test 'the second line: back to the first, shown whole; going on types the next line again'; coach_screen_test '‹ shows the line before, whole'
+- 1.1 While typing → coach_viewmodel_test 'while a line types, 이전 stops it and goes back'
+- 1.1 At the question (also opened with 건너뛰기 on the result) → coach_viewmodel_test 'at the question: back to the last line of the talk, also when the talk opened at the question'
+- 1.1 Back to the question after a choice (choices shut, ▼, › to the answer, no second save) → coach_viewmodel_test 'back to the question after a choice: …', '사양할래 stays too'; coach_screen_test 'back to the question after a choice: its choices shut, the next mark, 대화창을 누르면 다음으로; › goes to the answer'
+- 1.1 After the end (the answer, or the open question after 건너뛰기) → coach_viewmodel_test 'after the end: back to the answer, not ended, shown whole', 'after 건너뛰기 from the question: back to the question, its choices open, a goal can still be picked'; coach_screen_test 'the end: ‹ at the left of the buttons, 52 square, 8 apart; it brings back the dots and 건너뛰기'
+- 1.1 Reduced motion → coach_viewmodel_test 'reduced motion: the same, every page whole'
+- 1.2 다음 unchanged; the open question's › off once out → coach_viewmodel_test 'the question before a choice: 다음 only while it types', 'while the end types, 다음 shows it whole; 이전 goes back'; coach_screen_test 'the question before a choice: › on while it types, off once it is out'; the existing typing, 건너뛰기 and ending tests
+- 1.3 `canGoBack`, `canGoNext` → coach_viewmodel_test 'every page, forward and back: …', 'before loading neither does anything'
+- 2 Sizes, colours, names, hint, end row → coach_screen_test 'the row: 40 circles in 48 squares, 18 from the dots, 14 under the box, the hint 4 under them; no square on the box', 'the first line: …', 'the end: …', 'a stage without onBack: both ‹ off and grey, also at the end'
+- 2 / 3.2 360 × 780 and 1.5x text → coach_screen_test '360x780 at 1x text: every page going back fits, the hint on the screen', '360x780 at 1.5x text: …'; the existing 'every page fits …' tests
+- The user's decision 12/3 (48 tap areas) → coach_screen_test 'every page meets the Android tap target guideline: ‹ ›, 건너뛰기 and the end row (the user's decision 12/3)', "건너뛰기: still a 44 pill, but 48 to tap (the user's decision 12/3)"
+- 3.4–3.5 → no new file (`design_tokens_test` passes for the changed files); `flutter analyze` and `flutter test` above
