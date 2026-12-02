@@ -1830,7 +1830,7 @@ These were made from the A5 session at the user's word; their full evidence is i
   - `1937245`: the reviewer's two Minors.
 - **The notes' TODOs** (`cc579f2`): Claude Code read the CI comments of PRs #90, #92, #91, #97 and #133 with `gh` and copied their per-layer coverage into the A4, A5, P16, P8 and A20 entries; the user's answers closed the rest (item e).
 - **Screenshots:** Claude Code rendered the five scenes from the branch's widgets with a temporary capture test in the scratchpad (A20's method).
-- **Review:** the `reviewer` subagent reviewed `cfe1dd4` and `24b724e`: APPROVE with two Minors, fixed in `1937245`.
+- **Review:** the `reviewer` subagent reviewed `cfe1dd4` and `24b724e`: APPROVE with two Minors, fixed in `1937245`. A second run on `db93ca5` to `64e93de`: CHANGES_REQUESTED, one Major and one Minor (item d), fixed in `2007fde` and the notes commit after it.
 - **Not done by AI:**
   - PM 한상우 assigned A23 on 12/2 and corrected its scope on 12/3.
   - Woohyun Song answered the plan's five questions (the console numbers, the A15 phone check, the P16 manual fixes, who made the A12 designs, the 48 tap areas) and decided 건너뛰기's 48 tap area. The phone check is the user's (SPEC 8), before the PR.
@@ -1853,6 +1853,8 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **A layout fault the tests did not catch:** with the new ‹ in the end row, 상세 리포트로 shrank to 74 % (84 of 113). Every test passed; the screenshot showed it. Fixed in `db93ca5` with a test that the words fit whole at 360.
 - **A capture that drew squares:** the first screenshots showed every icon as a box because the capture test loaded the app's fonts but not the Material icon font. A capture fix only; the app was right.
 - **The reviewer's two Minors:** the end row's ‹ kept an ink edge when it could not be pressed (reachable only without `onBack`), and a test comment said a tap showed more than it could.
+- **A forbidden word in the testing notes, again:** the A23 testing entry named the spec by its folder path, which the post-push word check flags; the same mistake needed `7a1d46c` before. The second review found it before the push; the entry now says `a23-a24/SPEC.md`.
+- **A test branch that could stop running quietly:** the stage-without-`onBack` test checked the end row only inside `if (state.ended)` and never asserted the end was reached (second review, Minor; `2007fde`).
 - **A shell script that did not parse:** the TODO script was first sent inside a Bash heredoc and failed to parse; it was written to a file and run from there, as in A20.
 
 ### e. Prompt revisions
