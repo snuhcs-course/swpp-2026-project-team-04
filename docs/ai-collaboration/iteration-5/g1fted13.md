@@ -1831,10 +1831,10 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **The notes' TODOs** (`cc579f2`): Claude Code read the CI comments of PRs #90, #92, #91, #97 and #133 with `gh` and copied their per-layer coverage into the A4, A5, P16, P8 and A20 entries; the user's answers closed the rest (item e).
 - **Screenshots:** Claude Code rendered the five scenes from the branch's widgets with a temporary capture test in the scratchpad (A20's method).
 - **Review:** the `reviewer` subagent reviewed `cfe1dd4` and `24b724e`: APPROVE with two Minors, fixed in `1937245`. A second run on `db93ca5` to `64e93de`: CHANGES_REQUESTED, one Major and one Minor (item d), fixed in `2007fde` and the notes commit after it.
-- **Phone-check fixes** (the user's three, 12/3, 선조치 후보고): Claude Code read the code, reported a short plan, then wrote the fixes and their tests in `a9d2398` (pace card zeros), `61d99df` (the coach's fixes in 반말, `CoachFix` and `CoachVoice.command`) and `0475155` (변화 table names), and rendered the four changed scenes. In the plan it reported that the eleven turned-down reasons' fixes also reach the coach's lines in '-요' and proposed 반말 versions of them, and that the 변화 table is in `report_charts.dart`, not `feedback_screen.dart`. The reviewer: APPROVE, one Minor, fixed in `ddad0b3`.
+- **Phone-check fixes** (the user's three, 12/3, 선조치 후보고): Claude Code read the code, reported a short plan, then wrote the fixes and their tests in `a9d2398` (pace card zeros), `61d99df` (the coach's fixes in 반말, `CoachFix` and `CoachVoice.command`) and `0475155` (변화 table names), and rendered the four changed scenes. In the plan it reported that the eleven turned-down reasons' fixes also reach the coach's lines in '-요' and proposed 반말 versions of them, and that the 변화 table is in `report_charts.dart`, not `feedback_screen.dart`. The reviewer: APPROVE, one Minor, fixed in `ddad0b3`. After seeing the eleven sentences in a table, the user joined kneesDown's two into one; Claude Code changed it with its tests in `f60a863`.
 - **Not done by AI:**
   - PM 한상우 assigned A23 on 12/2 and corrected its scope on 12/3.
-  - Woohyun Song answered the plan's five questions (the console numbers, the A15 phone check, the P16 manual fixes, who made the A12 designs, the 48 tap areas) and decided 건너뛰기's 48 tap area. Woohyun Song did the phone check (SPEC 8, 2026-12-03 about 2:34, Galaxy S26+, cable out: items 1–6 normal) and found the three minor problems fixed after it; the user wrote the seven 반말 sentences and decided that the ending follows '-라' too (사용자 결정 12/3).
+  - Woohyun Song answered the plan's five questions (the console numbers, the A15 phone check, the P16 manual fixes, who made the A12 designs, the 48 tap areas) and decided 건너뛰기's 48 tap area. Woohyun Song did the phone check (SPEC 8, 2026-12-03 about 2:34, Galaxy S26+, cable out: items 1–6 normal) and found the three minor problems fixed after it; the user wrote the seven 반말 sentences and decided that the ending follows '-라' too (사용자 결정 12/3); after a table of the eleven turned-down sentences, the user kept ten and joined kneesDown's two into one.
 
 ### b. Prompt history (representative; the input prompts are in the Prompt Log)
 - [Woohyun Song, 12-03] "이번 세션에서는 Iteration 5의 A23을 한다. PM 상우가 12/2 밤에 나(송우현, g1fted13)에게 배정했다. … **범위 정정:** 처음 배정 문구는 "게임 리포트로 돌아가는 뒤로가기"였지만, PM이 12/3 0:59에 정정했다."
@@ -1878,6 +1878,10 @@ These were made from the A5 session at the user's word; their full evidence is i
   - Before (my plan): "제 제안은 그림은 40 그대로 두고 누르는 영역만 48로 잡는 것입니다."
   - After (Woohyun Song): "… 누르는 영역이 대화창의 누르는 영역과 겹치지 않는지 확인하고, 코치 화면 테스트에 androidTapTargetGuideline 검사(meetsGuideline)를 넣어."
   - Why it worked: asking for the guideline check, not only the sizes, made the test look at the whole screen, and that is how the old 44 건너뛰기 was found.
+- **kneesDown's sentence:**
+  - Before (my plan report): "무릎을 펴고 발끝으로 버텨라 / 힘들면 횟수를 줄여라"
+  - After (Woohyun Song, 12/3): "한 문장으로 합쳐서 끝말을 한 번만 붙여: '무릎을 펴고 발끝으로 버티고, 힘들면 횟수를 줄여라범!'"
+  - Why it worked: it named the effect (three endings in a row in 코치 한마디) and the exact sentence, so the test now checks one ending for every turned-down reason, not only this one.
 - **The ending rule:**
   - Before (A9 spec 1, as `CoachVoice` documents it): "The ending follows only a sentence that ends in '다'"
   - After (Woohyun Song, 12/3): "명령형 '-라'에도 붙게 해서 '…내려가라범!'이 되게 해. exclaim처럼 '라'로 끝나는지 확인하는 함수를 하나 더해."
