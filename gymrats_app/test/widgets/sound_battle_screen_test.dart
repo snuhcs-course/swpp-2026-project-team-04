@@ -39,7 +39,6 @@ void main() {
 
   FakeBackgroundMusic music() => sound.music as FakeBackgroundMusic;
   FakeSoundEffects effects() => sound.effects as FakeSoundEffects;
-  FakeVoiceGuidance voice() => sound.voice as FakeVoiceGuidance;
 
   Future<void> pass(WidgetTester tester, int ms) async {
     for (var left = ms; left > 0; left -= 50) {
@@ -118,7 +117,7 @@ void main() {
   }
 
   testWidgets('setup music through the setup and 3-2-1, then the battle '
-      'music; my counted rep hits; no voice at all; leaving frees the '
+      'music; my counted rep hits; leaving frees the '
       'effects', (tester) async {
     await open(tester);
     expect(effects().prepares, 1);
@@ -139,7 +138,6 @@ void main() {
     await frame(tester, 6);
     await pass(tester, 500);
     expect(effects().played, contains(SoundEffect.good));
-    expect(voice().said, isEmpty, reason: 'the battle has no voice');
 
     await tester.pumpWidget(const SizedBox());
     expect(effects().releases, 1);

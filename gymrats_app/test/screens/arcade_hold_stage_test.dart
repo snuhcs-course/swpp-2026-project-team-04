@@ -137,7 +137,6 @@ class _ArcadeHold {
     accountId: 7,
     sounds: SoundServices(
       settings: SoundSettings(store: MemorySoundSettingsStore()),
-      voice: const SilentVoiceGuidance(),
       music: music,
       effects: FakeSoundEffects(),
     ),

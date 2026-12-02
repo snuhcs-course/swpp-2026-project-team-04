@@ -1,7 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// The sound switches of 환경설정 as saved; null for one never saved.
-typedef SavedSettings = ({bool? soundEffectsOn, bool? voiceGuidanceOn});
+/// The sound switch of 환경설정 as saved; null when never saved.
+typedef SavedSettings = ({bool? soundEffectsOn});
 
 /// The '매 경기 안전 안내' switch of 환경설정 as saved: whether the safety
 /// notice shows before every match, and whether it was ever seen; null for
@@ -14,8 +14,6 @@ abstract interface class SettingsStore {
   Future<SavedSettings> read();
 
   Future<void> writeSoundEffects(bool on);
-
-  Future<void> writeVoiceGuidance(bool on);
 
   /// The safety notice's switch and whether the notice was seen.
   Future<SavedSafetyNotice> readSafetyNotice();
@@ -33,21 +31,15 @@ class SecureSettingsStore implements SettingsStore {
   final FlutterSecureStorage _storage;
 
   static const _soundEffectsKey = 'gymrats.settings.sound_effects';
-  static const _voiceGuidanceKey = 'gymrats.settings.voice_guidance';
 
   @override
   Future<SavedSettings> read() async => (
     soundEffectsOn: _flag(await _storage.read(key: _soundEffectsKey)),
-    voiceGuidanceOn: _flag(await _storage.read(key: _voiceGuidanceKey)),
   );
 
   @override
   Future<void> writeSoundEffects(bool on) =>
       _storage.write(key: _soundEffectsKey, value: '$on');
-
-  @override
-  Future<void> writeVoiceGuidance(bool on) =>
-      _storage.write(key: _voiceGuidanceKey, value: '$on');
 
   static const _safetyNoticeEveryMatchKey =
       'gymrats.settings.safety_notice_every_match';
@@ -78,17 +70,12 @@ class SecureSettingsStore implements SettingsStore {
 /// Keeps the switches only while the app runs. For tests and demos.
 class MemorySettingsStore implements SettingsStore {
   bool? soundEffectsOn;
-  bool? voiceGuidanceOn;
 
   @override
-  Future<SavedSettings> read() async =>
-      (soundEffectsOn: soundEffectsOn, voiceGuidanceOn: voiceGuidanceOn);
+  Future<SavedSettings> read() async => (soundEffectsOn: soundEffectsOn);
 
   @override
   Future<void> writeSoundEffects(bool on) async => soundEffectsOn = on;
-
-  @override
-  Future<void> writeVoiceGuidance(bool on) async => voiceGuidanceOn = on;
 
   bool? safetyNoticeEveryMatch;
   bool? safetyNoticeSeen;

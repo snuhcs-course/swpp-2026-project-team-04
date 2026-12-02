@@ -12,10 +12,8 @@ import 'battle_stage_model.dart';
 /// - [cue] as the stage's `onCue`: my rep's hit by grade, my miss, the KO.
 ///
 /// The effects say how each rep went, and the opponent's reps make no sound
-/// (user 2026-11-12). The battle has no voice: the setup's spoken hints were
-/// dropped after the phone check (user 2026-11-14). [dispose] stops the
-/// alarm and frees the effects; leaving before a result brings the menu
-/// music back.
+/// (user 2026-11-12). [dispose] stops the alarm and frees the effects;
+/// leaving before a result brings the menu music back.
 class BattleSounds {
   BattleSounds({SoundServices? services})
     : _services = services ?? SoundServices.shared {

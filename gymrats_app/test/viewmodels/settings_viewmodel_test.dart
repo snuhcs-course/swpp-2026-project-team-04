@@ -30,30 +30,24 @@ class _ScriptedStore extends MemorySettingsStore {
 }
 
 void main() {
-  test('sound effects on and voice guidance off, as designed', () {
-    final vm = SettingsViewModel();
-    expect(vm.state.soundEffectsOn, isTrue);
-    expect(vm.state.voiceGuidanceOn, isFalse);
+  test('sound effects on, as designed', () {
+    expect(SettingsViewModel().state.soundEffectsOn, isTrue);
   });
 
-  test('starts from the switch values it is given', () {
-    final vm = SettingsViewModel(soundEffectsOn: false, voiceGuidanceOn: true);
+  test('starts from the switch value it is given', () {
+    final vm = SettingsViewModel(soundEffectsOn: false);
     expect(vm.state.soundEffectsOn, isFalse);
-    expect(vm.state.voiceGuidanceOn, isTrue);
   });
 
-  test('each switch changes alone and tells the listeners', () {
+  test('the switch changes and tells the listeners', () {
     final vm = SettingsViewModel();
     var notified = 0;
     vm.addListener(() => notified++);
 
     vm.setSoundEffects(false);
     expect(vm.state.soundEffectsOn, isFalse);
-    expect(vm.state.voiceGuidanceOn, isFalse);
-
-    vm.setVoiceGuidance(true);
-    expect(vm.state.soundEffectsOn, isFalse);
-    expect(vm.state.voiceGuidanceOn, isTrue);
+    vm.setSoundEffects(true);
+    expect(vm.state.soundEffectsOn, isTrue);
     expect(notified, 2);
   });
 
@@ -65,45 +59,35 @@ void main() {
   });
 
   group('kept across restarts', () {
-    test('each switch turned is saved', () async {
+    test('the switch turned is saved', () async {
       final store = MemorySettingsStore();
-      SettingsViewModel(store: store)
-        ..setSoundEffects(false)
-        ..setVoiceGuidance(true);
+      SettingsViewModel(store: store).setSoundEffects(false);
       await pumpEventQueue();
       expect(store.soundEffectsOn, isFalse);
-      expect(store.voiceGuidanceOn, isTrue);
     });
 
     test(
       'load shows what a previous run saved, and tells the listeners',
       () async {
-        final store = MemorySettingsStore()
-          ..soundEffectsOn = false
-          ..voiceGuidanceOn = true;
+        final store = MemorySettingsStore()..soundEffectsOn = false;
         final vm = SettingsViewModel(store: store);
         var notified = 0;
         vm.addListener(() => notified++);
         await vm.load();
         expect(vm.state.soundEffectsOn, isFalse);
-        expect(vm.state.voiceGuidanceOn, isTrue);
         expect(notified, 1);
       },
     );
 
     test('a switch never saved keeps its default', () async {
-      final vm = SettingsViewModel(
-        store: MemorySettingsStore()..voiceGuidanceOn = true,
-      );
+      final vm = SettingsViewModel(store: MemorySettingsStore());
       await vm.load();
       expect(vm.state.soundEffectsOn, isTrue);
-      expect(vm.state.voiceGuidanceOn, isTrue);
     });
 
     test('a switch turned while loading keeps the user\'s value', () async {
       final store = _ScriptedStore()
         ..soundEffectsOn = true
-        ..voiceGuidanceOn = true
         ..gate = Completer();
       final vm = SettingsViewModel(store: store);
       final loading = vm.load();
@@ -111,15 +95,12 @@ void main() {
       store.gate!.complete();
       await loading;
       expect(vm.state.soundEffectsOn, isFalse);
-      // The other switch still comes from the store.
-      expect(vm.state.voiceGuidanceOn, isTrue);
     });
 
     test('a failed read keeps the defaults', () async {
       final vm = SettingsViewModel(store: _ScriptedStore()..failRead = true);
       await expectLater(vm.load(), completes);
       expect(vm.state.soundEffectsOn, isTrue);
-      expect(vm.state.voiceGuidanceOn, isFalse);
     });
 
     test(
@@ -173,7 +154,7 @@ void main() {
     });
 
     test('the switch turns, is saved and tells the listeners; the sound '
-        'switches stay', () async {
+        'switch stays', () async {
       final store = MemorySettingsStore();
       final vm = SettingsViewModel(store: store);
       var notified = 0;
@@ -186,8 +167,7 @@ void main() {
       expect(store.safetyNoticeEveryMatch, isFalse);
       expect(store.safetyNoticeSeen, isNull);
       expect(vm.state.soundEffectsOn, isTrue);
-      expect(vm.state.voiceGuidanceOn, isFalse);
-      expect((store.soundEffectsOn, store.voiceGuidanceOn), (null, null));
+      expect(store.soundEffectsOn, isNull);
     });
 
     test(
@@ -228,7 +208,7 @@ void main() {
       expect(restarted.safetyNotice.everyMatch, isFalse);
       expect(restarted.safetyNotice.seen, isTrue);
       expect(restarted.safetyNotice.showsBeforeMatch, isFalse);
-      // One notice for the sound switches and the safety notice together.
+      // One notice for the sound switch and the safety notice together.
       expect(notified, 1);
     });
 
@@ -260,19 +240,19 @@ void main() {
     });
 
     test('a failed read of the safety notice keeps its defaults and still '
-        'loads the sound switches', () async {
+        'loads the sound switch', () async {
       final vm = SettingsViewModel(
         store: _SafetyGatedStore()
           ..failSafetyRead = true
           ..safetyNoticeEveryMatch = false
-          ..voiceGuidanceOn = true,
+          ..soundEffectsOn = false,
       );
       await expectLater(vm.load(), completes);
       expect(vm.safetyNotice.everyMatch, isTrue);
-      expect(vm.state.voiceGuidanceOn, isTrue);
+      expect(vm.state.soundEffectsOn, isFalse);
     });
 
-    test('a failed read of the sound switches still shows the saved safety '
+    test('a failed read of the sound switch still shows the saved safety '
         'notice, and tells the listeners', () async {
       final vm = SettingsViewModel(
         store: _ScriptedStore()
@@ -324,28 +304,25 @@ void main() {
     });
   });
 
-  group('the app\'s sound follows the switches', () {
+  group('the app\'s sound follows the switch', () {
     late SoundServices sound;
     setUp(() {
       sound = fakeSoundServices();
       unawaited(sound.settings.setEnabled(false));
-      sound.settings.setVoiceEnabled(false);
       SoundServices.shared = sound;
     });
     tearDown(() => SoundServices.shared = null);
 
-    test('the saved switches are passed on once read', () async {
+    test('the saved switch is passed on once read', () async {
       final store = MemorySettingsStore();
-      await store.writeVoiceGuidance(true);
+      await store.writeSoundEffects(true);
       await SettingsViewModel(store: store).load();
-      expect(sound.settings.enabled, isTrue, reason: '효과음 default on');
-      expect(sound.settings.voiceEnabled, isTrue);
+      expect(sound.settings.enabled, isTrue);
     });
 
     test('a store that cannot be read passes the defaults on', () async {
       await SettingsViewModel(store: _ScriptedStore()..failRead = true).load();
-      expect(sound.settings.enabled, isTrue);
-      expect(sound.settings.voiceEnabled, isFalse);
+      expect(sound.settings.enabled, isTrue, reason: '효과음 default on');
     });
 
     test(
@@ -375,22 +352,13 @@ void main() {
       SettingsViewModel(sound: own).setSoundEffects(false);
       expect(own.enabled, isFalse);
       expect(sound.settings.enabled, isFalse, reason: 'shared untouched');
-      SettingsViewModel(sound: own).setVoiceGuidance(false);
-      expect(own.voiceEnabled, isFalse);
-      expect(sound.settings.voiceEnabled, isFalse);
     });
 
-    test('효과음 turns the music and effects off and on, 음성 안내 the '
-        'voice', () async {
+    test('효과음 turns the music and effects off and on', () async {
       final vm = SettingsViewModel()..setSoundEffects(false);
       expect(sound.settings.enabled, isFalse);
-      vm.setVoiceGuidance(true);
-      expect(sound.settings.voiceEnabled, isTrue);
-      expect(sound.settings.enabled, isFalse, reason: 'each switch alone');
       vm.setSoundEffects(true);
       expect(sound.settings.enabled, isTrue);
-      vm.setVoiceGuidance(false);
-      expect(sound.settings.voiceEnabled, isFalse);
     });
   });
 }

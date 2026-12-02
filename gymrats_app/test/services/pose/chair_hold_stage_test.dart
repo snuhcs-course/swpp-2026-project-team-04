@@ -112,7 +112,6 @@ class _Driver {
 
   late final sounds = SoundServices(
     settings: SoundSettings(store: MemorySoundSettingsStore()),
-    voice: const SilentVoiceGuidance(),
     music: const SilentBackgroundMusic(),
     effects: effects,
   );

@@ -80,20 +80,16 @@ void main() {
     expect(app.disposed, isFalse);
   });
 
-  test('around keeps the set\'s switches, voice and effects and wraps its '
-      'music', () {
+  test("around keeps the set's switch and effects and wraps its music", () {
     final effects = FakeSoundEffects();
-    final voice = FakeVoiceGuidance();
     final settings = SoundSettings(store: MemorySoundSettingsStore());
     final set = SoundServices(
       settings: settings,
-      voice: voice,
       music: app,
       effects: effects,
     );
     final wrapped = ArcadeHoldMusic.around(set);
     expect(wrapped.settings, same(settings));
-    expect(wrapped.voice, same(voice));
     expect(wrapped.effects, same(effects));
     expect(wrapped.music, isA<ArcadeHoldMusic>());
     wrapped.music

@@ -10,7 +10,6 @@ import '../support/audio_fakes.dart';
 
 FakeBackgroundMusic _music(SoundServices s) => s.music as FakeBackgroundMusic;
 FakeSoundEffects _effects(SoundServices s) => s.effects as FakeSoundEffects;
-FakeVoiceGuidance _voice(SoundServices s) => s.voice as FakeVoiceGuidance;
 
 BattleStageState _stage(
   BattleStagePhase phase, {
@@ -77,7 +76,7 @@ void main() {
   });
 
   test('a whole round: prepares the effects, setup, battle, fever, the alarm '
-      'on and off, the win jingle, no voice; leaving frees the effects', () {
+      'on and off, the win jingle; leaving frees the effects', () {
     final s = fakeSoundServices();
     final sounds = BattleSounds(services: s);
     expect(_effects(s).prepares, 1);
@@ -107,7 +106,6 @@ void main() {
     expect(_effects(s).releases, 1);
     expect(_music(s).played, hasLength(7));
     expect(_effects(s).played, isEmpty);
-    expect(_voice(s).said, isEmpty);
   });
 
   test('the alarm sounds only while the round is on', () {

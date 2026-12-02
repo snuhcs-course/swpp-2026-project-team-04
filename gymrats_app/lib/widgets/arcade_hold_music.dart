@@ -24,11 +24,10 @@ class ArcadeHoldMusic implements BackgroundMusic {
   /// or since its last jingle.
   bool _started = false;
 
-  /// [sounds] with its music in an [ArcadeHoldMusic]; its switches, voice
-  /// and effects as they are.
+  /// [sounds] with its music in an [ArcadeHoldMusic]; its switch and
+  /// effects as they are.
   static SoundServices around(SoundServices sounds) => SoundServices(
     settings: sounds.settings,
-    voice: sounds.voice,
     music: ArcadeHoldMusic(sounds.music),
     effects: sounds.effects,
   );
