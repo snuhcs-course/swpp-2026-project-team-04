@@ -1726,28 +1726,34 @@ void main() {
       }
     });
 
-    test('every turned-down reason, for every character: no "-요", the '
-        'ending after each sentence', () {
-      for (final MapEntry(key: id, value: e) in _endings.entries) {
-        final voice = CoachVoice.of(id);
-        for (final reason in RejectReason.values) {
-          final said = CoachFix.of(
-            FormFinding(
-              kind: FindingKind.issue,
-              code: 'reject.${reason.name}',
-              title: reason.name,
-              detail: '설명이에요.',
-              fix: '분석기의 문장이에요.',
-            ),
-            ExerciseType.pushUp,
-            voice,
-          )!;
-          for (final sentence in said.split(RegExp(r'(?<=[.!?])\s+'))) {
-            expect(sentence, matches(RegExp('[다라]$e!\$')), reason: said);
+    test(
+      'every turned-down reason, for every character: one sentence, no '
+      '"-요", the ending once at its end (kneesDown joined, the user 12/3)',
+      () {
+        for (final MapEntry(key: id, value: e) in _endings.entries) {
+          final voice = CoachVoice.of(id);
+          for (final reason in RejectReason.values) {
+            final said = CoachFix.of(
+              FormFinding(
+                kind: FindingKind.issue,
+                code: 'reject.${reason.name}',
+                title: reason.name,
+                detail: '설명이에요.',
+                fix: '분석기의 문장이에요.',
+              ),
+              ExerciseType.pushUp,
+              voice,
+            )!;
+            expect(said, matches(RegExp('[다라]$e!\$')), reason: said);
+            expect(e.allMatches(said).length, 1, reason: said);
+            expect('!'.allMatches(said).length, 1, reason: said);
+            expect(said, isNot(contains('요')), reason: said);
+            if (reason == RejectReason.kneesDown) {
+              expect(said, '무릎을 펴고 발끝으로 버티고, 힘들면 횟수를 줄여라$e!');
+            }
           }
-          expect(said, isNot(contains('요')), reason: said);
         }
-      }
-    });
+      },
+    );
   });
 }

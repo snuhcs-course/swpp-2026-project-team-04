@@ -340,4 +340,40 @@ void main() {
       }
     }
   });
+
+  // The user, 12/3: kneesDown's two sentences put the ending three times in
+  // a row in 코치 한마디; joined into one, it comes twice.
+  test('knees on the floor, for every character: one fix sentence, the '
+      'ending twice in the whole line', () {
+    for (final (id, e) in const [
+      ('mouse', '찍'),
+      ('kangaroo', '깡'),
+      ('bear', '곰'),
+      ('penguin', '펭'),
+      ('seal', '범'),
+    ]) {
+      final said = _said(
+        ReportCoachLine.match(
+          findings: const [
+            FormFinding(
+              kind: FindingKind.issue,
+              code: 'reject.kneesDown',
+              title: '무릎 대고 함 2회',
+              detail: '설명이에요.',
+              fix: '무릎을 펴고 발끝으로 버텨요. 힘들면 횟수를 줄여요.',
+            ),
+          ],
+          metrics: _metrics(exercise: ExerciseType.pushUp),
+          voice: CoachVoice.of(id),
+        ),
+      );
+      expect(
+        said,
+        '‘무릎 대고 함 2회’ 하나만 고치면 된다$e! '
+        '무릎을 펴고 발끝으로 버티고, 힘들면 횟수를 줄여라$e!',
+        reason: id,
+      );
+      expect(e.allMatches(said).length, 2, reason: id);
+    }
+  });
 }

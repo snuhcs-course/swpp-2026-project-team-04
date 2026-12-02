@@ -447,7 +447,7 @@ void main() {
         said,
         endsWith(CoachFix.of(issue, report.exercise, CoachVoice.of('mouse'))!),
       );
-      expect(said, endsWith('버텨라찍! 힘들면 횟수를 줄여라찍!'));
+      expect(said, endsWith('발끝으로 버티고, 힘들면 횟수를 줄여라찍!'));
     });
 
     testWidgets("the coach is the played character's face and voice; a "

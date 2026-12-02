@@ -280,7 +280,7 @@ abstract final class CoachFix {
     'reject.incompleteExtension': ['올라올 때 팔꿈치를 끝까지 펴고 다음 회로 넘어가라'],
     'reject.shouldersNotLevel': ['양손 위치를 맞추고 한쪽으로 기울지 않게 내려가라'],
     'reject.tooFast': ['내려가고 올라오는 데 각각 반 박자씩 써라'],
-    'reject.kneesDown': ['무릎을 펴고 발끝으로 버텨라', '힘들면 횟수를 줄여라'],
+    'reject.kneesDown': ['무릎을 펴고 발끝으로 버티고, 힘들면 횟수를 줄여라'],
     'reject.armsStraight': ['등을 둥글게 말고, 엉덩이를 낮춘 채 팔을 굽혀 내려가라'],
     'reject.bellyDown': ['배와 엉덩이에 힘을 줘 몸을 일자로 들고 내려가라'],
     'reject.notFloorPushUp': ['벽이나 높은 곳 말고 바닥에 손을 짚고 해라'],
