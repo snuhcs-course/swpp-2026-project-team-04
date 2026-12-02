@@ -1746,6 +1746,8 @@ These were made from the A5 session at the user's word; their full evidence is i
 - [Woohyun Song, 12-02] "#132는 CI test 끝났어"
 - [Woohyun Song, 12-02] "템포는 인정된 회의 평균 하강 시간을 0.25초(0)~0.6초(1)로 재는데, 스쿼트는 깊이 0.25부터 인정 깊이 0.75까지, 곧 내려가는 동작의 가운데 절반만 재. 그래서 폰에서 해 본 스쿼트 판은 전부 '부족'이었고, 코치 한마디도 매번 "천천히 앉아 보자"로 나왔어."
 - [Woohyun Song, 12-02] "종목이 재는 항목인데 이번 판에 값이 없을 때는 지금처럼 빗금과 '측정 안 됨'을 그대로 둬."
+- [Woohyun Song, 12-02] "codex review 온 거 확인해봐.
+최종 codex review 남기는 걸 PM이 하는 거지만,이미 자동으로 온 코덱스 리뷰에 대응하지 않을 이유는 없어. 진짜 문제인지 확인하고, 문제가 있다면 수정해"
 - [Woohyun Song, 12-02] "예외 문구 넓힌 건 그대로 가도 돼. PM 승인 범위(UI 변경에 필요한 만큼) 안이야. Exceptions 줄에는 "기존 계산은 바뀌지 않고, 자세 분석 화면이 그릴 값을 넘기기만 함"이 드러나게 적어 줘. PR 2 계속 진행하고, 스크린샷까지 끝나면 PR 2 폰 확인 목록(명세 7절 중 PR 2 해당분)을 정리해 줘."
 
 ### c. What AI did well
@@ -1766,7 +1768,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **A commit message that named the AI tool:** the message for the designs-and-spec note named it, against the repo's rule. The auto-mode permission check blocked the command twice before anything ran; the message was rewritten and every PR 2 commit message checked clean.
 - **A removal path the safety check could not resolve:** a scratch folder was to be removed through a path with `..`; the check stopped it (nothing existed there to delete) and the capture ran into a new folder.
 - **A score example whose coach line was not checked:** the first example (74 → 81) said its coach line changed; the record had two turned-down reps, so the line names that issue at both commits and the tempo sentence is never said. The reviewer ran it and found it; the example now uses a record with none turned down, checked at both commits (79 → 86), with its arithmetic.
-- **A left-right sentence that could contradict the numbers beside it:** the elbow section put the analyzer's verdict (every working sample) beside each arm's mean of the counted reps' bottom angles. No test or reviewer caught that two sources sat side by side; the automatic Codex review on PR #133 did. Fixed in `c0fa3b2`: the sentence is said only when the shown means agree with it. Codex's own suggestion, the verdict from the means, was not taken: it would have contradicted the 잘한 점 card and the 좌우 균형 part, which keep the analyzer's verdict.
+- **A left-right sentence that could contradict the numbers beside it:** the elbow section put the analyzer's verdict (every working sample) beside each arm's mean of the counted reps' bottom angles. No test or reviewer caught that two sources sat side by side; the automatic Codex review on PR #133 did. Fixed in `c0fa3b2` for that sentence: it is said only when the shown means agree with it. Codex's own suggestion, the verdict from the means, was not taken: it would have contradicted the 잘한 점 card and the 좌우 균형 part, which keep the analyzer's verdict. My first notes called the finding fixed; the reviewer then showed the same screen's arm-balance cards can still point another way than the means in a rare round. Closing that would change an existing calculation or SPEC 4.5, so Woohyun Song chose (12/2) to keep it as a known limit, stated in the notes, the PR and the reply.
 - **A note about my own brief:** item e first said the phase 5–6 reviewer was not told to run in the foreground; its brief did say so. The final review asked for the quote, which showed the mistake.
 - **Shell escapes and colour checks in tests:** a Bash heredoc failed to parse again (the script moved to a file), and a test compared `Paint.color` with a constant `Color`, which differ in their float channels; the test now compares 32-bit values.
 
@@ -1775,6 +1777,10 @@ These were made from the A5 session at the user's word; their full evidence is i
   - Before (the local A20.2 line): "코치 한마디를 규칙 함수의 조각 목록으로, 엉덩이·팔꿈치 회 바닥 각도 넘기기만, 기존 계산 그대로".
   - After (Woohyun Song): "예외 문구 넓힌 건 그대로 가도 돼. PM 승인 범위(UI 변경에 필요한 만큼) 안이야. Exceptions 줄에는 "기존 계산은 바뀌지 않고, 자세 분석 화면이 그릴 값을 넘기기만 함"이 드러나게 적어 줘."
   - Why it worked: the report named the file, the two fields and that no calculation changed, so one answer settled both the harness line and the PR's wording.
+- **The automatic Codex review:**
+  - Before (the PR 1 instructions, kept for PR 2): "Codex 리뷰는 PM이 마지막에 직접 돌려. 봇 결과에는 대응하지 말고 "@codex review"도 요청하지 마."
+  - After: "최종 codex review 남기는 걸 PM이 하는 거지만,이미 자동으로 온 코덱스 리뷰에 대응하지 않을 이유는 없어. 진짜 문제인지 확인하고, 문제가 있다면 수정해"
+  - Why it worked: it kept the PM's final review where it was but let the automatic review's finding in. That finding was a real inconsistency that no test and no reviewer run had caught (item d), and "진짜 문제인지 확인하고" asked for a check before a fix, which is why its suggested fix was weighed and not taken.
 - **The reviewer's brief (Claude Code's prompt to the subagent):**
   - Before (phases 5–6): "IMPORTANT: run every command in the foreground; do not start background tasks. If the full test suite would take too long, run only the changed test files and say so."
   - After (re-review): "please do NOT run flutter in the worktree. Export the commit instead … all in the FOREGROUND."
@@ -1782,7 +1788,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 
 ### f. Manual fixes and why
 - **Code:** none. No code was edited by hand, so there are no manual-fix markers.
-- **Prompt Log:** the export before the push (`2026-12-02_feat-iter5-report-redesign-2.zip`, one session, re-scan passed) gave nine entries. The client's injected `<browser_instruction>` notice in front of two prompts and the context summary the client sent when the conversation was compacted were cut by hand (not the user's text). Two prompts the user typed while the agent was working (03:35, 03:58) were not in it: the extractor reads only ordinary prompts, and the session keeps these as queued messages. The pre-push review found the gap; they were added by hand from the redacted export, so the section has ten entries. Both are noted in the log.
+- **Prompt Log:** the export before the push (`2026-12-02_feat-iter5-report-redesign-2.zip`, one session, re-scan passed) gave nine entries. The client's injected `<browser_instruction>` notice in front of two prompts and the context summary the client sent when the conversation was compacted were cut by hand (not the user's text). Two prompts the user typed while the agent was working (03:35, 03:58) were not in it: the extractor reads only ordinary prompts, and the session keeps these as queued messages. The pre-push review found the gap; they were added by hand from the redacted export. Both are noted in the log. A second export after the Codex fix added the 13:06 prompt, so the section has eleven entries.
 
 ### Takeaway
 - Turn SPEC's acceptance list into tests before the first review; both PR 2 reviews stopped on tests SPEC named.
