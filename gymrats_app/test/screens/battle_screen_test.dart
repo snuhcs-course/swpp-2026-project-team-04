@@ -17,12 +17,10 @@ import 'package:gymrats_app/models/character_rig.dart';
 import 'package:gymrats_app/models/exercise_type.dart';
 import 'package:gymrats_app/models/game_score.dart';
 import 'package:gymrats_app/models/matchup.dart';
-import 'package:gymrats_app/models/voice_cue.dart';
 import 'package:gymrats_app/models/pose_frame.dart';
 import 'package:gymrats_app/models/rep_event.dart';
 import 'package:gymrats_app/models/setup_hint_short.dart';
 import 'package:gymrats_app/screens/battle_screen.dart';
-import 'package:gymrats_app/services/audio/voice_cue_table.dart';
 import 'package:gymrats_app/services/device/phone_tilt.dart';
 import 'package:gymrats_app/services/pose/camera_service.dart';
 import 'package:gymrats_app/services/pose/push_up_judge_adapter.dart';
@@ -167,7 +165,6 @@ void main() {
     Matchup matchup = _pushUp,
     double textScale = 1,
     SetupConfig setupConfig = _quickSetup,
-    BattleSetupListener? onSetup,
     String? myCharacter,
     GoalStore? goals,
     AuthViewModel? auth,
@@ -239,7 +236,6 @@ void main() {
                         myCharacter: myCharacter ?? CharacterRig.defaultId,
                         createViewModel: () => viewModel,
                         onCue: (cue) => cues.add('$cue'),
-                        onSetup: onSetup,
                       ),
                     ),
                   ),
@@ -1067,36 +1063,6 @@ void main() {
       notCounting(tester);
       await close(tester);
     });
-  });
-
-  testWidgets("onSetup hears the setup's status and count on every change, "
-      "ready for J1's voice table, and nothing after GO!", (tester) async {
-    final heard = <(SetupStatus, Duration?)>[];
-    await open(
-      tester,
-      onSetup: (status, startIn) => heard.add((status, startIn)),
-    );
-    // From the moment the camera runs: nobody seen yet.
-    expect(VoiceCueTable.forSetup(heard.single.$1), VoiceCue.noPerson);
-    await frame(tester, 0.5, found: false);
-    expect(VoiceCueTable.forSetup(heard.last.$1), VoiceCue.noPerson);
-    expect(VoiceCueTable.forCountdown(heard.last.$2), isNull);
-    phone.isPropped = false;
-    await frame(tester, 0.7);
-    expect(VoiceCueTable.forSetup(heard.last.$1), VoiceCue.phoneTooFlat);
-    phone.isPropped = true;
-    await frame(tester, 1);
-    expect(VoiceCueTable.forSetup(heard.last.$1), VoiceCue.ready);
-    expect(heard.last.$2, const Duration(seconds: 3));
-    expect(VoiceCueTable.forCountdown(heard.last.$2), VoiceCue.countdownThree);
-    await frame(tester, 2.5);
-    expect(VoiceCueTable.forCountdown(heard.last.$2), VoiceCue.countdownTwo);
-    await frame(tester, 4);
-    final count = heard.length;
-    await frame(tester, 6);
-    await frame(tester, 7);
-    expect(heard, hasLength(count));
-    await close(tester);
   });
 
   group('in the round', () {

@@ -37,7 +37,7 @@ import '../widgets/character_figure.dart';
 import '../widgets/exit_dialog.dart';
 import '../widgets/sound_battle.dart';
 import 'battle_screen.dart'
-    show BattleScreen, BattleSetupListener, PersonTrackingPauseNotice;
+    show BattleScreen, PersonTrackingPauseNotice;
 
 /// An online battle, from the camera preparation to the end: the fighting
 /// stage above and the user's camera below (the battle arena), fed by the
@@ -46,8 +46,7 @@ import 'battle_screen.dart'
 /// without a result (cancelled, void, a connection error) says so here.
 ///
 /// Sounds hook in from outside, as on the bot's [BattleScreen], without
-/// changing this screen: [onCue] for the stage's moments and [onSetup] for
-/// the setup's hints.
+/// changing this screen: [onCue] for the stage's moments.
 class OnlineBattleScreen extends StatefulWidget {
   const OnlineBattleScreen({
     super.key,
@@ -59,7 +58,6 @@ class OnlineBattleScreen extends StatefulWidget {
     this.userRepository,
     this.playerName = '나',
     this.onCue,
-    this.onSetup,
     this.offerRematch = false,
   });
 
@@ -84,15 +82,6 @@ class OnlineBattleScreen extends StatefulWidget {
   /// Called once for each moment of the stage a sound can follow, as it
   /// shows ([BattleArena.onCue]), as on [BattleScreen.onCue].
   final ValueChanged<BattleStageCue>? onCue;
-
-  /// Called before the round on every change while the pose is checked,
-  /// as on [BattleScreen.onSetup]: the setup's latest status, and the time
-  /// left before the round starts (the server's start, once both are
-  /// ready), null while not counting down. Unlike the bot's, the count
-  /// does not stop when the pose is lost: once the server has set the
-  /// start, ready cannot be taken back, so the status may say what to fix
-  /// while the time counts.
-  final BattleSetupListener? onSetup;
 
   @override
   State<OnlineBattleScreen> createState() => _OnlineBattleScreenState();
@@ -438,7 +427,6 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
     final theirs = OnlineStageEvents.opponentRep(_theirs, session);
     _theirs = OnlineStageEvents.opponentSeen(session);
     if (theirs != null) _stage.rep(theirs);
-    _tellSetup();
     if (mounted) setState(() {});
   }
 
@@ -457,29 +445,6 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
         session.exercise,
       ).then((before) => _rankingBefore = before),
     );
-  }
-
-  /// Gives [OnlineBattleScreen.onSetup] the setup's status and the time to
-  /// the start while the pose is checked before the round, as the bot
-  /// screen does: through the setup and the countdown, not after the start.
-  void _tellSetup() {
-    final listen = widget.onSetup;
-    if (listen == null || _roundStarted || session.terminal) return;
-    if (_counter.state.phase != CounterPhase.running) return;
-    if (session.phase != OnlinePhase.preparing &&
-        session.phase != OnlinePhase.scheduled) {
-      return;
-    }
-    listen(_setupStatus, _startIn);
-  }
-
-  /// The time left before the round starts, once both are ready and the
-  /// server has set the start; null before that.
-  Duration? get _startIn {
-    final at = session.startAtMs;
-    if (session.phase != OnlinePhase.scheduled || at == null) return null;
-    final left = at - session.serverNow;
-    return Duration(milliseconds: left < 0 ? 0 : left);
   }
 
   void _setPushUpGuideCrop(SetupCameraCrop crop) {
@@ -504,7 +469,6 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
     _resetSetupPose();
     session.setupOk(false);
     _syncReady();
-    _tellSetup();
     if (mounted) setState(() {});
   }
 
@@ -599,7 +563,6 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
         _checkSetupPose(frame);
       }
     }
-    _tellSetup();
     if (mounted) setState(() {});
   }
 
