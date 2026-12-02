@@ -49,6 +49,7 @@ class FormFeedback {
     this.elbowRange,
     this.deepest,
     this.repDepths = const [],
+    this.elbowVerdict = ArmBalance.unknown,
   });
 
   /// The feedback of [report] by [analyzer]'s rules.
@@ -80,22 +81,32 @@ class FormFeedback {
       final index = (rep.at.inMilliseconds / 1000 / slice).floor();
       buckets[index.clamp(0, battleTimeSlices - 1)]++;
     }
+    final armBalance = analyzer.armBalance(report);
+    final elbowRange = report.exercise == ExerciseType.pushUp
+        ? RepBottomAngles.elbow(report)
+        : null;
     return FormFeedback(
       findings: analyzer.analyze(report),
       meanDepth: depths.isEmpty
           ? null
           : depths.reduce((a, b) => a + b) / depths.length,
       depthTrend: analyzer.depthTrend(report),
-      armBalance: analyzer.armBalance(report),
+      armBalance: armBalance,
       paceBuckets: List.unmodifiable(buckets),
       sliceSeconds: slice,
       repsPerSecond: roundSeconds <= 0 ? 0 : report.validReps / roundSeconds,
       hipRange: report.exercise == ExerciseType.squat
           ? RepBottomAngles.hip(report)
           : null,
-      elbowRange: report.exercise == ExerciseType.pushUp
-          ? RepBottomAngles.elbow(report)
-          : null,
+      elbowRange: elbowRange,
+      elbowVerdict:
+          elbowRange != null &&
+              elbowRange.agreesWith(
+                armBalance,
+                evenGap: analyzer.rules.maxElbowGap,
+              )
+          ? armBalance
+          : ArmBalance.unknown,
       deepest: deepest,
       repDepths: List.unmodifiable([
         for (final rep in ordered) (depth: rep.maxDepth, counted: rep.valid),
@@ -143,6 +154,12 @@ class FormFeedback {
   /// not seen) and whether it counted. [deepest]'s number is its place
   /// here.
   final List<({double? depth, bool counted})> repDepths;
+
+  /// The left-right verdict the elbow section says beside each arm's mean:
+  /// [armBalance] when those means, as shown, agree with it
+  /// ([ElbowAngleRange.agreesWith]); else [ArmBalance.unknown], and no
+  /// sentence (PR #133 review). The analyzer's verdict itself is unchanged.
+  final ArmBalance elbowVerdict;
 
   /// The findings to fix, in the analyzer's order.
   List<FormFinding> get issues => [

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymrats_app/models/exercise_type.dart';
 import 'package:gymrats_app/models/form_report.dart';
 import 'package:gymrats_app/models/rep_event.dart';
+import 'package:gymrats_app/services/feedback/form_analyzer.dart';
 import 'package:gymrats_app/services/feedback/rep_bottom_angles.dart';
 import 'package:gymrats_app/viewmodels/feedback_viewmodel.dart';
 
@@ -131,6 +132,38 @@ void main() {
         exercise: ExerciseType.pushUp,
       );
       expect(RepBottomAngles.elbow(report), isNull);
+    });
+  });
+
+  group("the analyzer's left-right verdict beside the arms' means (PR #133 "
+      'review)', () {
+    ElbowAngleRange arms(double? left, double? right) =>
+        ElbowAngleRange(const [80, 85, 90], leftMean: left, rightMean: right);
+    bool agrees(ArmBalance b, double? left, double? right) =>
+        arms(left, right).agreesWith(b, evenGap: 15);
+
+    test('said only when the shown means agree with it', () {
+      expect(agrees(ArmBalance.even, 87, 90), isTrue);
+      expect(agrees(ArmBalance.even, 87, 102), isTrue);
+      expect(agrees(ArmBalance.even, 87, 103), isFalse);
+      expect(agrees(ArmBalance.leftDeeper, 90, 120), isTrue);
+      expect(agrees(ArmBalance.leftDeeper, 120, 90), isFalse);
+      expect(agrees(ArmBalance.rightDeeper, 120, 90), isTrue);
+      expect(agrees(ArmBalance.rightDeeper, 90, 120), isFalse);
+    });
+
+    test('compared in the whole degrees the screen shows', () {
+      // 88.4° and 88.2° both show as 88°: neither arm is "more bent".
+      expect(agrees(ArmBalance.leftDeeper, 88.2, 88.4), isFalse);
+      expect(agrees(ArmBalance.even, 88.2, 88.4), isTrue);
+    });
+
+    test("an arm shown as '—', or no verdict: nothing to say", () {
+      for (final b in ArmBalance.values) {
+        expect(agrees(b, 90, null), isFalse);
+        expect(agrees(b, null, 90), isFalse);
+      }
+      expect(agrees(ArmBalance.unknown, 90, 90), isFalse);
     });
   });
 

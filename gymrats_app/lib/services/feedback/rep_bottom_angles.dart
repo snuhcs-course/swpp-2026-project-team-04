@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../models/form_report.dart';
+import 'form_analyzer.dart';
 
 /// The joint angle at the bottom of each counted rep (A20 spec 4.4, 4.5):
 /// how far the body folded each time, and whether it folded alike.
@@ -118,4 +119,21 @@ class ElbowAngleRange extends RepAngleRange {
 
   final double? leftMean;
   final double? rightMean;
+
+  /// Whether [balance], the analyzer's left-right verdict over the whole
+  /// round, agrees with these arms' means as the screen shows them, in
+  /// whole degrees: both shown, and the arm it names the more bent, or for
+  /// [ArmBalance.even] at most [evenGap] apart. The screen says the verdict
+  /// only then, so it never contradicts the numbers beside it (PR #133
+  /// review).
+  bool agreesWith(ArmBalance balance, {required double evenGap}) {
+    final left = leftMean?.round(), right = rightMean?.round();
+    if (left == null || right == null) return false;
+    return switch (balance) {
+      ArmBalance.even => (left - right).abs() <= evenGap,
+      ArmBalance.leftDeeper => left < right,
+      ArmBalance.rightDeeper => right < left,
+      ArmBalance.unknown => false,
+    };
+  }
 }

@@ -735,7 +735,7 @@ class FeedbackDetailScreen extends StatelessWidget {
                 ? _HipSection(range: form.hipRange)
                 : _ElbowSection(
                     range: form.elbowRange,
-                    balance: form.armBalance,
+                    balance: form.elbowVerdict,
                   ),
           ],
         ),

@@ -919,6 +919,44 @@ void main() {
       expect(find.text('95°'), findsOneWidget);
     });
 
+    testWidgets("the left-right sentence is left out when the arms' shown "
+        'means disagree with it (PR #133 review)', (tester) async {
+      // Over the whole round the left arm bends more (the right sits at
+      // 120°), but at each rep's bottom the right dips to 60°: the means
+      // beside the sentence say the right bent more.
+      final report = feedbackReport(
+        leftElbow: 90,
+        rightElbow: 120,
+        extraSamples: [
+          for (final at in [1.9, 3.9, 5.9, 7.9])
+            FormSample(
+              at: Duration(milliseconds: (at * 1000).round()),
+              depth: 1.0,
+              leftElbow: 90,
+              rightElbow: 60,
+            ),
+        ],
+      );
+      final form = FeedbackViewModel.fromReport(report).state.form!;
+      expect(form.armBalance, ArmBalance.leftDeeper);
+      expect(
+        (form.elbowRange!.leftMean, form.elbowRange!.rightMean),
+        (90.0, 60.0),
+      );
+      expect(form.elbowVerdict, ArmBalance.unknown);
+      await show(tester, report);
+      await openDetail(tester);
+      await tester.scrollUntilVisible(find.text('팔꿈치 각도'), 300);
+      expect(
+        find.text('왼팔 평균 90°   |   오른팔 평균 60°', findRichText: true),
+        findsOneWidget,
+      );
+      for (final words in ['좌우 각도가 비슷해요', '왼팔이 더 굽혀졌어요', '오른팔이 더 굽혀졌어요']) {
+        expect(find.text(words), findsNothing);
+      }
+      expect(find.bySemanticsLabel(RegExp('오른팔 평균 60도\$')), findsOneWidget);
+    });
+
     testWidgets('one arm seen: its mean, the other "—", and no left-right '
         'verdict when the analyzer cannot tell', (tester) async {
       await show(tester, feedbackReport(leftElbow: 100, rightElbow: null));
