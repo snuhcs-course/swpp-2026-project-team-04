@@ -628,6 +628,7 @@ void main() {
         ..skip()
         ..skip();
       final end = viewModel.state;
+      expect(end.ended, isTrue);
       for (final state in [middle, end]) {
         await tester.pumpWidget(
           MaterialApp(
