@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../widgets/battle_fx_motion.dart';
 import '../widgets/character_figure.dart';
 import '../widgets/gym_owner_figure.dart';
+import '../widgets/report_parts.dart';
 import 'hold_stage_art.dart';
 import 'hold_stage_brief.dart';
 import 'hold_stage_play.dart';
@@ -601,38 +602,22 @@ class ArcadeResultReasons extends StatelessWidget {
   }
 }
 
-/// "상세 리포트 보기 ›" under a hold's result (P13): its report, 44 high.
+/// 상세 리포트 보기 under a hold's result (P13): its report, as a full-width
+/// white button with an ink edge and an arrow (A20 spec 2.1), so it is not
+/// missed as the small link was.
 class HoldReportLink extends StatelessWidget {
   const HoldReportLink({super.key, required this.onPressed});
 
   final VoidCallback onPressed;
 
   static const label = '상세 리포트 보기';
-  static const _height = 44.0;
-  static const _chevron = 18.0;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Align(
-      alignment: Alignment.centerRight,
-      child: TextButton(
-        onPressed: onPressed,
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.ink,
-          minimumSize: const Size(0, _height),
-          textStyle: text.reportCardTitle,
-        ),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(label),
-            Icon(Icons.chevron_right_rounded, size: _chevron),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ReportWideButton(
+    label: label,
+    onPressed: onPressed,
+    tone: ReportButtonTone.white,
+  );
 }
 
 /// A hold stage's result (spec 6, the design's `ArcResult` holdClear and
@@ -729,7 +714,10 @@ class HoldStageResult extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ?shown,
+                if (shown != null) ...[
+                  shown,
+                  const SizedBox(height: AppSpacing.s8),
+                ],
                 HoldReportLink(onPressed: onOpenReport),
               ],
             ),

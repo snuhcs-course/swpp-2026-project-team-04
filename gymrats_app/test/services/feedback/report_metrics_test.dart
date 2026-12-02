@@ -372,6 +372,11 @@ void main() {
         '개인 최고까지 2회',
       ]);
       expect(lines.map((l) => l.achieved), [true, true, false]);
+      expect(lines.map((l) => l.kind), [
+        ReportHighlightKind.cleanStart,
+        ReportHighlightKind.aboveMean,
+        ReportHighlightKind.best,
+      ]);
     });
 
     test('a new best, and no highlight for a rejected rep up front or no '
@@ -380,6 +385,8 @@ void main() {
       final h = ReportHistory.of(shown, [report(counted(18), endedMinute: 1)]);
       final lines = h.highlights(ReportMetrics.of(shown));
       expect(lines.map((l) => l.text), ['최근 평균보다 2회 더', '개인 최고 갱신']);
+      expect(lines.last.kind, ReportHighlightKind.best);
+      expect(lines.last.achieved, isTrue);
       expect(ReportHistory.none.highlights(ReportMetrics.of(shown)), isEmpty);
     });
 

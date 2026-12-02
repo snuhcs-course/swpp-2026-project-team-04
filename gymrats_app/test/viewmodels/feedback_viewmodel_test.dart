@@ -8,8 +8,10 @@ import 'package:gymrats_app/models/form_report.dart';
 import 'package:gymrats_app/models/match_record.dart';
 import 'package:gymrats_app/models/user_profile.dart';
 import 'package:gymrats_app/services/api/api_client.dart';
+import 'package:gymrats_app/services/feedback/coach_script.dart';
 import 'package:gymrats_app/services/feedback/form_analyzer.dart';
 import 'package:gymrats_app/services/feedback/form_report_store.dart';
+import 'package:gymrats_app/services/feedback/report_coach_line.dart';
 import 'package:gymrats_app/services/feedback/report_metrics.dart';
 import 'package:gymrats_app/viewmodels/feedback_viewmodel.dart';
 import 'package:gymrats_app/viewmodels/login_viewmodel.dart';
@@ -338,18 +340,45 @@ void main() {
       expect(form.goods.map((f) => f.title), ['B']);
     });
 
-    test("the coach line: the first issue's fix, else its detail, else the "
-        'first good point, else a plain line', () {
+    test("the coach's voice is the played character's; a report that kept "
+        'none talks as the mouse (A20 spec 3.7)', () {
+      FormReport playedAs(String? id) =>
+          FormReport.fromJson(sampleReport().toJson()..['characterId'] = id);
+      expect(FeedbackViewModel.voiceOf(playedAs('seal')).characterId, 'seal');
+      expect(FeedbackViewModel.voiceOf(playedAs('seal')).ending, '범');
+      expect(FeedbackViewModel.voiceOf(playedAs(null)).characterId, 'mouse');
+      expect(FeedbackViewModel.voiceOf(playedAs(null)).ending, '찍');
+    });
+
+    test('the coach line is the report rule (A20 spec 3.7) on these '
+        "findings, in the played character's voice", () {
+      final metrics = ReportMetrics.of(sampleReport(valid: 6));
+      final voice = CoachVoice.of('seal');
+      for (final findings in [
+        [
+          finding(FindingKind.good, 'B'),
+          finding(FindingKind.issue, 'A', fix: '고쳐요'),
+        ],
+        [finding(FindingKind.issue, 'A')],
+        [finding(FindingKind.good, 'B')],
+        const <FormFinding>[],
+      ]) {
+        expect(
+          feedback(findings).coachLine(metrics, voice),
+          ReportCoachLine.match(
+            findings: findings,
+            metrics: metrics,
+            voice: voice,
+          ),
+        );
+      }
       expect(
         feedback([
           finding(FindingKind.good, 'B'),
           finding(FindingKind.issue, 'A', fix: '고쳐요'),
-        ]).coachLine,
-        '고쳐요',
+        ]).coachLine(metrics, voice).map((p) => p.text).join(),
+        '‘A’ 하나만 고치면 된다범! 고쳐요',
       );
-      expect(feedback([finding(FindingKind.issue, 'A')]).coachLine, 'A 설명');
-      expect(feedback([finding(FindingKind.good, 'B')]).coachLine, 'B');
-      expect(feedback(const []).coachLine, '다음 대결에서 더 많은 횟수를 노려 봐요.');
     });
   });
 

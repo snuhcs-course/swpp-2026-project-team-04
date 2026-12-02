@@ -35,6 +35,7 @@ class ResultReportData {
     this.best,
     this.recent,
     this.coach,
+    this.detail,
   });
 
   final MatchOutcome outcome;
@@ -90,13 +91,17 @@ class ResultReportData {
   /// The character card (A10): the way into the talk about this battle;
   /// null without a form report.
   final ResultCoachEntry? coach;
+
+  /// The detailed report's numbers for its preview card (A20 spec 2); null
+  /// leaves the card out.
+  final ResultDetailPreview? detail;
 }
 
-/// The result report (BResult): the verdict, both scores and the user's
-/// reps, the character card with 상세 리포트 보기 under it (A10, as the
-/// UxGoal report places it), then the cards the data has, and 홈으로 /
-/// 다시 대결 at the bottom. On a short screen or with large text the page
-/// scrolls.
+/// The result report (BResult): the verdict, both scores and under them
+/// the user's reps, then the cards the data has (A20 spec 2): the talk's
+/// one-row card, the detailed report's preview card, the latest battles
+/// headed by a new best, and 홈으로 / 다시 대결 at the bottom. On a short
+/// screen or with large text the page scrolls.
 class ResultReport extends StatelessWidget {
   const ResultReport({
     super.key,
@@ -121,8 +126,12 @@ class ResultReport extends StatelessWidget {
   /// 다시 대결.
   final VoidCallback onRematch;
 
-  /// 상세 리포트 보기, shown when [ResultReportData.hasFeedback].
+  /// The preview card and its 상세 리포트 보기, shown when
+  /// [ResultReportData.hasFeedback] and [ResultReportData.detail] are set.
   final VoidCallback onOpenFeedback;
+
+  /// Between the cards under the scores.
+  static const _cardGap = AppSpacing.s12;
 
   /// The character card's 이야기 듣기 and 건너뛰기 (to the goal question);
   /// the card shows with [ResultReportData.coach] when both are given.
@@ -136,6 +145,7 @@ class ResultReport extends StatelessWidget {
     final coach = data.coach;
     final hear = onHearCoach, skip = onSkipCoach;
     final feedback = data.hasFeedback ? onOpenFeedback : null;
+    final detail = data.detail;
     final seat = this.seat;
     final headline = ResultHeadline(outcome: data.outcome, byKo: data.byKo);
     final subLine = ResultSubLine(
@@ -178,33 +188,20 @@ class ResultReport extends StatelessWidget {
           validReps: data.myValidReps,
           invalidReps: data.myInvalidReps,
         ),
-        if (coach != null && hear != null && skip != null) ...[
-          const SizedBox(height: AppSpacing.s16),
-          ResultCoachCard(entry: coach, onListen: hear, onSkip: skip),
-        ],
-        if (feedback != null) ResultFeedbackLink(onPressed: feedback),
-        if (data.endedWithoutReport) ...[
-          const SizedBox(height: AppSpacing.s16),
-          const ResultNoReportLine(),
-        ],
-        // The link is a tap target tall: the next card sits close under it,
-        // as in the design (UxGoal report).
-        if (data.comparisonLoading) ...[
-          SizedBox(height: feedback != null ? AppSpacing.s4 : AppSpacing.s12),
-          const ResultComparisonPlaceholder(),
-        ],
-        if (best != null) ...[
-          SizedBox(height: feedback != null ? AppSpacing.s4 : AppSpacing.s12),
-          ResultBestCard(best),
-        ],
-        if (recent != null && recent.scores.isNotEmpty) ...[
-          SizedBox(
-            height: feedback != null && best == null
-                ? AppSpacing.s4
-                : AppSpacing.s12,
-          ),
-          ResultRecentCard(recent),
-        ],
+        // The cards under the scores, 12 apart (A20 spec 2): the talk, the
+        // detailed report's preview, the latest battles with the best.
+        ...[
+          if (coach != null && hear != null && skip != null)
+            ResultCoachCard(entry: coach, onListen: hear, onSkip: skip),
+          if (detail != null && feedback != null)
+            ResultDetailCard(preview: detail, onOpen: feedback),
+          if (data.endedWithoutReport) const ResultNoReportLine(),
+          if (data.comparisonLoading) const ResultComparisonPlaceholder(),
+          if (recent != null && recent.scores.isNotEmpty)
+            ResultRecentCard(recent, best: best)
+          else if (best != null)
+            ResultBestCard(best),
+        ].expand((card) => [const SizedBox(height: _cardGap), card]),
       ],
       fill: const SizedBox.shrink(),
       fillMinHeight: AppSpacing.s16,
@@ -621,10 +618,10 @@ class ResultSubLine extends StatelessWidget {
   }
 }
 
-/// The user's score big with a lime swatch, ":", the opponent's smaller
-/// with a pink swatch, and the user's reps at the far right. When they do
-/// not fit one line, the reps go under the scores, and the scores shrink
-/// only when even they alone would not fit.
+/// The two scores, big (A20 spec 2, `Rp0C`): the user's at Oxanium 60
+/// after a lime square, ":", the opponent's at 36 before a pink one; under
+/// them "인정 24회 | 무효 0회". The scores shrink only when they do not fit
+/// one line.
 class ResultScoreRow extends StatelessWidget {
   const ResultScoreRow({
     super.key,
@@ -641,72 +638,114 @@ class ResultScoreRow extends StatelessWidget {
   /// Null when not known: the line then names only the counted reps.
   final int? invalidReps;
 
-  /// The reps line, e.g. "인정 12회 · 무효 0회", or "인정 12회".
+  /// The reps line as read, e.g. "인정 12회 · 무효 0회", or "인정 12회".
   static String repsText(int valid, int? invalid) =>
       invalid == null ? '인정 $valid회' : '인정 $valid회 · 무효 $invalid회';
+
+  static const swatch = 11.0;
+  static const _swatchEdge = 1.5;
+  static const _gap = 10.0;
+  static const _repsGap = 14.0;
+  static const _unitGap = 5.0;
+  static const _divider = Size(1.5, 16);
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final big = text.reportMyScore.copyWith(color: AppColors.ink);
-    Widget swatch(Color color) => DecoratedBox(
-      decoration: AppHighlight.swatch(color),
-      child: const SizedBox.square(dimension: AppHighlight.swatchSize),
+    Widget square(Color color) => Container(
+      width: swatch,
+      height: swatch,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.mark)),
+        border: Border.all(color: AppColors.ink, width: _swatchEdge),
+      ),
     );
-    // The numbers share a baseline; the swatches sit in the middle of the
-    // numbers' line, as the design centers them.
     final scores = Semantics(
       label: '내 점수 $myScore점, 상대 점수 $opponentScore점',
       child: ExcludeSemantics(
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: Alignment.bottomLeft,
+          alignment: Alignment.centerLeft,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              swatch(AppColors.accent),
-              const SizedBox(width: AppSpacing.s8),
+              square(AppColors.accent),
+              const SizedBox(width: _gap),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text('$myScore', style: big),
-                  const SizedBox(width: AppSpacing.s8),
+                  Text('$myScore', style: text.reportBigScore),
+                  const SizedBox(width: _gap),
                   Text(
                     ':',
-                    style: text.reportScoreColon.copyWith(
-                      color: AppColors.textMuted,
+                    style: text.archiveGain.copyWith(
+                      color: AppColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.s8),
-                  Text(
-                    '$opponentScore',
-                    style: text.reportTheirScore.copyWith(color: AppColors.ink),
-                  ),
+                  const SizedBox(width: _gap),
+                  Text('$opponentScore', style: text.reportBigTheirScore),
                 ],
               ),
-              const SizedBox(width: AppSpacing.s8),
-              swatch(AppColors.opponent),
+              const SizedBox(width: _gap),
+              square(AppColors.opponent),
             ],
           ),
         ),
       ),
     );
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.end,
-      spacing: AppSpacing.s8,
-      runSpacing: AppSpacing.s4,
+    Widget count(String name, int value) => Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(
+          name,
+          style: text.coachButton.copyWith(
+            fontWeight: FontWeight.w600,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(width: _unitGap),
+        Text('$value', style: text.reportTheirScore),
+        const SizedBox(width: _unitGap),
+        Text('회', style: text.coachButton),
+      ],
+    );
+    final invalid = invalidReps;
+    final reps = Semantics(
+      label: repsText(validReps, invalid),
+      child: ExcludeSemantics(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              count('인정', validReps),
+              if (invalid != null) ...[
+                const SizedBox(width: _repsGap),
+                SizedBox.fromSize(
+                  size: _divider,
+                  child: const ColoredBox(color: AppColors.border),
+                ),
+                const SizedBox(width: _repsGap),
+                count('무효', invalid),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         scores,
-        Text(
-          repsText(validReps, invalidReps),
-          // Lines as tall as the big score's, so on the scores' line the
-          // two share a baseline.
-          strutStyle: StrutStyle.fromTextStyle(big, forceStrutHeight: true),
-          style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
-        ),
+        const SizedBox(height: AppSpacing.s12),
+        reps,
       ],
     );
   }

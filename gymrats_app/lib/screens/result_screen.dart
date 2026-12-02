@@ -15,12 +15,15 @@ import '../models/game_score.dart';
 import '../models/match_record.dart';
 import '../models/matchup.dart';
 import '../services/feedback/feedback_stats.dart';
+import '../services/feedback/form_report_store.dart';
 import '../services/feedback/goal_store.dart';
+import '../services/feedback/report_metrics.dart';
 import '../services/rankings/rankings_repository.dart';
 import '../services/user/user_repository.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import '../viewmodels/character_viewmodel.dart';
 import '../viewmodels/coach_viewmodel.dart';
+import '../viewmodels/feedback_viewmodel.dart';
 import '../viewmodels/ranking_ladder_viewmodel.dart';
 import '../viewmodels/result_viewmodel.dart';
 import '../widgets/exit_dialog.dart';
@@ -109,6 +112,8 @@ class ResultScreen extends StatefulWidget {
     ResultState state, {
     bool scored = true,
     ResultCoachEntry? coach,
+    FeedbackState? detail,
+    bool detailComparing = false,
   }) {
     final ready = state.history == ResultHistoryPhase.ready;
     final previous = state.previousBest;
@@ -162,6 +167,36 @@ class ResultScreen extends StatefulWidget {
       // The tip is said in the talk's form step now (task.md W10
       // decision 4).
       coach: state.form == null ? null : coach,
+      // The detailed report's own numbers, from its view model (A20 spec 2).
+      detail: switch ((state.form, detail?.metrics)) {
+        (_?, final metrics?) => previewOf(
+          metrics,
+          detail!.history,
+          comparing: detailComparing,
+        ),
+        _ => null,
+      },
+    );
+  }
+
+  /// The preview card's numbers (A20 spec 2): what the detailed report
+  /// computes for [metrics] against [history], as it words them. The
+  /// changes are null without a recent mean, so the chips are left out.
+  static ResultDetailPreview previewOf(
+    ReportMetrics metrics,
+    ReportHistory history, {
+    bool comparing = false,
+  }) {
+    final accuracy = metrics.axes[ReportAxis.accuracy];
+    final meanReps = history.meanValidReps;
+    return ResultDetailPreview(
+      score: metrics.score,
+      scoreChange: history.scoreChange(metrics),
+      validReps: metrics.validReps,
+      repsChange: meanReps == null ? null : metrics.validReps - meanReps,
+      accuracy: accuracy == null ? null : (accuracy * 100).round(),
+      accuracyChange: history.axisChange(metrics, ReportAxis.accuracy),
+      comparing: comparing && !history.hasHistory,
     );
   }
 
@@ -236,6 +271,14 @@ class _ResultScreenState extends State<ResultScreen> {
   /// The talk about this battle, once its form report is in.
   CoachViewModel? _coach;
 
+  /// The detailed report's numbers for its preview card, once the form
+  /// report is in: the view model the report itself uses (A20 spec 2).
+  FeedbackViewModel? _detail;
+
+  /// Whether [_detail] has read the earlier battles: until then the
+  /// card keeps its chips' room.
+  bool _detailCompared = false;
+
   /// The talk's line count the card last showed: the card is redrawn only
   /// when it changes, not on every typed letter.
   int? _coachLines;
@@ -285,13 +328,16 @@ class _ResultScreenState extends State<ResultScreen> {
         when result.ranked && rankings != null) {
       _ladder = RankingLadderViewModel.of(result, repository: rankings)..load();
     }
-    _viewModel.addListener(_makeCoach);
+    _viewModel
+      ..addListener(_makeCoach)
+      ..addListener(_makeDetail);
     unawaited(
       _viewModel.load().whenComplete(() {
         if (mounted) setState(() => _formTried = true);
       }),
     );
     _makeCoach();
+    _makeDetail();
   }
 
   /// Whether the past battle's form report has been asked for and has come
@@ -337,6 +383,28 @@ class _ResultScreenState extends State<ResultScreen> {
     matchId: widget.record?.id,
   );
 
+  /// Makes the detailed report's view model once the form report is in,
+  /// on the same kept battles and body weight the report reads.
+  void _makeDetail() {
+    final form = _viewModel.state.form;
+    if (_detail != null || form == null || !mounted) return;
+    final detail = FeedbackViewModel.fromReport(
+      form,
+      phoneReports: Provider.of<FormReportStore?>(context, listen: false),
+      profiles: Provider.of<UserRepository?>(context, listen: false),
+    );
+    _detail = detail..addListener(_onDetailChanged);
+    unawaited(
+      detail.load().whenComplete(() {
+        if (mounted) setState(() => _detailCompared = true);
+      }),
+    );
+  }
+
+  void _onDetailChanged() {
+    if (mounted) setState(() {});
+  }
+
   void _onCoachChanged() {
     final lines = _coach?.lineCount;
     if (!mounted || lines == _coachLines) return;
@@ -374,6 +442,10 @@ class _ResultScreenState extends State<ResultScreen> {
   void dispose() {
     _viewModel
       ..removeListener(_makeCoach)
+      ..removeListener(_makeDetail)
+      ..dispose();
+    _detail
+      ?..removeListener(_onDetailChanged)
       ..dispose();
     _coach
       ?..removeListener(_onCoachChanged)
@@ -520,6 +592,8 @@ class _ResultScreenState extends State<ResultScreen> {
                     final coach? => ResultScreen.coachEntryOf(coach),
                     null => null,
                   },
+                  detail: _detail?.state,
+                  detailComparing: !_detailCompared,
                 ),
                 onGoHome: _goHome,
                 onRematch: _matchAgain,

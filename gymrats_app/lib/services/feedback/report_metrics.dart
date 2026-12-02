@@ -469,13 +469,31 @@ class ReportHistory {
   bool get hasHistory => recentCount > 0;
 }
 
+/// What a line of 이번 경기 성과 is about, for its badge's icon (A20 spec
+/// 3.5).
+enum ReportHighlightKind {
+  /// 첫 n초 무효 없이 n회.
+  cleanStart,
+
+  /// 최근 평균보다 n회 더.
+  aboveMean,
+
+  /// 개인 최고 갱신, and 개인 최고까지 n회.
+  best,
+}
+
 /// One line of the report's 이번 경기 성과: done ([achieved]) or the next
-/// one to reach.
+/// one to reach, and what it is about ([kind]).
 class ReportHighlight {
-  const ReportHighlight(this.text, {required this.achieved});
+  const ReportHighlight(
+    this.text, {
+    required this.achieved,
+    required this.kind,
+  });
 
   final String text;
   final bool achieved;
+  final ReportHighlightKind kind;
 }
 
 /// What the report draws against the recent battles: the changes, where a
@@ -528,22 +546,42 @@ extension ReportComparison on ReportHistory {
     final third = metrics.splitBounds[1];
     final first = metrics.splitValid.first;
     if (first > 0 && metrics.splitInvalid.first == 0) {
-      lines.add(ReportHighlight('첫 $third초 무효 없이 $first회', achieved: true));
+      lines.add(
+        ReportHighlight(
+          '첫 $third초 무효 없이 $first회',
+          achieved: true,
+          kind: ReportHighlightKind.cleanStart,
+        ),
+      );
     }
     final valid = metrics.validReps;
     final mean = meanValidReps;
     if (mean != null && valid > mean) {
       final more = (valid - mean).round();
       if (more > 0) {
-        lines.add(ReportHighlight('최근 평균보다 $more회 더', achieved: true));
+        lines.add(
+          ReportHighlight(
+            '최근 평균보다 $more회 더',
+            achieved: true,
+            kind: ReportHighlightKind.aboveMean,
+          ),
+        );
       }
     }
     final best = bestValidReps;
     if (best != null) {
       lines.add(
         valid > best
-            ? const ReportHighlight('개인 최고 갱신', achieved: true)
-            : ReportHighlight('개인 최고까지 ${best - valid + 1}회', achieved: false),
+            ? const ReportHighlight(
+                '개인 최고 갱신',
+                achieved: true,
+                kind: ReportHighlightKind.best,
+              )
+            : ReportHighlight(
+                '개인 최고까지 ${best - valid + 1}회',
+                achieved: false,
+                kind: ReportHighlightKind.best,
+              ),
       );
     }
     return lines;

@@ -2,13 +2,16 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/battle_rules.dart';
+import '../models/character_rig.dart';
 import '../models/exercise_type.dart';
 import '../models/form_report.dart';
 import '../models/match_record.dart';
 import '../services/api/api_client.dart';
+import '../services/feedback/coach_script.dart';
 import '../services/feedback/feedback_stats.dart';
 import '../services/feedback/form_analyzer.dart';
 import '../services/feedback/form_report_store.dart';
+import '../services/feedback/report_coach_line.dart';
 import '../services/feedback/report_metrics.dart';
 import '../services/user/user_repository.dart';
 import 'login_viewmodel.dart';
@@ -111,13 +114,10 @@ class FormFeedback {
       if (f.kind == FindingKind.good) f,
   ];
 
-  /// The report's 코치 한마디: how to fix the first issue, else the first
-  /// thing done well, else a plain line.
-  String get coachLine {
-    final issue = issues.firstOrNull;
-    if (issue != null) return issue.fix ?? issue.detail;
-    return goods.firstOrNull?.title ?? '다음 대결에서 더 많은 횟수를 노려 봐요.';
-  }
+  /// The report's 코치 한마디 in [voice], from these findings and
+  /// [metrics] by [ReportCoachLine.match] (A20 spec 3.7).
+  List<CoachPiece> coachLine(ReportMetrics metrics, CoachVoice voice) =>
+      ReportCoachLine.match(findings: findings, metrics: metrics, voice: voice);
 }
 
 /// Immutable state rendered by the stored-feedback screen.
@@ -220,6 +220,12 @@ class FeedbackViewModel extends ChangeNotifier {
   bool _disposed = false;
 
   FeedbackState get state => _state;
+
+  /// Who says [report]'s 코치 한마디 (A20 spec 3.7): the character that
+  /// played it; a report that kept none talks as the mouse (the team's
+  /// default character).
+  static CoachVoice voiceOf(FormReport report) =>
+      CoachVoice.of(report.characterId ?? CharacterRig.defaultId);
 
   static FeedbackState _ready(
     FormReport report,
