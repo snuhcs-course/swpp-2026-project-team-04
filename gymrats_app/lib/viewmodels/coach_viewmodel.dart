@@ -81,6 +81,20 @@ class CoachState {
   /// The choices show once the question is fully out.
   bool get showsChoices => onQuestion && fullyShown && !answered;
 
+  /// '이전' does something (A23 spec 1.1): any page but the first, and the
+  /// end.
+  bool get canGoBack => script != null && (ended || index > 0);
+
+  /// A tap on the dialog box ('다음') does something (A23 spec 1.2): it
+  /// shows a typing line whole, or goes on from a line that is out. The
+  /// question waits for a choice, unless one was made; the end waits for
+  /// a button.
+  bool get canGoNext {
+    if (line == null) return false;
+    if (!fullyShown) return true;
+    return !ended && (!onQuestion || answered);
+  }
+
   /// [line]'s pieces cut at [revealed] letters.
   List<CoachPiece> get shownPieces {
     final line = this.line;
@@ -323,21 +337,32 @@ class CoachViewModel extends ChangeNotifier {
     _set(_copy(revealed: _state.revealed + 1));
   }
 
-  /// A tap on the dialog box: the whole line while it types, else the next
-  /// page. The question waits for a choice instead; the last line waits
-  /// for a button.
+  /// A tap on the dialog box ('다음'): the whole line while it types, else
+  /// the next page. The question waits for a choice instead, unless one
+  /// was made (back to it with [back]); the last line waits for a button.
   void tap() {
     if (_state.line == null) return;
     if (!_state.fullyShown) {
       _revealAll();
       return;
     }
-    if (_state.ended || _state.onQuestion) return;
+    if (!_state.canGoNext) return;
     if (_state.index > _state.questionIndex) {
       _set(_endState());
     } else {
       _set(_state._at(_state.index + 1, instant: _instant));
     }
+  }
+
+  /// '이전' (A23 spec 1.1): the page before, shown whole at once; from the
+  /// end, the page the talk ended on. A typing line stops. What was picked
+  /// stays, so the question it answered keeps its choices shut and saves
+  /// nothing again; a question left by '건너뛰기' opens them again. Nothing
+  /// on the first page.
+  void back() {
+    if (!_state.canGoBack) return;
+    final index = _state.ended ? _state.index : _state.index - 1;
+    _set(_state._at(index, instant: true));
   }
 
   /// '건너뛰기': to the goal question, or from there on to the end.
