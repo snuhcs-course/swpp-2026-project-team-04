@@ -1831,14 +1831,16 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **The notes' TODOs** (`cc579f2`): Claude Code read the CI comments of PRs #90, #92, #91, #97 and #133 with `gh` and copied their per-layer coverage into the A4, A5, P16, P8 and A20 entries; the user's answers closed the rest (item e).
 - **Screenshots:** Claude Code rendered the five scenes from the branch's widgets with a temporary capture test in the scratchpad (A20's method).
 - **Review:** the `reviewer` subagent reviewed `cfe1dd4` and `24b724e`: APPROVE with two Minors, fixed in `1937245`. A second run on `db93ca5` to `64e93de`: CHANGES_REQUESTED, one Major and one Minor (item d), fixed in `2007fde` and the notes commit after it.
+- **Phone-check fixes** (the user's three, 12/3, 선조치 후보고): Claude Code read the code, reported a short plan, then wrote the fixes and their tests in `a9d2398` (pace card zeros), `61d99df` (the coach's fixes in 반말, `CoachFix` and `CoachVoice.command`) and `0475155` (변화 table names), and rendered the four changed scenes. In the plan it reported that the eleven turned-down reasons' fixes also reach the coach's lines in '-요' and proposed 반말 versions of them, and that the 변화 table is in `report_charts.dart`, not `feedback_screen.dart`. The reviewer: APPROVE, one Minor, fixed in `ddad0b3`.
 - **Not done by AI:**
   - PM 한상우 assigned A23 on 12/2 and corrected its scope on 12/3.
-  - Woohyun Song answered the plan's five questions (the console numbers, the A15 phone check, the P16 manual fixes, who made the A12 designs, the 48 tap areas) and decided 건너뛰기's 48 tap area. The phone check is the user's (SPEC 8), before the PR.
+  - Woohyun Song answered the plan's five questions (the console numbers, the A15 phone check, the P16 manual fixes, who made the A12 designs, the 48 tap areas) and decided 건너뛰기's 48 tap area. Woohyun Song did the phone check (SPEC 8, 2026-12-03 about 2:34, Galaxy S26+, cable out: items 1–6 normal) and found the three minor problems fixed after it; the user wrote the seven 반말 sentences and decided that the ending follows '-라' too (사용자 결정 12/3).
 
 ### b. Prompt history (representative; the input prompts are in the Prompt Log)
 - [Woohyun Song, 12-03] "이번 세션에서는 Iteration 5의 A23을 한다. PM 상우가 12/2 밤에 나(송우현, g1fted13)에게 배정했다. … **범위 정정:** 처음 배정 문구는 "게임 리포트로 돌아가는 뒤로가기"였지만, PM이 12/3 0:59에 정정했다."
 - [Woohyun Song, 12-03] "계획 확인했어. 이대로 코드 시작해. 질문 답은 아래와 같아. … 5. ‹ › 누르는 영역: 네 제안대로 그림은 지름 40, 누르는 영역은 48로 해. … 코치 화면 테스트에 androidTapTargetGuideline 검사(meetsGuideline)를 넣어."
 - [Woohyun Song, 12-03, a choice in a question] "건너뛰기도 48로 (권장)"
+- [Woohyun Song, 12-03] "폰 확인 중 사소한 문제를 찾았어. A23 PR에 커밋을 나눠 같이 넣어(선조치 후보고, 12/3). … 끝말 규칙: 지금은 '-다!'에만 캐릭터 끝말이 붙어(exclaim). 명령형 '-라'에도 붙게 해서 '…내려가라범!'이 되게 해."
 
 ### c. What AI did well
 - **One rule for both buttons:** `canGoNext` is exactly "a tap on the dialog box does something", so ›, the box's button state and the next mark all read the same value; the answered question needed one change in `tap()` and none in the picking code, which still saves only while the choices show.
@@ -1846,6 +1848,8 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **The 48 tap areas without moving anything:** the squares stick out of the circles by 4 on every side and the row starts 4 higher, so the circles, the 18, 14 and 4 gaps and the row's height stay as designed; the test checks the circles' places and that no square reaches the box.
 - **A pre-existing gap brought to the user:** the guideline check failed only on 건너뛰기 (44, unchanged since A10); it was asked as a question with both ways, not fixed or skipped quietly.
 - **Scope kept:** a required `onBack` broke `coach_parts_test.dart`, which A23 may not edit; making it optional kept the change inside A23's files.
+- **A table that cannot miss a new code:** the test reads `form_analyzer.dart`'s `code:` values from its source, so an issue added later fails the test until the coach has a sentence for it.
+- **Two things outside the request, reported first:** the eleven turned-down reasons also reached the coach in '-요', and the table the user named was in another file; both went into the plan report before any code.
 
 ### d. Hallucinations / errors
 - **Two of my own tests were wrong at first:** one counted one tap too few to reach the third line, another checked the end before it had typed out. Both failed on the first run and were corrected before the commit; the code was right.
@@ -1855,7 +1859,11 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **The reviewer's two Minors:** the end row's ‹ kept an ink edge when it could not be pressed (reachable only without `onBack`), and a test comment said a tap showed more than it could.
 - **A forbidden word in the testing notes, again:** the A23 testing entry named the spec by its folder path, which the post-push word check flags; the same mistake needed `7a1d46c` before. The second review found it before the push; the entry now says `a23-a24/SPEC.md`.
 - **A test branch that could stop running quietly:** the stage-without-`onBack` test checked the end row only inside `if (state.ended)` and never asserted the end was reached (second review, Minor; `2007fde`).
-- **A shell script that did not parse:** the TODO script was first sent inside a Bash heredoc and failed to parse; it was written to a file and run from there, as in A20.
+- **A shell script that did not parse:** the TODO script was first sent inside a Bash heredoc and failed to parse; it was written to a file and run from there, as in A20. In the phone-check fixes a heredoc script lost its backslashes and failed to match the test text, so it was also moved to a file.
+- **A fix that would have said what the analyzer did not:** the first `CoachFix.of` gave the coach's sentence even when the issue had no fix, which broke 'an issue without a fix keeps to one page'; it now says nothing without a fix.
+- **A test that measured against the wrong line:** the first table test compared each name's height with the head row's '항목', which uses another style; it now lays the name out on one line and compares with that.
+- **The reviewer's Minor:** no test kept a zero slice's floor grey in the marked part of the round (`ddad0b3`).
+- **A capture without the headline font:** the first report screenshots drew the section titles in a fallback font; the capture loads `BlackHanSans` now. A capture fix only.
 
 ### e. Prompt revisions
 - **The scope:**
@@ -1870,6 +1878,10 @@ These were made from the A5 session at the user's word; their full evidence is i
   - Before (my plan): "제 제안은 그림은 40 그대로 두고 누르는 영역만 48로 잡는 것입니다."
   - After (Woohyun Song): "… 누르는 영역이 대화창의 누르는 영역과 겹치지 않는지 확인하고, 코치 화면 테스트에 androidTapTargetGuideline 검사(meetsGuideline)를 넣어."
   - Why it worked: asking for the guideline check, not only the sizes, made the test look at the whole screen, and that is how the old 44 건너뛰기 was found.
+- **The ending rule:**
+  - Before (A9 spec 1, as `CoachVoice` documents it): "The ending follows only a sentence that ends in '다'"
+  - After (Woohyun Song, 12/3): "명령형 '-라'에도 붙게 해서 '…내려가라범!'이 되게 해. exclaim처럼 '라'로 끝나는지 확인하는 함수를 하나 더해."
+  - Why it worked: it named the new ending, an example and the check to add, so `command` mirrors `exclaim` and the A9 rule test changed in one place. Wiki Requirements 5.6's A9 wording is for 상우 to align in P26.
 
 ### f. Manual fixes and why
 - None: no code was edited by hand in this step, so there are no manual-fix markers.

@@ -3107,7 +3107,7 @@ flutter test test/viewmodels/coach_viewmodel_test.dart test/screens/coach_screen
 - **Review:** the `reviewer` subagent reviewed the code (`cfe1dd4`, `24b724e`): APPROVE, two Minors, both fixed in `1937245`: the end row's ‹ kept an ink edge when it could not be pressed (now `border` and `inactive`, with a test), and a test comment claimed more than its tap showed. A second review of `db93ca5` to `64e93de` (the fixes, the TODOs, these notes and the images): CHANGES_REQUESTED. Major: this entry named the spec by a folder path that the post-push word check flags (now `a23-a24/SPEC.md`); Minor: the stage-without-`onBack` test did not assert that it reached the end (`2007fde`). It checked every copied CI value against the five PRs' comments and every cited test name. Its full run had three online timing tests fail (`battle_telemetry_test`, `online_battle_session_test`, `online_battle_integration_test`, none in this change); alone they passed 114 / 114.
 - **Found in the screenshots:** the icons drew as squares (the capture had not loaded the icon font; a capture fix only), and 상세 리포트로 had 84 of the 113 it needs beside the new ‹ and shrank to 74 % (`db93ca5`, with a test that it fits whole at 360).
 - **Changed existing tests:** one assertion in my own `coach_screen_test`: '다음' is now the name of the dialog box and of ›, so the test checks the box's '다음' inside the box. The dialog box, 건너뛰기, choosing, end button and reduced motion tests pass unchanged.
-- **Phone check:** not yet: the user checks SPEC 8 on the Galaxy S26+ (a release build, the cable out) before the PR.
+- **Phone check:** 사용자 폰 확인 통과 (Woohyun Song, 2026-12-03 about 2:34, Galaxy S26+, a release build, the cable out): SPEC 8 items 1–6 all as described. The minor problems the user found during the check were fixed after it (the entry below).
 - **Screenshots:** rendered from the branch's widgets at `1937245`'s code by a temporary capture test kept outside the repo (the real `CoachScreen` and `CoachViewModel` at 360 × 780, pixel ratio 3, shrunk to 540 wide; the app's fonts and the Material icon font, light theme; the design's squat battle with 18 counted, 물렁범; all opaque, each checked against its design).
 
 ![첫 대사](../../images/testing/a23-coach-previous/1-first-line.png) ![가운데 대사](../../images/testing/a23-coach-previous/2-middle-line.png) ![미션 질문](../../images/testing/a23-coach-previous/3-question.png) ![고른 뒤 돌아온 질문](../../images/testing/a23-coach-previous/4-question-after-choice.png) ![이야기가 끝난 뒤](../../images/testing/a23-coach-previous/5-end.png)
@@ -3133,3 +3133,41 @@ flutter test test/viewmodels/coach_viewmodel_test.dart test/screens/coach_screen
 - 2 / 3.2 360 × 780 and 1.5x text → coach_screen_test '360x780 at 1x text: every page going back fits, the hint on the screen', '360x780 at 1.5x text: …'; the existing 'every page fits …' tests
 - The user's decision 12/3 (48 tap areas) → coach_screen_test 'every page meets the Android tap target guideline: ‹ ›, 건너뛰기 and the end row (the user's decision 12/3)', "건너뛰기: still a 44 pill, but 48 to tap (the user's decision 12/3)"
 - 3.4–3.5 → no new file (`design_tokens_test` passes for the changed files); `flutter analyze` and `flutter test` above
+
+#### 2026-12-03 · phone-check fixes at commits `a9d2398` to `ddad0b3` (three fixes and one test commit, after `8b558ae`) · step A23 `feat/iter5-coach-previous` (the same PR; the user's three fixes after the phone check, 선조치 후보고 12/3)
+The user found three minor problems during the phone check and asked for them in the A23 PR, each in its own commit. The server, the API, the storage format, the score rules and the goal saving rules are unchanged; `form_analyzer.dart` (박진영, 송현우) and the report screen's '-요' sentences are unchanged.
+
+- **Pace card zeros** (`a9d2398`, `coach_graphics.dart`): a slice's count sat on the foot when it had no rep, and the '평소' dashes crossed it. Each count now sits on the higher of its bar and 3 over the dashes; a slice with no rep keeps a 3 high grey (`chartBar`) floor, never marked; the rep height shrinks until every count fits.
+- **The coach's fixes in 반말** (`61d99df`, `coach_script.dart`, `report_coach_line.dart`): the coach talked in 반말 but read the analyzer's '-요' fix. `CoachFix` holds the coach's sentences per issue code (the user's seven; depth loss per exercise; the eleven turned-down reasons as 반말 versions of the analyzer's, proposed in the plan report), used by the talk's fix page and the detailed report's 코치 한마디. `CoachVoice.command` puts the ending after an order in '-라' as `exclaim` does after '-다': 끝말 규칙을 '-라' 명령형까지 넓힘(사용자 결정 12/3). A code missing from the table keeps the analyzer's fix.
+- **변화 table names** (`0475155`, `report_charts.dart`): with six battles '자세 점수' and '경기 시간' broke mid-word. The name column grows to the widest name, up to 30 % of the table, and a name wider still shrinks a little on one line; the cells keep one shared width, so the columns line up. The table is `ReportTrendTable` in my A20 file, not `feedback_screen.dart`.
+- **Changed existing tests:**
+  - `coach_script_test`: three expectations of the '-요' fix now expect the coach's sentence.
+  - The A9 ending rule test now allows '-라' and, in a fix of two sentences, one ending a sentence.
+  - `test/screens/feedback_screen_test.dart` (P14 송현우's file; exception line): 'the coach line is how to fix the first issue' now ends with the coach's sentence, plus one line that pins it. The test still checks that the line names the issue and ends with how to fix it.
+- **Tests on `0475155`:**
+  - `flutter analyze` found no issues.
+  - The full `flutter test`: 6138 passed, 0 failed, 10 skipped (plus the ignored local capture file's one).
+  - The new table tests fail on the code before the fix (12 of 12).
+  - `ddad0b3` adds the reviewer's Minor: a zero slice in the marked part stays grey. It fails with the guard taken out; `coach_graphics_test` 25 passed.
+- **Review:** the `reviewer` subagent: APPROVE, one Minor (no test kept the floor grey in the marked part), fixed in `ddad0b3`.
+- **Phone re-check:** not yet: the user checks the fixes on the Galaxy S26+ before the push.
+- **Screenshots:** rendered from the branch's widgets as before (360 wide, pixel ratio 3, shrunk to 540 wide, the app's fonts with the headline font, opaque). The pace page and the fix page come from a 10.8 s squat with nothing counted in the first 1.8 s and two too shallow; the report parts come from a push-up with depth loss and five earlier battles, 물렁범.
+
+![0회인 칸](../../images/testing/a23-coach-previous/6-pace-zero.png) ![고칠 점 대사](../../images/testing/a23-coach-previous/7-coach-fix.png) ![변화 표](../../images/testing/a23-coach-previous/8-trend.png) ![코치 한마디](../../images/testing/a23-coach-previous/9-coach-line.png)
+
+*From the left: the pace page with a 0 over the dashes and its grey floor; the fix page ('…앉아라범!'); 변화 with six battles, the names on one line; 코치 한마디 ('…내려가라범!').*
+
+| Layer | File | What it covers |
+|---|---|---|
+| View | `test/widgets/coach_graphics_test.dart` (updated) | a zero slice: a 3 high grey floor, its 0 over the dashes; dashes a little over a bar lift its count, a bar over the dashes keeps it; at 1x, 1.3x and 1.5x text every count clear of the dashes and inside, zero floors grey also in the marked part; the placement rule |
+| Service | `test/services/feedback/coach_script_test.dart` (updated) | `command` and its assertion; every analyzer code (read from its source) and every turned-down reason in the table, each sentence in '-라' or '-다' without '요'; a code missing from the table keeps the fix, no fix says nothing; 5 characters × the seven issues on the talk's fix page; every turned-down reason in every voice; the ending rule over every branch |
+| Service | `test/services/feedback/report_coach_line_test.dart` (updated) | 5 characters × the seven issues in 코치 한마디: the user's sentences, no '-요', the ending after each sentence |
+| View | `test/widgets/report_charts_test.dart` (updated) | 360 and 380 wide, 1x and 1.3x text, 2, 6 and 7 battles: each name on one line before the first cell, not shrunk at 1x, the columns centred alike |
+| View | `test/screens/feedback_screen_test.dart` (updated, P14's file) | the coach line ends with the coach's sentence for the issue |
+
+### Acceptance criteria → tests (the user's phone-check fixes, 12/3)
+- 1 The count never meets the dashes; a 0 keeps a 3 high grey floor → coach_graphics_test 'a slice with no rep: a 3 high grey floor, its 0 over the dashes', 'dashes a little over a bar lift its count; a bar over the dashes keeps its count on it', 'at ${scale}x text, high dashes and many reps: every count clear and inside', 'the rule: …'
+- 2 The coach's sentences in 반말 with the ending, the talk and 코치 한마디 → coach_script_test "the seven issues on the talk's fix page, for every character: …", 'every turned-down reason, for every character: …'; report_coach_line_test 'the seven issues, for every character: …'; feedback_screen_test 'the coach line is how to fix the first issue'
+- 2 The ending after '-라' → coach_script_test `command puts each character's ending and "!" after an order in "~라", and fails on anything else`, 'every line of every branch, for every character: …'
+- 2 Every existing code in the table; a missing code keeps the fix → coach_script_test "every issue code the analyzer gives has the coach's sentences, …", "a code not in the table keeps the analyzer's fix; no fix says nothing"
+- 3 The names on one line, the columns aligned, at 360 × 780, 380 wide and 1.3x → report_charts_test "the trend table's names on one line (phone check 12/3)"
