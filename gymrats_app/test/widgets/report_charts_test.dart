@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/widgets/report_charts.dart';
@@ -393,6 +394,132 @@ void main() {
         ReportTrendTable.column,
       );
     });
+  });
+
+  // Phone check 12/3: with six battles the names broke mid-word ('자세 점 /
+  // 수', '경기 시 / 간').
+  group('the trend table\'s names on one line (phone check 12/3)', () {
+    Future<void> showTable(
+      WidgetTester tester, {
+      required double width,
+      required double scale,
+      required int battles,
+    }) async {
+      tester.view.physicalSize = Size(width, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: ListView(
+              children: [
+                ReportSection(
+                  child: ReportTrendTable(
+                    dates: [
+                      for (var i = 0; i < battles - 1; i++) '11.${20 + i}',
+                      '이번',
+                    ],
+                    rows: [
+                      ('자세 점수', [for (var i = 0; i < battles; i++) '100점']),
+                      ('경기 시간', [for (var i = 0; i < battles; i++) '30초']),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    for (final width in [360.0, 380.0]) {
+      for (final scale in [1.0, 1.3]) {
+        for (final battles in [2, 6, 7]) {
+          testWidgets('$width wide, ${scale}x text, $battles battles: each '
+              'name on one line, before the first cell; the columns line '
+              'up', (tester) async {
+            await showTable(
+              tester,
+              width: width,
+              scale: scale,
+              battles: battles,
+            );
+            expect(tester.takeException(), isNull);
+            final head = tester.getRect(find.text('항목'));
+            for (final name in ['항목', '자세 점수', '경기 시간']) {
+              final text = tester.widget<Text>(find.text(name));
+              expect((text.maxLines, text.softWrap), (1, false), reason: name);
+              final shown = tester.getRect(find.text(name));
+              // One line, whole: as high and as wide as the name laid out
+              // on one line.
+              final paragraph = tester.renderObject<RenderParagraph>(
+                find.text(name),
+              );
+              final line = TextPainter(
+                text: paragraph.text,
+                textDirection: TextDirection.ltr,
+                textScaler: paragraph.textScaler,
+                maxLines: 1,
+              )..layout();
+              expect(
+                paragraph.size.height,
+                closeTo(line.height, 0.5),
+                reason: name,
+              );
+              expect(
+                paragraph.size.width,
+                greaterThanOrEqualTo(line.width - 0.5),
+                reason: name,
+              );
+              line.dispose();
+              expect(shown.left, closeTo(head.left, 0.5), reason: name);
+              final first = tester.getRect(
+                find
+                    .ancestor(
+                      of: find.text(name == '항목' ? '11.20' : '100점').first,
+                      matching: find.byType(SizedBox),
+                    )
+                    .first,
+              );
+              expect(
+                shown.right,
+                lessThanOrEqualTo(first.left + 0.01),
+                reason: name,
+              );
+              // At 1x the names keep their size; larger text shrinks them a
+              // little at most.
+              final ratio = shown.width / tester.getSize(find.text(name)).width;
+              expect(
+                ratio,
+                scale == 1 ? closeTo(1, 0.001) : greaterThan(0.8),
+                reason: name,
+              );
+            }
+            // Every column's cells share one centre.
+            final heads = [
+              for (var i = 0; i < battles - 1; i++)
+                tester.getCenter(find.text('11.${20 + i}')).dx,
+              tester.getCenter(find.text('이번')).dx,
+            ];
+            final score = [
+              for (final e in find.text('100점').evaluate())
+                tester.getCenter(find.byElementPredicate((x) => x == e)).dx,
+            ];
+            final time = [
+              for (final e in find.text('30초').evaluate())
+                tester.getCenter(find.byElementPredicate((x) => x == e)).dx,
+            ];
+            for (var i = 0; i < battles; i++) {
+              expect(score[i], closeTo(heads[i], 0.5), reason: 'column $i');
+              expect(time[i], closeTo(heads[i], 0.5), reason: 'column $i');
+            }
+          });
+        }
+      }
+    }
   });
 
   group('10초 구간 rows (SPEC 4.2)', () {
