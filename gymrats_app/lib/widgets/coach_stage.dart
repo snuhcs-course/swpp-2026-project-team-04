@@ -768,7 +768,12 @@ class _EndButtons extends StatelessWidget {
               minimumSize: Size.zero,
               backgroundColor: AppColors.card,
               foregroundColor: AppColors.ink,
-              side: const BorderSide(color: AppColors.ink, width: _edge),
+              disabledBackgroundColor: AppColors.card,
+              disabledForegroundColor: AppColors.inactive,
+              side: BorderSide(
+                color: onBack == null ? AppColors.border : AppColors.ink,
+                width: _edge,
+              ),
               shape: _shape,
             ),
             child: const Icon(

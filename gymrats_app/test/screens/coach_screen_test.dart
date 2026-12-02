@@ -521,7 +521,8 @@ void main() {
         tester.getRect(find.text('대화창을 누르면 다음으로')).top,
         tester.getRect(circleOf(back)).bottom + 4,
       );
-      // A tap on the square's edge goes to the button, not the box.
+      // A tap in the square's top edge, outside the circle, still presses
+      // the button.
       await tester.tapAt(
         tester.getRect(forward).topCenter + const Offset(0, 1),
       );
@@ -614,6 +615,55 @@ void main() {
       expect(endBack, findsNothing);
       expect(find.byKey(const ValueKey('coach-dot-0')), findsOneWidget);
       expect(find.text('건너뛰기'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('a stage without onBack: both ‹ off and grey, also at the '
+        'end', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, reduced: true);
+      await press(tester, forward);
+      final middle = viewModel.state;
+      viewModel
+        ..skip()
+        ..skip();
+      final end = viewModel.state;
+      for (final state in [middle, end]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: Scaffold(
+              body: CoachStage(
+                state: state,
+                voice: viewModel.voice,
+                summary: viewModel.summary,
+                onTap: () {},
+                onSkip: () {},
+                onChoose: (_) {},
+                onReport: () {},
+                onLeave: () {},
+              ),
+            ),
+          ),
+        );
+        if (state.ended) {
+          expect(
+            tester.getSemantics(endBack),
+            isSemantics(label: '이전', isButton: true, isEnabled: false),
+          );
+          final button = tester.widget<OutlinedButton>(endBack);
+          expect(
+            button.style!.side!.resolve({WidgetState.disabled})!.color,
+            AppColors.border,
+          );
+          expect(
+            button.style!.foregroundColor!.resolve({WidgetState.disabled}),
+            AppColors.inactive,
+          );
+        } else {
+          expectOn(tester, back, false);
+        }
+      }
       semantics.dispose();
     });
 
