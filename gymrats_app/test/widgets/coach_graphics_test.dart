@@ -158,6 +158,129 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    // Phone check 12/3: a count of 0 sat on the foot and the dashes crossed
+    // it.
+    group('the counts never meet the dashes (phone check 12/3)', () {
+      void expectClear(WidgetTester tester, int slices) {
+        final box = tester.getRect(
+          find
+              .ancestor(
+                of: find.byKey(const ValueKey('coach-pace-bar-0')),
+                matching: find.byType(Stack),
+              )
+              .first,
+        );
+        for (var i = 0; i < slices; i++) {
+          final count = tester.getRect(
+            find.byKey(ValueKey('coach-pace-count-$i')),
+          );
+          final dash = tester.getRect(
+            find.byKey(ValueKey('coach-pace-dash-$i')),
+          );
+          final bar = tester.getRect(find.byKey(ValueKey('coach-pace-bar-$i')));
+          expect(
+            count.bottom,
+            lessThanOrEqualTo(dash.top - CoachPaceCard.countClear),
+            reason: 'slice $i: the count is over the dashes',
+          );
+          expect(count.bottom, lessThanOrEqualTo(bar.top), reason: 'slice $i');
+          expect(
+            count.top,
+            greaterThanOrEqualTo(box.top),
+            reason: 'slice $i stays in the bars\' room',
+          );
+        }
+      }
+
+      const zero = CoachPaceGraphic(
+        buckets: [0, 3, 4, 4, 3, 2],
+        sliceSeconds: 1.8,
+        usual: [2, 2, 2, 2, 2, 2],
+        mark: CoachPaceMark.late,
+      );
+
+      testWidgets('a slice with no rep: a 3 high grey floor, its 0 over the '
+          'dashes', (tester) async {
+        await show(tester, zero);
+        final floor = find.byKey(const ValueKey('coach-pace-bar-0'));
+        expect(tester.getSize(floor).height, CoachPaceCard.floorHeight);
+        final decoration =
+            tester.widget<Container>(floor).decoration! as BoxDecoration;
+        expect(decoration.color, AppColors.chartBar);
+        expect(decoration.border, isNull);
+        expect(
+          tester
+              .widget<Text>(find.byKey(const ValueKey('coach-pace-count-0')))
+              .data,
+          '0',
+        );
+        expectClear(tester, 6);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('dashes a little over a bar lift its count; a bar over the '
+          'dashes keeps its count on it', (tester) async {
+        const near = CoachPaceGraphic(
+          buckets: [3, 3, 2, 2, 5, 2],
+          sliceSeconds: 5,
+          usual: [3.2, 3.1, 2.1, 2, 2, 2],
+        );
+        await show(tester, near);
+        expectClear(tester, 6);
+        // Slice 4's bar is far over the dashes: the count sits on it.
+        expect(
+          tester
+              .getRect(find.byKey(const ValueKey('coach-pace-count-4')))
+              .bottom,
+          tester.getRect(find.byKey(const ValueKey('coach-pace-bar-4'))).top,
+        );
+        // Slice 0's dashes are 4 over its bar: the count sits over them.
+        final dash = tester.getRect(
+          find.byKey(const ValueKey('coach-pace-dash-0')),
+        );
+        expect(
+          tester
+              .getRect(find.byKey(const ValueKey('coach-pace-count-0')))
+              .bottom,
+          dash.top - CoachPaceCard.countClear,
+        );
+      });
+
+      for (final scale in [1.0, 1.3, 1.5]) {
+        testWidgets('at ${scale}x text, high dashes and many reps: every '
+            'count clear and inside', (tester) async {
+          for (final pace in [
+            zero,
+            _pace,
+            const CoachPaceGraphic(
+              buckets: [0, 0, 12, 11, 6, 0],
+              sliceSeconds: 5,
+              usual: [12, 12, 12, 12, 12, 12],
+              mark: CoachPaceMark.late,
+            ),
+            const CoachPaceGraphic(
+              buckets: [1, 0, 0, 0, 0, 0],
+              sliceSeconds: 5,
+              mark: CoachPaceMark.late,
+            ),
+          ]) {
+            await show(tester, pace, textScale: scale);
+            expectClear(tester, 6);
+            expect(tester.takeException(), isNull);
+          }
+        });
+      }
+
+      test('the rule: the count on the higher of its bar and the dashes plus '
+          'the clearance', () {
+        expect(CoachPaceCard.countBottomOf(0, 0, 20), 2.5 + 3);
+        expect(CoachPaceCard.countBottomOf(0, 2, 20), 40 + 2.5 + 3);
+        expect(CoachPaceCard.countBottomOf(5, 2, 20), 100);
+        expect(CoachPaceCard.countBottomOf(3, 3.2, 20), 64 + 2.5 + 3);
+        expect(CoachPaceCard.barHeightOf(0, 20), CoachPaceCard.floorHeight);
+      });
+    });
+
     test('without earlier battles: the start\'s own pace, and the chip '
         'compares with it', () {
       const own = CoachPaceGraphic(

@@ -273,6 +273,16 @@ class CoachPaceCard extends StatelessWidget {
   static const _gap = AppSpacing.s8;
   static const _edge = 2.0;
   static const _dashReach = 3.0;
+
+  /// The dashes' thickness.
+  static const dashWidth = 2.5;
+
+  /// A slice with no counted rep keeps a grey floor this high, so it does
+  /// not read as a gap (phone check 12/3).
+  static const floorHeight = 3.0;
+
+  /// The least room between a count and the dashes under it.
+  static const countClear = 3.0;
   static const _legendSwatch = 10.0;
   static const _legendDash = 14.0;
 
@@ -317,6 +327,49 @@ class CoachPaceCard extends StatelessWidget {
     ].join(', ');
   }
 
+  /// A slice's bar: its counted reps at [unit] each, or the floor for none.
+  static double barHeightOf(int bucket, double unit) =>
+      bucket == 0 ? floorHeight : bucket * unit;
+
+  /// Where the dashes at [level] start, from the bars' foot.
+  static double dashBottomOf(double level, double unit) =>
+      (level * unit).roundToDouble();
+
+  /// Where a slice's count sits, from the bars' foot: on its bar, or
+  /// [countClear] over the dashes when they are higher, so the dashes never
+  /// cross the count (phone check 12/3).
+  static double countBottomOf(int bucket, double level, double unit) =>
+      math.max(
+        barHeightOf(bucket, unit),
+        dashBottomOf(level, unit) + dashWidth + countClear,
+      );
+
+  /// A rep's height: [_unitMax] with few reps, as in the design, else the
+  /// largest whole number that keeps every count, over its bar or over the
+  /// dashes, inside [barsHeight].
+  static double unitOf(
+    CoachPaceGraphic pace,
+    List<double> levels,
+    double countHeight,
+  ) {
+    final top = [
+      ...pace.buckets.map((b) => b.toDouble()),
+      ...levels,
+    ].fold(1.0, math.max);
+    bool fits(double unit) => [
+      for (var i = 0; i < pace.buckets.length; i++)
+        countBottomOf(pace.buckets[i], levels[i], unit) + countHeight,
+    ].every((reach) => reach <= barsHeight);
+    var unit = math.min(
+      _unitMax,
+      ((barsHeight - countHeight) / top).floorToDouble(),
+    );
+    while (unit > 0 && !fits(unit)) {
+      unit--;
+    }
+    return math.max(0.0, unit);
+  }
+
   bool _hot(int slice) => switch (pace.mark) {
     CoachPaceMark.none => false,
     CoachPaceMark.early => slice < CoachPace.earlySlices,
@@ -327,15 +380,9 @@ class CoachPaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final levels = levelsOf(pace);
-    final top = [
-      ...pace.buckets.map((b) => b.toDouble()),
-      ...levels,
-    ].fold(1.0, math.max);
     // The count over a bar grows with the system text size.
     final countHeight = MediaQuery.textScalerOf(context).scale(_countHeight);
-    final room = barsHeight - countHeight;
-    // Whole points, so the bars and their counts never pass the room.
-    final unit = math.min(_unitMax, (room / top).floorToDouble());
+    final unit = unitOf(pace, levels, countHeight);
     final chip = chipOf(pace);
     final legend = text.coachAxis.copyWith(color: AppColors.textSecondary);
     final early = CoachPace.earlySlices;
@@ -433,44 +480,57 @@ class CoachPaceCard extends StatelessWidget {
 
   Widget _slice(BuildContext context, int i, double unit, double level) {
     final text = Theme.of(context).textTheme;
-    final hot = _hot(i);
+    final bucket = pace.buckets[i];
+    // The floor of a slice with no rep is plain grey, never marked.
+    final hot = bucket > 0 && _hot(i);
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '${pace.buckets[i]}',
-              textAlign: TextAlign.center,
-              style: text.coachChipNumber,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Container(
+            key: ValueKey('coach-pace-bar-$i'),
+            height: barHeightOf(bucket, unit),
+            decoration: BoxDecoration(
+              color: !hot
+                  ? AppColors.chartBar
+                  : pace.mark == CoachPaceMark.early
+                  ? AppColors.accent
+                  : AppColors.warning,
+              border: hot
+                  ? Border.all(color: AppColors.ink, width: _edge)
+                  : null,
+              borderRadius: bucket == 0
+                  ? const BorderRadius.all(Radius.circular(AppRadius.mark))
+                  : const BorderRadius.vertical(
+                      top: Radius.circular(AppRadius.bar),
+                      bottom: Radius.circular(AppRadius.mark),
+                    ),
             ),
-            Container(
-              key: ValueKey('coach-pace-bar-$i'),
-              height: pace.buckets[i] * unit,
-              decoration: BoxDecoration(
-                color: !hot
-                    ? AppColors.chartBar
-                    : pace.mark == CoachPaceMark.early
-                    ? AppColors.accent
-                    : AppColors.warning,
-                border: hot
-                    ? Border.all(color: AppColors.ink, width: _edge)
-                    : null,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(AppRadius.bar),
-                  bottom: Radius.circular(AppRadius.mark),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
         Positioned(
           left: -_dashReach,
           right: -_dashReach,
-          bottom: (level * unit).roundToDouble(),
-          child: const CoachDashedLine(color: AppColors.ink, width: 2.5),
+          bottom: dashBottomOf(level, unit),
+          child: CoachDashedLine(
+            key: ValueKey('coach-pace-dash-$i'),
+            color: AppColors.ink,
+            width: dashWidth,
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: countBottomOf(bucket, level, unit),
+          child: Text(
+            '$bucket',
+            key: ValueKey('coach-pace-count-$i'),
+            textAlign: TextAlign.center,
+            style: text.coachChipNumber,
+          ),
         ),
       ],
     );
