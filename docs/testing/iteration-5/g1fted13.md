@@ -3110,7 +3110,7 @@ flutter test --coverage test/models/tutorial_page_test.dart test/viewmodels/tuto
 - **Changed existing tests:** only where the 24th page changed what they expect; what they checked is kept.
   - P17 송현우's `tutorial_viewmodel_test`, under the A24 exception line (선조치 후보고): 23 pages became 24 (22 became 23 with Average off), the last page is the 운동일지 page, `positionOf(23)` is (1, 1), `pages_total` is 24; one case added (closing on the squat report is skipped at 23).
   - My own: `tutorial_page_test` (the step list ends with `archive`), `help_rules_test` (the last title, `sectionName` now takes the page, the design table has 24 rows), `help_screen_test` (the walk-through counts each page in its section; the label and dot checks look outside the picture, which has its own 운동일지 words and tab segments).
-- **Phone check:** to come (SPEC 8's A24 items, on the user's phone); the result is written here before the push.
+- **Phone check:** 사용자 폰 확인 통과 (Woohyun Song, 2026-12-03 about 2:55, Galaxy S26+, cable unplugged), on a build of the code at `fa4993f`: the tutorial from home's '?' to its last page, 다음 on the squat report page, 완료 on the 운동일지 page (SPEC 8's A24 items). The first run is checked by tests only, since the phone would need its app data cleared.
 - **Screenshots:** rendered from the branch's widgets at `dce895b` by a temporary widget test kept outside the repo (360 × 780 at pixel ratio 1.5 = 540 × 1170 px, the app's fonts and light theme, the picture's fixed sample data). They are not phone photos and have no status bar. Every saved PNG was checked to have no transparent pixel, and each was looked at against its board (`A24S`, `A24Sf`, `A24N`): the page's words, one dot, both tabs off, 완료; the hint without 건너뛰기 on the first run; 스쿼트 10 / 10 with 다음. Not changed here: 완료 shows the app's arrow where the boards draw a check (the current last page does the same), and the home phone's 환경설정 row sits partly under the 홈 tag because no navigation bar is drawn.
 
 ![운동일지 장](../../images/testing/a24-tutorial-archive/01-archive-page.png) ![운동일지 장, 첫 실행](../../images/testing/a24-tutorial-archive/02-archive-page-first-run.png) ![스쿼트 리포트 장의 다음](../../images/testing/a24-tutorial-archive/03-squat-report-next.png)
@@ -3136,3 +3136,39 @@ flutter test --coverage test/models/tutorial_page_test.dart test/viewmodels/tuto
 - 7.6 Telemetry → tutorial_viewmodel_test 'opening records the start with the page count, once', '완료 on the last page is completed with that page', 'leaving on the squat report, now one before the last, is skipped at page 23 (A24)'; help_screen_test 'closing on the squat report, no longer last, is skipped at page 23 of 24 (A24)'
 - 7.7 Tokens → design_tokens_test '$path uses only design tokens' for `lib/widgets/tutorial_archive.dart`
 - 7.8 → `flutter analyze` and `flutter test` above
+
+#### 2026-12-03 · code at commits `2b452da`, `e598ef3`, `2489a89` and `58af32c` (on `5df6144`) · step A24 `feat/iter5-tutorial-archive`, the four section chips (SPEC v1.2 4.1)
+After the phone check the user changed the tutorial's top tabs '푸시업 | 스쿼트' into four chips, '게임 소개 | 푸시업 | 스쿼트 | 운동일지' (designs `A24TCp`, `A24TCa`). Why, in the user's words (12/3 2:55): "게임소개 | 푸시업 | 스쿼트 | 운동일지 이렇게 4개 탭으로 나누면 유저 입장에서도 스쿼트 튜토리얼 뒤에 내용이 있다는 걸 인지하기 쉽고 운동일지 튜토리얼을 바로 읽을 수 있을 거야": the push-up and squat pages look alike, so tapping 다음 quickly ran past the last page. 시안은 세 가지였다(S 지금 탭 모양 네 칸, C 칩 네 개, N 네 칸 + 장 수). Claude는 S를 추천했고, 사용자는 C를 골랐다.
+
+- **The chips:** the chosen one is the page's section (게임 소개 on both game pages); a chip turns to its section's first page; the chosen chip tapped again stays. 40 high, 12 aside, 20 corners, 15 with no letter spacing; the others white with a 1.5 gray edge and medium, the chosen lime with a 2 ink edge and bold; spread from 20 to 20 on the old 48 row, so the card under it does not move. A screen reader hears a tab bar '튜토리얼 묶음' of four tabs.
+- **Large text (the user's rule, 12/3):** when the four would not fit, their words shrink by one shared factor, so all four keep one size and at least 6 between chips; the chips stay 40 high and take taps 48 high.
+- **Where the rule lives:** `TutorialSection` and `HelpRules.sectionOf` / `sectionLabel` in `help_rules.dart`; the jump looks up the section's first page in the page list. P17 송현우's `tutorial_viewmodel.dart` gets nothing beyond the 운동일지 page's change. Telemetry unchanged (a chip jump records nothing, as the tabs did).
+
+Commands, in `gymrats_app/` on Windows: as in the entry above; this change's tests are `flutter test test/screens/help_screen_test.dart test/widgets/help_rules_test.dart`.
+
+- **Tests:**
+  - `flutter analyze` found no issues.
+  - The full `flutter test` on `2b452da`: 6114 passed, 0 failed, 10 skipped (run after the other worktree's full run had ended). On `58af32c`: 6115 passed, 0 failed, 10 skipped.
+  - The help tests on `58af32c`: 160 passed, 0 failed.
+  - Reviewer subagent: run 3 APPROVE on `2b452da` with three Minor findings, fixed in `e598ef3` and `2489a89`; run 4 CHANGES_REQUESTED on `2489a89` (a letter spacing set inside a screen, against Design Doc 2.5.1: the chips now take the journal tabs' `logTab`; a gap test that could not catch the earlier over-charged room, now 6 to 6.5), fixed in `58af32c`; run 5 APPROVE on `58af32c`.
+- **Measured with the app's fonts** (a local render, 360 × 780): at text ×1.0 the four are drawn at 15 with 6.71 between them; at ×1.15, ×1.3 and ×2.0 all four at 15.17 with 6.00. A first version kept the label style's 0.5 letter spacing, and the four shrank to 14.34 at ×1.0; the chips now take `logTab`, the 운동일지 tabs' 15 with no spacing, as the designs.
+- **Coverage of the changed files** (the reviewer's run on `2b452da`): `help_rules.dart` 100%, `help_screen.dart` 99.5% (the chip's screen-reader tap, checked to exist but not performed, as the tabs' before).
+- **Changed existing tests** (my own `help_screen_test`): the tab tests became chip tests and keep what they checked (back from the squat's first page is the push-up's last; the chosen one stays; a jump lands on the section's first page); the pill and its clip were drawn no more, so their two tests went; counters named like a chip ('게임 소개', '운동일지') are found outside the chips.
+- **Phone check:** 사용자 폰 확인 통과 (Woohyun Song, 2026-12-03 about 4:14, Galaxy S26+, cable unplugged), on a build of `58af32c`: turning the pages, the chosen chip follows; each chip goes to its section's first page; 다음 on the squat report and 완료 on the 운동일지 page; the labels on one line, not cut, with room between the chips (SPEC 8's A24 items).
+- **Screenshots:** the five PNGs in `docs/images/testing/a24-tutorial-archive/` were rendered again at `58af32c`'s code (540 × 1170, no transparent pixel), and two added: the game page and push-up 4 / 11 with their chip on. Checked against `A24TCp` and `A24TCa`: four chips from 20 to 20, the section's chip lime, the card where it was. Not changed: 완료 keeps the app's arrow where `A24TCa` draws a check.
+
+![게임 소개 칩](../../images/testing/a24-tutorial-archive/04-chips-game-page.png) ![푸시업 칩](../../images/testing/a24-tutorial-archive/05-chips-push-up-page.png) ![운동일지 칩](../../images/testing/a24-tutorial-archive/01-archive-page.png)
+
+*From the left: 게임 소개 page 1, 푸시업 4 / 11, the 운동일지 page, each with its chip on.*
+
+| Layer | File | What it covers |
+|---|---|---|
+| View | `test/widgets/help_rules_test.dart` (updated) | four sections in the chips' order; every page's section, Average on or off; each section one run of pages; the counter names the chip's section |
+| View | `test/screens/help_screen_test.dart` (updated) | every page's chosen chip; a chip jumps to its section's first page, the chosen one stays; a tab bar '튜토리얼 묶음' of four tabs with '탭 4개 중 n번째', taps 48 high; the chips' sizes, colours, edges, weights and no letter spacing, spread from 20 to 20 on the 48 row; 15 where they fit; at text ×1.3 and ×2.0 one shared size, at least 6 apart, 40 high, taps 48; a chip jump records no telemetry |
+
+### Acceptance criteria → tests (SPEC 7.4's chip lines and 4.1)
+- Four chips, the page's section chosen → help_screen_test '다음 turns through the two game pages, every push-up page, every squat page, then the 운동일지 page'; help_rules_test "four sections, in the chips' order: …"
+- A chip turns to its section's first page → help_screen_test 'the four chips jump to the first page of their section, and the chosen one follows the page (A24 spec 4.1)', "a chip there still jumps to its section's first page"
+- At 360 × 780 and text ×1.3 one line, taps 48 or more → help_screen_test 'at 360×780 with text ×1.3 the four chips share one line: …' (and ×2.0)
+- Screen reader → help_screen_test 'a screen reader hears the four chips as tabs of one tab bar named 튜토리얼 묶음, …'
+- Telemetry unchanged → help_screen_test 'jumping by the chips records nothing (A24 spec 4.1)'
