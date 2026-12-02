@@ -744,6 +744,10 @@ class _EndButtons extends StatelessWidget {
   static const _arrowSize = 18.0;
   static const _chevronSize = 22.0;
   static const _gap = AppSpacing.s8;
+
+  /// Narrow sides (the design's have none), so with ‹ in the row 상세
+  /// 리포트로 still fits whole at 360 wide (A23R3e); narrower, it shrinks.
+  static const _padding = EdgeInsets.symmetric(horizontal: AppSpacing.s8);
   static const _shape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(_radius)),
   );
@@ -779,6 +783,7 @@ class _EndButtons extends StatelessWidget {
           child: OutlinedButton(
             onPressed: onLeave,
             style: OutlinedButton.styleFrom(
+              padding: _padding,
               backgroundColor: AppColors.card,
               foregroundColor: AppColors.ink,
               side: const BorderSide(color: AppColors.ink, width: _edge),
@@ -795,6 +800,7 @@ class _EndButtons extends StatelessWidget {
           child: FilledButton(
             onPressed: onReport,
             style: FilledButton.styleFrom(
+              padding: _padding,
               backgroundColor: AppColors.ink,
               foregroundColor: AppColors.onInk,
               shape: _shape,

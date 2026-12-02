@@ -591,6 +591,19 @@ void main() {
       );
       expect(leave.left - tester.getRect(endBack).right, 8);
       expect(tester.getRect(endBack).left, 14);
+      // At 360 wide 상세 리포트로 and its arrow fit whole, as in A23R3e.
+      final fit = find
+          .ancestor(of: find.text('상세 리포트로'), matching: find.byType(FittedBox))
+          .first;
+      expect(
+        tester.getSize(fit).width,
+        tester
+            .renderObject<RenderBox>(
+              find.descendant(of: fit, matching: find.byType(Row)).first,
+            )
+            .size
+            .width,
+      );
       expect(
         tester.getSemantics(endBack),
         isSemantics(label: '이전', isButton: true, isEnabled: true),
