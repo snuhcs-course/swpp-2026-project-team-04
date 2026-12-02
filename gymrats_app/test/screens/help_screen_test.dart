@@ -413,9 +413,11 @@ void main() {
       expect(rects.last.right, lessThanOrEqualTo(340));
       for (var i = 1; i < rects.length; i++) {
         expect(rects[i].center.dy, closeTo(rects.first.center.dy, 0.01));
+        // Shrunk just enough: the words fill the row down to the least
+        // room between the chips, not short of it.
         expect(
           rects[i].left - rects[i - 1].right,
-          greaterThanOrEqualTo(_minGap),
+          allOf(greaterThanOrEqualTo(_minGap), lessThan(_minGap + 0.5)),
         );
       }
       for (final name in chipNames) {

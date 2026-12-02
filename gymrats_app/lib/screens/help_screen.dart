@@ -283,14 +283,10 @@ class _SectionChips extends StatelessWidget {
   static String tabPosition(int index, int count) =>
       '탭 $count개 중 ${index + 1}번째';
 
-  /// The design's 15, medium, bold when chosen, with no letter spacing
-  /// (the theme's 0.5 would not leave the four 15 at 360 wide).
-  static TextStyle _style(TextTheme text, {required bool chosen}) =>
-      _Page.labelStyle(text).copyWith(
-        color: AppColors.ink,
-        fontWeight: chosen ? FontWeight.w700 : FontWeight.w500,
-        letterSpacing: 0,
-      );
+  /// The design's 15, medium, bold when chosen: 운동일지's 전체 | 경기 tab
+  /// words, whose chip rule the design follows.
+  static TextStyle _style(TextTheme text, {required bool chosen}) => text.logTab
+      .copyWith(fontWeight: chosen ? FontWeight.w700 : FontWeight.w500);
 
   void _choose(TutorialSection section) {
     // The chip already chosen stays where it is.
