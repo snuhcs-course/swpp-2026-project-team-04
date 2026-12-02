@@ -55,7 +55,7 @@ List<RepRecord> counted(int n, {int fromMs = 0, int untilMs = 30000}) => [
 ];
 
 void main() {
-  group('the five axes', () {
+  group('the axes (four since 12/2)', () {
     test('accuracy is counted over judged reps', () {
       final m = ReportMetrics.of(
         report([...counted(6), rep(29000, valid: false)]),
@@ -112,18 +112,37 @@ void main() {
       );
     });
 
-    test(
-      'tempo: a controlled descent is 1, a drop is 0, between is linear',
-      () {
-        double tempo(int ms) =>
-            ReportMetrics.of(report([rep(1000, depth: 2, descentMs: ms)]))
-                .axes[ReportAxis.tempo]!;
-        expect(tempo(800), 1.0);
-        expect(tempo(600), 1.0);
-        expect(tempo(200), 0.0);
-        expect(tempo(425), closeTo(0.5, 1e-9));
-      },
-    );
+    test("no tempo (taken out 12/2): a rep's descent makes no axis and does "
+        'not move the score', () {
+      ReportMetrics at(int ms) =>
+          ReportMetrics.of(report([rep(1000, depth: 2, descentMs: ms)]));
+      expect(
+        at(200).axes.keys,
+        unorderedEquals([
+          ReportAxis.accuracy,
+          ReportAxis.depth,
+          ReportAxis.lateHold,
+        ]),
+      );
+      expect(at(200).score, at(800).score);
+      // Accuracy and depth 1, the late half 0 (one rep, in the first half):
+      // (0.30 + 0.25) / 0.75.
+      expect(at(200).score, 73);
+    });
+
+    test('which axes an exercise has: a squat no 좌우 균형 (12/2)', () {
+      expect(
+        [
+          for (final a in ReportAxis.values)
+            if (a.appliesTo(ExerciseType.squat)) a,
+        ],
+        [ReportAxis.depth, ReportAxis.accuracy, ReportAxis.lateHold],
+      );
+      expect([
+        for (final a in ReportAxis.values)
+          if (a.appliesTo(ExerciseType.pushUp)) a,
+      ], ReportAxis.values);
+    });
 
     test('a battle with no reps measures no axis and has no score', () {
       final m = ReportMetrics.of(report(const []));
@@ -141,7 +160,6 @@ void main() {
           ReportAxis.depth: 1,
           ReportAxis.lateHold: 1,
           ReportAxis.balance: 1,
-          ReportAxis.tempo: 1,
         }),
         100,
       );
@@ -151,10 +169,10 @@ void main() {
           ReportAxis.depth: 1,
           ReportAxis.lateHold: 0,
           ReportAxis.balance: 1,
-          ReportAxis.tempo: 1,
         }),
-        // 0.3 x 0.5 + 0.25 + 0 + 0.15 + 0.1 = 0.65
-        65,
+        // (0.3 x 0.5 + 0.25 + 0 + 0.15) / 0.9 = 0.611; with tempo at 1 it
+        // was 0.65 before 12/2.
+        61,
       );
     });
 
@@ -166,10 +184,25 @@ void main() {
       );
     });
 
-    test('the weights add up to one', () {
+    test('the weights stay 0.30, 0.25, 0.20 and 0.15 (tempo\'s 0.10 taken '
+        'out 12/2); the score divides by the measured ones', () {
       expect(
-        ReportAxis.values.fold<double>(0, (a, b) => a + b.weight),
-        closeTo(1, 1e-9),
+        {for (final a in ReportAxis.values) a: a.weight},
+        {
+          ReportAxis.depth: 0.25,
+          ReportAxis.accuracy: 0.30,
+          ReportAxis.lateHold: 0.20,
+          ReportAxis.balance: 0.15,
+        },
+      );
+      // A squat's three axes share the whole by 0.30 : 0.25 : 0.20.
+      expect(
+        ReportMetrics.scoreOf({
+          ReportAxis.accuracy: 1,
+          ReportAxis.depth: 0,
+          ReportAxis.lateHold: 0,
+        }),
+        40,
       );
     });
 
@@ -280,6 +313,22 @@ void main() {
   });
 
   group('history against recent battles', () {
+    test('a battle kept from before 12/2 is scored by the same rule when '
+        'shown again: no tempo in its score, its mean or its trend point', () {
+      // One counted rep a second, all in the first half: the late half 0.
+      List<RepRecord> quick(int descentMs) => [
+        for (var i = 0; i < 10; i++)
+          rep(1000 + i * 1000, depth: 2.0, descentMs: descentMs),
+      ];
+      final kept = [report(quick(200), endedMinute: 1)];
+      final shown = report(quick(800));
+      final h = ReportHistory.of(shown, kept);
+      // (0.30 + 0.25) / 0.75 for both, whatever their descents.
+      expect(ReportMetrics.of(kept.single).score, 73);
+      expect(h.meanScore, 73);
+      expect(h.trend.map((p) => p.score), [73, 73]);
+    });
+
     test('without an earlier battle there is nothing to compare, and the trend '
         'is the battle alone', () {
       final h = ReportHistory.of(report(counted(18)), const []);

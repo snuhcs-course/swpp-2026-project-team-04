@@ -240,6 +240,50 @@ void main() {
       expect(FormFeedback.of(report).meanDepth, 1.5);
     });
 
+    test('the reps in time order with their depth and count, one order '
+        "for the depth bars and the deepest rep's number (A20 spec 4.3)", () {
+      final report = FormReport(
+        endedAt: _endedAt,
+        opponentName: 'RepBot',
+        roundLength: const Duration(seconds: 30),
+        reps: const [
+          RepRecord(
+            index: 3,
+            valid: true,
+            at: Duration(seconds: 9),
+            maxDepth: 1.4,
+          ),
+          RepRecord(
+            index: 1,
+            valid: true,
+            at: Duration(seconds: 2),
+            maxDepth: 1.1,
+          ),
+          RepRecord(index: 2, valid: false, at: Duration(seconds: 5)),
+          RepRecord(
+            index: 4,
+            valid: false,
+            at: Duration(seconds: 12),
+            maxDepth: 1.9,
+          ),
+        ],
+        samples: const [],
+      );
+      final form = FormFeedback.of(report);
+      expect(form.repDepths, [
+        (depth: 1.1, counted: true),
+        (depth: null, counted: false),
+        (depth: 1.4, counted: true),
+        (depth: 1.9, counted: false),
+      ]);
+      // The deeper turned-down rep is not the deepest; 1.4 is third in time.
+      expect(form.deepest, (depth: 1.4, rep: 3));
+      expect(
+        FormFeedback.of(sampleReport(valid: 0, rejected: 0)).repDepths,
+        isEmpty,
+      );
+    });
+
     test('pace: counted reps per 5 s slice of a 30 s round', () {
       final form = FormFeedback.of(sampleReport(valid: 4, rejected: 2));
       // Reps close at 0, 2, 4, 6 s (counted) and 8, 10 s (rejected).

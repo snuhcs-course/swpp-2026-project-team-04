@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import '../../models/hold_record.dart';
+import 'coach_script.dart';
+import 'report_coach_line.dart';
 
 /// How a hold report rates a part: as the post-game report's cards do.
 enum HoldStatus {
@@ -11,6 +13,22 @@ enum HoldStatus {
   const HoldStatus(this.label);
 
   final String label;
+}
+
+/// What a line of 이번 기록 성과 is about, for its badge's icon (A20 spec
+/// 5.4).
+enum HoldHighlightKind {
+  /// 끝까지 경고 없이, 처음 n초 경고 없이.
+  clean,
+
+  /// 최근 평균보다 n초 더.
+  aboveMean,
+
+  /// 개인 최고 기록.
+  best,
+
+  /// The next star not reached yet, e.g. 세 번째 별까지 5.4초.
+  nextStar,
 }
 
 /// Everything the hold report (P13, design H-A) shows of one played hold,
@@ -207,21 +225,31 @@ class HoldMetrics {
   static String starWords(int star) =>
       '${star <= _ordinal.length ? _ordinal[star - 1] : '$star'} 번째 별';
 
-  /// The reached lines of 이번 기록 성과, in order.
-  List<String> get highlights {
-    final lines = <String>[];
+  /// The reached lines of 이번 기록 성과, in order, each with what it is
+  /// about.
+  List<(String, HoldHighlightKind)> get highlightLines {
+    final lines = <(String, HoldHighlightKind)>[];
     final clean = cleanStart.inSeconds;
     if (clean >= 5) {
-      lines.add(record.warnings.isEmpty ? '끝까지 경고 없이' : '처음 $clean초 경고 없이');
+      lines.add((
+        record.warnings.isEmpty ? '끝까지 경고 없이' : '처음 $clean초 경고 없이',
+        HoldHighlightKind.clean,
+      ));
     }
     final mean = recentHeld;
     final held = seconds(record.held);
     if (mean != null && held > mean) {
-      lines.add('최근 평균보다 ${oneDecimal(held - mean)}초 더');
+      lines.add((
+        '최근 평균보다 ${oneDecimal(held - mean)}초 더',
+        HoldHighlightKind.aboveMean,
+      ));
     }
-    if (best) lines.add('개인 최고 기록');
+    if (best) lines.add(('개인 최고 기록', HoldHighlightKind.best));
     return lines;
   }
+
+  /// The reached lines' words, in order.
+  List<String> get highlights => [for (final (text, _) in highlightLines) text];
 
   /// The next goal in grey: the next star's seconds, or null with all.
   String? get nextGoal {
@@ -230,23 +258,10 @@ class HoldMetrics {
     return '${starWords(next.star)}까지 ${oneDecimal(next.seconds)}초';
   }
 
-  /// The coach's line: what broke the hold and the next star, or praise.
-  String get coachLine {
-    final next = nextStar;
-    final warnings = record.warnings;
-    if (warnings.isEmpty) {
-      return next == null
-          ? '경고 없이 모든 별을 받았어요. 다음 스테이지도 이 자세로 가요.'
-          : '경고 없이 버텼어요. ${starWords(next.star)}은 '
-                '${record.starSeconds[next.star - 1]}초예요.';
-    }
-    final first = warnings.first;
-    final goal = next == null
-        ? '다음엔 경고 없이 끝까지 가 봐요.'
-        : '다음엔 그 순간을 넘겨 ${record.starSeconds[next.star - 1]}초 별을 '
-              '노려 봐요.';
-    return '${first.at.inSeconds}초쯤 "${first.words}" 경고가 나왔어요. $goal';
-  }
+  /// The coach's line in [voice] (A20 spec 5.6): what broke the hold and
+  /// the next star, or praise; by [ReportCoachLine.hold].
+  List<CoachPiece> coachLine(CoachVoice voice) =>
+      ReportCoachLine.hold(this, voice);
 
   /// "5.4", or "5" when whole.
   static String oneDecimal(double value) {

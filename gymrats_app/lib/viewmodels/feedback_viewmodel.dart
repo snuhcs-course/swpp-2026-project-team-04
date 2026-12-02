@@ -11,6 +11,7 @@ import '../services/feedback/coach_script.dart';
 import '../services/feedback/feedback_stats.dart';
 import '../services/feedback/form_analyzer.dart';
 import '../services/feedback/form_report_store.dart';
+import '../services/feedback/rep_bottom_angles.dart';
 import '../services/feedback/report_coach_line.dart';
 import '../services/feedback/report_metrics.dart';
 import '../services/user/user_repository.dart';
@@ -35,6 +36,12 @@ enum FeedbackPhase {
 /// view model with the analyzer's own rules, so the cards and the chart
 /// sentences never disagree. Numbers stay in their own units; the screen
 /// rounds them and adds the words.
+///
+/// One known limit (A20, the user's decision of 12/2): the elbow section's
+/// arm means are the counted reps' bottom angles (SPEC 4.5), while the
+/// arm-balance cards use the analyzer's whole-movement verdict, so in a
+/// rare round they can point different ways. The section's own sentence
+/// is said only when it agrees with its means ([elbowVerdict]).
 class FormFeedback {
   const FormFeedback({
     required this.findings,
@@ -44,6 +51,11 @@ class FormFeedback {
     required this.paceBuckets,
     required this.sliceSeconds,
     required this.repsPerSecond,
+    this.hipRange,
+    this.elbowRange,
+    this.deepest,
+    this.repDepths = const [],
+    this.elbowVerdict = ArmBalance.unknown,
   });
 
   /// The feedback of [report] by [analyzer]'s rules.
@@ -55,6 +67,16 @@ class FormFeedback {
       for (final r in report.reps)
         if (r.valid && r.maxDepth != null) r.maxDepth!,
     ];
+    // One order for the bars and the deepest rep's number (A20 spec 4.3).
+    final ordered = [...report.reps]..sort((a, b) => a.at.compareTo(b.at));
+    ({double depth, int rep})? deepest;
+    for (final (i, rep) in ordered.indexed) {
+      final depth = rep.maxDepth;
+      if (!rep.valid || depth == null) continue;
+      if (deepest == null || depth > deepest.depth) {
+        deepest = (depth: depth, rep: i + 1);
+      }
+    }
     final roundSeconds = report.roundLength.inMilliseconds / 1000;
     final slice = roundSeconds <= 0 ? 5.0 : roundSeconds / battleTimeSlices;
     final buckets = List<int>.filled(battleTimeSlices, 0);
@@ -65,16 +87,36 @@ class FormFeedback {
       final index = (rep.at.inMilliseconds / 1000 / slice).floor();
       buckets[index.clamp(0, battleTimeSlices - 1)]++;
     }
+    final armBalance = analyzer.armBalance(report);
+    final elbowRange = report.exercise == ExerciseType.pushUp
+        ? RepBottomAngles.elbow(report)
+        : null;
     return FormFeedback(
       findings: analyzer.analyze(report),
       meanDepth: depths.isEmpty
           ? null
           : depths.reduce((a, b) => a + b) / depths.length,
       depthTrend: analyzer.depthTrend(report),
-      armBalance: analyzer.armBalance(report),
+      armBalance: armBalance,
       paceBuckets: List.unmodifiable(buckets),
       sliceSeconds: slice,
       repsPerSecond: roundSeconds <= 0 ? 0 : report.validReps / roundSeconds,
+      hipRange: report.exercise == ExerciseType.squat
+          ? RepBottomAngles.hip(report)
+          : null,
+      elbowRange: elbowRange,
+      elbowVerdict:
+          elbowRange != null &&
+              elbowRange.agreesWith(
+                armBalance,
+                evenGap: analyzer.rules.maxElbowGap,
+              )
+          ? armBalance
+          : ArmBalance.unknown,
+      deepest: deepest,
+      repDepths: List.unmodifiable([
+        for (final rep in ordered) (depth: rep.maxDepth, counted: rep.valid),
+      ]),
     );
   }
 
@@ -101,6 +143,29 @@ class FormFeedback {
 
   /// Counted reps per second of the round played.
   final double repsPerSecond;
+
+  /// A squat's hip angle at the bottom of each counted rep (A20 spec 4.4);
+  /// null for a push-up or with too few reps seen.
+  final RepAngleRange? hipRange;
+
+  /// A push-up's elbow angle at the bottom of each counted rep, with each
+  /// arm's mean (A20 spec 4.5); null for a squat or with too few reps seen.
+  final ElbowAngleRange? elbowRange;
+
+  /// The deepest counted rep: its depth and its place in the round's reps
+  /// (1 first); null when no counted rep has a depth.
+  final ({double depth, int rep})? deepest;
+
+  /// Every rep in time order, counted or not: its deepest point (null when
+  /// not seen) and whether it counted. [deepest]'s number is its place
+  /// here.
+  final List<({double? depth, bool counted})> repDepths;
+
+  /// The left-right verdict the elbow section says beside each arm's mean:
+  /// [armBalance] when those means, as shown, agree with it
+  /// ([ElbowAngleRange.agreesWith]); else [ArmBalance.unknown], and no
+  /// sentence (PR #133 review). The analyzer's verdict itself is unchanged.
+  final ArmBalance elbowVerdict;
 
   /// The findings to fix, in the analyzer's order.
   List<FormFinding> get issues => [

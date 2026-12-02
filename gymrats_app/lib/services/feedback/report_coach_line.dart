@@ -1,6 +1,7 @@
 import '../../models/exercise_type.dart';
 import 'coach_script.dart';
 import 'form_analyzer.dart';
+import 'hold_metrics.dart';
 import 'report_metrics.dart';
 
 /// 코치 한마디 of the detailed report (A20 spec 3.7): said like a person,
@@ -68,16 +69,57 @@ abstract final class ReportCoachLine {
     final pushUp = metrics.exercise == ExerciseType.pushUp;
     final go = pushUp ? '내려가 보자.' : '앉아 보자.';
     return switch (weakest(metrics)) {
-      ReportAxis.tempo => [
-        const CoachPiece(' 다음엔 내려갈 때 조금만 더 '),
-        const CoachPiece('천천히', marked: true),
-        CoachPiece(' $go'),
-      ],
       ReportAxis.depth => [CoachPiece(' 다음엔 조금 더 깊이 $go')],
       ReportAxis.lateHold => [const CoachPiece(' 다음엔 후반에도 처음 속도를 지켜 보자.')],
       ReportAxis.balance => [const CoachPiece(' 다음엔 양팔을 고르게 써 보자.')],
       ReportAxis.accuracy ||
       null => [const CoachPiece(' 이 자세 그대로 다음 판도 가 보자.')],
     };
+  }
+
+  /// The hold report's line (A20 spec 5.6), in [voice]: with no warning,
+  /// every star got or the next star's seconds; with a warning, when the
+  /// first one came and its words, then the next star or keeping clear to
+  /// the end. Marked: the stars, the seconds and the warning's words. The
+  /// numbers and the star's name follow [HoldMetrics] as before.
+  static List<CoachPiece> hold(HoldMetrics metrics, CoachVoice voice) {
+    final record = metrics.record;
+    final next = metrics.nextStar;
+    final warnings = record.warnings;
+    String seconds(int star) => '${record.starSeconds[star - 1]}초';
+    if (warnings.isEmpty) {
+      if (next == null) {
+        return [
+          const CoachPiece('경고 없이 '),
+          const CoachPiece('별을 모두', marked: true),
+          CoachPiece(' ${voice.exclaim('받았다')} 다음 스테이지도 이 자세로 가 보자.'),
+        ];
+      }
+      return [
+        CoachPiece(
+          '${voice.exclaim('경고 없이 버텼다')} '
+          '${HoldMetrics.starWords(next.star)}은 ',
+        ),
+        CoachPiece(seconds(next.star), marked: true),
+        const CoachPiece('야. 조금만 더 버텨 보자.'),
+      ];
+    }
+    final first = warnings.first;
+    final when = '${first.at.inSeconds}초쯤 ';
+    final words = CoachPiece('‘${first.words}’', marked: true);
+    if (next == null) {
+      return [
+        CoachPiece('${voice.exclaim('좋다')} 별은 다 받았어. $when'),
+        words,
+        const CoachPiece(' 경고가 나왔으니 다음엔 경고 없이 끝까지 가 보자.'),
+      ];
+    }
+    return [
+      CoachPiece('${voice.exclaim('아깝다')} $when'),
+      words,
+      const CoachPiece(' 경고가 나왔어. 다음엔 그 순간을 넘겨 '),
+      CoachPiece('${seconds(next.star)} 별', marked: true),
+      const CoachPiece('을 노려 보자.'),
+    ];
   }
 }

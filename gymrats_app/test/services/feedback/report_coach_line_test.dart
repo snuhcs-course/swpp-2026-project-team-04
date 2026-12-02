@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymrats_app/models/arcade_stage.dart';
 import 'package:gymrats_app/models/exercise_type.dart';
+import 'package:gymrats_app/models/hold_record.dart';
 import 'package:gymrats_app/services/feedback/coach_script.dart';
 import 'package:gymrats_app/services/feedback/form_analyzer.dart';
+import 'package:gymrats_app/services/feedback/hold_metrics.dart';
 import 'package:gymrats_app/services/feedback/report_coach_line.dart';
 import 'package:gymrats_app/services/feedback/report_metrics.dart';
 
@@ -56,14 +59,16 @@ List<String> _marked(List<CoachPiece> pieces) => [
 ];
 
 void main() {
-  test("the design's example: 24 counted, none turned down, tempo 부족", () {
+  test('24 counted, none turned down, depth 부족 (the design\'s example '
+      'had tempo, taken out 12/2)', () {
     final line = ReportCoachLine.match(
       findings: const [_good],
-      metrics: _metrics(axes: _lowOnly([ReportAxis.tempo])),
+      metrics: _metrics(axes: _lowOnly([ReportAxis.depth])),
       voice: _seal,
     );
-    expect(_said(line), '24번 모두 인정받았다범! 다음엔 내려갈 때 조금만 더 천천히 앉아 보자.');
-    expect(_marked(line), ['24번 모두', '천천히']);
+    expect(_said(line), '24번 모두 인정받았다범! 다음엔 조금 더 깊이 앉아 보자.');
+    expect(_marked(line), ['24번 모두']);
+    expect(_said(line), isNot(contains('천천히')));
   });
 
   group('first sentence', () {
@@ -122,11 +127,6 @@ void main() {
 
     test('each axis, squat and push-up', () {
       for (final (axis, squat, pushUp) in [
-        (
-          ReportAxis.tempo,
-          '다음엔 내려갈 때 조금만 더 천천히 앉아 보자.',
-          '다음엔 내려갈 때 조금만 더 천천히 내려가 보자.',
-        ),
         (ReportAxis.depth, '다음엔 조금 더 깊이 앉아 보자.', '다음엔 조금 더 깊이 내려가 보자.'),
         (
           ReportAxis.lateHold,
@@ -160,16 +160,22 @@ void main() {
       }
     });
 
-    test('the largest weight wins: depth, then late hold, balance, tempo', () {
+    test('the largest weight wins: depth, then late hold, then balance '
+        '(tempo taken out 12/2)', () {
       ReportAxis? pick(List<ReportAxis> low) =>
           ReportCoachLine.weakest(_metrics(axes: _lowOnly(low)));
       expect(pick(ReportAxis.values), ReportAxis.depth);
       expect(
-        pick([ReportAxis.tempo, ReportAxis.balance, ReportAxis.lateHold]),
+        pick([ReportAxis.balance, ReportAxis.lateHold]),
         ReportAxis.lateHold,
       );
-      expect(pick([ReportAxis.tempo, ReportAxis.balance]), ReportAxis.balance);
-      expect(pick([ReportAxis.tempo]), ReportAxis.tempo);
+      expect(pick([ReportAxis.balance]), ReportAxis.balance);
+      expect(ReportAxis.values.map((a) => a.name), [
+        'depth',
+        'accuracy',
+        'lateHold',
+        'balance',
+      ]);
     });
 
     test('an axis not measured is not 부족', () {
@@ -203,5 +209,69 @@ void main() {
       );
       expect(_said(praise), startsWith('24번 모두 인정받았다$ending!'), reason: id);
     }
+  });
+
+  group('the hold report (SPEC 5.6)', () {
+    HoldRecord hold({
+      List<HoldRecordWarning> warnings = const [],
+      int stars = 2,
+    }) => HoldRecord(
+      stage: 3,
+      pose: HoldPose.plank,
+      endedAt: DateTime.utc(2026, 11, 30, 4),
+      held: const Duration(milliseconds: 24600),
+      elapsed: const Duration(milliseconds: 26700),
+      stars: stars,
+      starSeconds: const [10, 20, 30],
+      warnings: warnings,
+      pauses: const [],
+      endedByWarnings: false,
+    );
+    const knees = HoldRecordWarning(
+      at: Duration(milliseconds: 18400),
+      faultId: 'plank.kneeDown',
+      words: '무릎 떼요',
+    );
+
+    for (final (warned, stars, line, marked) in [
+      (false, 3, '경고 없이 별을 모두 받았다범! 다음 스테이지도 이 자세로 가 보자.', ['별을 모두']),
+      (false, 2, '경고 없이 버텼다범! 세 번째 별은 30초야. 조금만 더 버텨 보자.', ['30초']),
+      (
+        true,
+        2,
+        '아깝다범! 18초쯤 ‘무릎 떼요’ 경고가 나왔어. 다음엔 그 순간을 넘겨 30초 별을 노려 보자.',
+        ['‘무릎 떼요’', '30초 별'],
+      ),
+      (
+        true,
+        3,
+        '좋다범! 별은 다 받았어. 18초쯤 ‘무릎 떼요’ 경고가 나왔으니 다음엔 경고 없이 끝까지 가 보자.',
+        ['‘무릎 떼요’'],
+      ),
+    ]) {
+      test('${warned ? 'a warning' : 'no warning'}, '
+          '${stars == 3 ? 'every star' : 'a star left'}', () {
+        final pieces = ReportCoachLine.hold(
+          HoldMetrics.of(hold(warnings: warned ? [knees] : [], stars: stars)),
+          _seal,
+        );
+        expect(_said(pieces), line);
+        expect(_marked(pieces), marked);
+      });
+    }
+
+    test("each character's ending", () {
+      for (final (id, ending) in [('mouse', '찍'), ('bear', '곰')]) {
+        expect(
+          _said(
+            ReportCoachLine.hold(
+              HoldMetrics.of(hold(warnings: [knees])),
+              CoachVoice.of(id),
+            ),
+          ),
+          startsWith('아깝다$ending!'),
+        );
+      }
+    });
   });
 }

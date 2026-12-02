@@ -309,44 +309,6 @@ void main() {
     });
   });
 
-  group('FeedbackChartPanel', () {
-    testWidgets('the chart is one picture with its name, then the sentence '
-        'and the legend', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(
-        _host(
-          const FeedbackChartPanel(
-            label: '머리 하강 깊이 그래프',
-            chart: Text('차트 안의 숫자'),
-            caption: '깊이는 끝까지 유지됐어요.',
-            legend: Text('범례'),
-          ),
-        ),
-      );
-      expect(find.bySemanticsLabel('머리 하강 깊이 그래프'), findsOneWidget);
-      expect(find.bySemanticsLabel('차트 안의 숫자'), findsNothing);
-      expect(find.text('깊이는 끝까지 유지됐어요.'), findsOneWidget);
-      expect(
-        tester.getRect(find.text('범례')).top,
-        greaterThan(tester.getRect(find.text('깊이는 끝까지 유지됐어요.')).bottom),
-      );
-      semantics.dispose();
-    });
-
-    testWidgets('without a legend only the sentence follows', (tester) async {
-      await tester.pumpWidget(
-        _host(
-          const FeedbackChartPanel(
-            label: '그래프',
-            chart: SizedBox.shrink(),
-            caption: '문장',
-          ),
-        ),
-      );
-      expect(find.byType(Center), findsNothing);
-    });
-  });
-
   group('FeedbackNote', () {
     testWidgets('a quiet line in a panel', (tester) async {
       await tester.pumpWidget(_host(const FeedbackNote('비었어요.')));

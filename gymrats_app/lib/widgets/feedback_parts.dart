@@ -254,68 +254,6 @@ class FeedbackFindingCard extends StatelessWidget {
   }
 }
 
-/// A chart in its panel, with the sentence that reads it and, for two
-/// lines, the legend. A screen reader hears [label] for the chart, then the
-/// sentence.
-class FeedbackChartPanel extends StatelessWidget {
-  const FeedbackChartPanel({
-    super.key,
-    required this.label,
-    required this.chart,
-    required this.caption,
-    this.legend,
-  });
-
-  /// e.g. "머리 하강 깊이 그래프".
-  final String label;
-  final Widget chart;
-  final String caption;
-  final Widget? legend;
-
-  @override
-  Widget build(BuildContext context) {
-    final legend = this.legend;
-    return FeedbackPanel(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.s4,
-        AppSpacing.s16,
-        AppSpacing.s16,
-        AppSpacing.s8,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            container: true,
-            label: label,
-            image: true,
-            excludeSemantics: true,
-            child: chart,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(
-              top: AppSpacing.s8,
-              left: AppSpacing.s12,
-            ),
-            child: Text(
-              caption,
-              style: Theme.of(context).textTheme.feedbackCaption,
-            ),
-          ),
-          if (legend != null)
-            Padding(
-              padding: const EdgeInsets.only(
-                top: AppSpacing.s4,
-                left: AppSpacing.s12,
-              ),
-              child: Center(child: legend),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// A short line in a panel where a chart or the table has nothing to show.
 class FeedbackNote extends StatelessWidget {
   const FeedbackNote(this.text, {super.key});
