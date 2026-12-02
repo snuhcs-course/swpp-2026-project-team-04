@@ -1803,7 +1803,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **Checking the designs against the app first:** before any code, Claude Code painted the app's home motion at the spec's five moments with the spec's positions and laid it beside the design's PNG; the pictures matched, and the spec's drop points sat on the design's drops.
 - **Review:** the `reviewer` subagent ran twice: CHANGES_REQUESTED on `96c2b37` (two Majors, three Minors, item d), then APPROVE on `5e4f205` with five Minors in the notes' wording, fixed.
 - **Harness and screenshots:** Claude Code added the local A25 step and the exception line for 박진영's `online_lobby_screen_test.dart`, and rendered the three screenshots from the branch's widgets with a capture test kept in the scratchpad.
-- **Not done by AI:** Woohyun Song proposed the task, chose the design and its changes, and decided the picture's width on wider and narrower phones and the AI line (12/3). TODO(Woohyun Song): the PM's approval and the phone check.
+- **Not done by AI:** Woohyun Song proposed the task, chose the design and its changes, and decided the picture's width on wider and narrower phones and the AI line (12/3). Woohyun Song did the phone check on 12/3 at about 4:00 (Galaxy S26+, a release build of `12ce059`, cable out): online, AI battle and a changed character all passed. TODO(Woohyun Song): the PM's approval.
 
 ### b. Prompt history (representative; the input prompts are in the Prompt Log)
 - [Woohyun Song, 12-03 1:33–1:38, to Claude on claude.ai, from the spec's record] "게임 시작 전에 뜨는 안전문구의 그림이 우선 별로야. 그리고 아래 적혀있는 글씨들도 마음에 들지 않아"

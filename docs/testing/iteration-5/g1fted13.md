@@ -3109,7 +3109,10 @@ No server, camera or device is needed: the picture is painted from the app's own
 - **Coverage:** not measured on this PC (the local rule). TODO(Woohyun Song): the numbers from the PR's CI comment after the push.
 - **Screenshots:** `docs/images/testing/a25-safety-notice/` 01 (online, 5 s), 02 (AI, 물렁범), 03 (the five characters' pictures), rendered from the branch's widgets by a capture test kept in the scratchpad (360 × 780, pixel ratio 3, the app's fonts and light theme), then 540 wide (the strip 1380); no transparent pixel.
 - **Review:** the `reviewer` subagent ran on `3ad7105` and `96c2b37`: CHANGES_REQUESTED with two Majors (the local Design doc changes list was empty; the text-scale-2 test had lost its check that the message wraps past two lines, with no reason) and three Minors (three comments still naming 확인, a 'fits without scrolling' check that could not fail, the title → message gap unchecked). All fixed in `fb08da7` and `5e4f205` and the local harness. Run 2 on `5e4f205`: APPROVE; analyze clean; the five changed test files 278 passed, 0 failed (picture 18, dialog 21, versus 69, online lobby 55, design tokens 115); five Minors in these notes' wording, fixed.
-- **Phone check:** TODO(Woohyun Song): the phone check (SPEC 5).
+- **Phone check (Galaxy S26+, release build of this branch at HEAD `12ce059` (app code as `5e4f205`), cable out, 2026-12-03 about 4:00, Woohyun Song): passed, all three items.**
+  - Online (상대 찾기 → MATCH FOUND): the chosen character's still picture with the drops only by its face; '무리는 금물!' and the two-line message; '알겠어요' with no count; '5초 뒤 자동으로 닫혀요' counting down a second at a time and closing by itself; the picture box filling the dialog's width with the character in the middle.
+  - AI battle: the line '알겠어요를 누르면 자세 세팅을 시작해요'; it stays until pressed, and pressing it starts the pose setup.
+  - After changing the character, the notice's picture shows the new one.
 
 ### Test cases added or changed in this step
 | Layer | File | What it covers |
