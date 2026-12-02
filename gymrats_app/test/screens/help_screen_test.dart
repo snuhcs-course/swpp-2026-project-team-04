@@ -18,6 +18,10 @@ import 'package:gymrats_app/widgets/help_rules.dart';
 import 'package:gymrats_app/viewmodels/tutorial_viewmodel.dart';
 import 'package:gymrats_app/widgets/sound_cues.dart';
 
+/// The least room between two chips when their words shrink (user
+/// 2026-12-03); `_SectionChips.minGap` in the screen.
+const _minGap = 6.0;
+
 void main() {
   /// [home] on a phone of [size]; 412×915 unless given. The device asks
   /// for reduced motion, so the moving pictures (the game page's clip, the
@@ -84,21 +88,65 @@ void main() {
     return (shown.single.widget as HelpPicture).page;
   }
 
-  /// [finder]'s matches that are not drawn in a page's picture: the
-  /// 운동일지 picture has its own '운동일지' words and tab dots (A24).
-  List<Element> outsidePicture(Finder finder) {
-    final inPicture = find
-        .descendant(of: find.byType(HelpPicture), matching: finder)
-        .evaluate()
-        .toSet();
+  /// The section chips' tab bar (A24 spec 4.1).
+  final chipBar = find.byWidgetPredicate(
+    (widget) =>
+        widget is Semantics && widget.properties.role == SemanticsRole.tabBar,
+  );
+
+  /// The chips' names, in order.
+  final chipNames = [
+    for (final section in TutorialSection.values)
+      HelpRules.sectionLabel(section),
+  ];
+
+  /// The chip named [name], as a screen reader hears it.
+  Finder chip(String name) => find.byWidgetPredicate(
+    (widget) =>
+        widget is Semantics &&
+        widget.properties.role == SemanticsRole.tab &&
+        widget.properties.label == name,
+  );
+
+  /// The drawn chip inside [chip], 40 high.
+  Finder chipBox(String name) =>
+      find.descendant(of: chip(name), matching: find.byType(Container));
+
+  /// The chips a screen reader hears as chosen.
+  Set<String> chosenChips(WidgetTester tester) => {
+    for (final name in chipNames)
+      if (tester
+              .getSemantics(chip(name))
+              .getSemanticsData()
+              .flagsCollection
+              .isSelected ==
+          Tristate.isTrue)
+        name,
+  };
+
+  Future<void> tapChip(WidgetTester tester, String name) async {
+    await tester.tap(chip(name));
+    await tester.pumpAndSettle();
+  }
+
+  /// [finder]'s matches on the page itself: not in the chips above it (게임
+  /// 소개, 운동일지) nor drawn in its picture (the 운동일지 picture has its
+  /// own '운동일지' words and tab dots) (A24).
+  List<Element> onPage(Finder finder) {
+    final elsewhere = {
+      ...find
+          .descendant(of: find.byType(HelpPicture), matching: finder)
+          .evaluate(),
+      ...find.descendant(of: chipBar, matching: finder).evaluate(),
+    };
     return [
       for (final element in finder.evaluate())
-        if (!inPicture.contains(element)) element,
+        if (!elsewhere.contains(element)) element,
     ];
   }
 
   /// The page dots under the page.
-  List<Element> pageDots() => outsidePicture(find.byType(AnimatedContainer));
+  List<Element> pageDots() => onPage(find.byType(AnimatedContainer));
 
   final order = HelpRules.order;
   final pages = HelpRules.pages;
@@ -120,6 +168,8 @@ void main() {
       final first = order.indexOf(section.first);
       final count = section.length;
       expect(shownPage(tester), page);
+      // Its section's chip is the chosen one (A24 spec 4.1).
+      expect(chosenChips(tester), {name}, reason: '$page');
       expect(find.text(pages[index].title), findsOneWidget);
       if (pages[index].hasBody) {
         expect(find.text(pages[index].body), findsOneWidget);
@@ -130,7 +180,7 @@ void main() {
         expect(find.text(''), findsNothing);
       }
       expect(
-        outsidePicture(
+        onPage(
           find.text(
             page.exercise == null
                 ? name
@@ -160,40 +210,21 @@ void main() {
     expect(find.text('이전'), findsNothing);
   });
 
-  testWidgets('the tabs jump to an exercise and follow the page', (
-    tester,
-  ) async {
+  testWidgets('the four chips jump to the first page of their section, and '
+      'the chosen one follows the page (A24 spec 4.1)', (tester) async {
     final handle = tester.ensureSemantics();
-
-    /// The exercise whose tab a screen reader hears as chosen.
-    Set<String> tabs() => {
-      for (final name in const ['푸시업', '스쿼트'])
-        if (tester
-                .getSemantics(find.bySemanticsLabel(name))
-                .getSemanticsData()
-                .flagsCollection
-                .isSelected ==
-            Tristate.isTrue)
-          name,
-    };
-
-    /// Taps a tab where it takes taps, over the drawn pill.
-    Future<void> tapTab(String name) async {
-      await tester.tap(find.bySemanticsLabel(name));
-      await tester.pumpAndSettle();
-    }
-
     await show(tester, HelpScreen(onStart: () {}));
-    // The page about the game belongs to neither exercise.
-    expect(find.text('게임 소개'), findsOneWidget);
-    expect(tabs(), isEmpty);
+    // Both pages about the game have 게임 소개 chosen.
+    expect(chosenChips(tester), {'게임 소개'});
+    await tapNext(tester);
+    expect(chosenChips(tester), {'게임 소개'});
 
-    await tapTab('스쿼트');
+    await tapChip(tester, '스쿼트');
     expect(
       shownPage(tester),
       const TutorialPage(ExerciseType.squat, TutorialStep.intro),
     );
-    expect(tabs(), {'스쿼트'});
+    expect(chosenChips(tester), {'스쿼트'});
     expect(find.text('스쿼트 1 / 10'), findsOneWidget);
 
     // Back from the squat's first page is the push-up's last.
@@ -203,36 +234,47 @@ void main() {
       shownPage(tester),
       const TutorialPage(ExerciseType.pushUp, TutorialStep.report),
     );
-    expect(tabs(), {'푸시업'});
+    expect(chosenChips(tester), {'푸시업'});
 
-    // The tab already chosen stays where it is.
-    await tapTab('푸시업');
+    // The chip already chosen stays where it is.
+    await tapChip(tester, '푸시업');
     expect(shownPage(tester).step, TutorialStep.report);
 
-    await tapTab('스쿼트');
-    await tapTab('푸시업');
+    await tapChip(tester, '운동일지');
+    expect(shownPage(tester), TutorialPage.archive);
+    expect(chosenChips(tester), {'운동일지'});
+
+    await tapChip(tester, '게임 소개');
+    expect(shownPage(tester), TutorialPage.welcome);
+    expect(chosenChips(tester), {'게임 소개'});
+
+    await tapChip(tester, '푸시업');
     expect(
       shownPage(tester),
       const TutorialPage(ExerciseType.pushUp, TutorialStep.intro),
     );
+    expect(find.text('푸시업 1 / 11'), findsOneWidget);
     handle.dispose();
   });
 
-  testWidgets('a screen reader hears the two tabs as tabs of one tab bar, '
-      'with which is chosen; each takes taps 48 high or more', (tester) async {
+  testWidgets('a screen reader hears the four chips as tabs of one tab bar '
+      'named 튜토리얼 묶음, with which is chosen; each takes taps 48 high or '
+      'more', (tester) async {
     final handle = tester.ensureSemantics();
     await show(tester, HelpScreen(onStart: () {}), size: const Size(360, 780));
     await tapNext(tester);
     await tapNext(tester);
     for (final (name, chosen, position) in const [
-      ('푸시업', true, '탭 2개 중 1번째'),
-      ('스쿼트', false, '탭 2개 중 2번째'),
+      ('게임 소개', false, '탭 4개 중 1번째'),
+      ('푸시업', true, '탭 4개 중 2번째'),
+      ('스쿼트', false, '탭 4개 중 3번째'),
+      ('운동일지', false, '탭 4개 중 4번째'),
     ]) {
-      final tab = find.bySemanticsLabel(name);
-      expect(tab, findsOneWidget, reason: name);
-      final node = tester.getSemantics(tab);
+      expect(chip(name), findsOneWidget, reason: name);
+      final node = tester.getSemantics(chip(name));
       final data = node.getSemanticsData();
       expect(data.role, SemanticsRole.tab, reason: name);
+      expect(data.label, name, reason: name);
       expect(
         data.flagsCollection.isSelected,
         chosen ? Tristate.isTrue : Tristate.isFalse,
@@ -245,13 +287,15 @@ void main() {
       expect(data.hasAction(SemanticsAction.tap), isTrue, reason: name);
       expect(node.rect.height, greaterThanOrEqualTo(48), reason: name);
       expect(node.rect.width, greaterThanOrEqualTo(48), reason: name);
-      expect(node.parent!.getSemanticsData().role, SemanticsRole.tabBar);
+      final bar = node.parent!.getSemanticsData();
+      expect(bar.role, SemanticsRole.tabBar);
+      expect(bar.label, '튜토리얼 묶음');
     }
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
 
-    // A tap just inside the top of the 48, above the drawn pill's 46, still
+    // A tap just inside the top of the 48, above the drawn chip's 40, still
     // jumps.
-    final squat = tester.getRect(find.bySemanticsLabel('스쿼트'));
+    final squat = tester.getRect(chip('스쿼트'));
     expect(squat.height, greaterThanOrEqualTo(kMinInteractiveDimension));
     await tester.tapAt(Offset(squat.center.dx, squat.top + 0.5));
     await tester.pumpAndSettle();
@@ -259,91 +303,115 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the tabs are drawn as the design\'s pill: 46 high with a 2 ink '
-      'edge, the chosen half lime and bold, none chosen on the game page', (
-    tester,
-  ) async {
+  testWidgets("the chips are drawn as the design's (A24TCp): 40 high, 12 "
+      'aside, 20 corners, 15; the others white with a 1.5 gray edge and '
+      'medium, the chosen lime with a 2 ink edge and bold; spread from 20 to '
+      '20 on the 48 row', (tester) async {
     await show(tester, HelpScreen(onStart: () {}), size: const Size(360, 780));
-    final pill = find.byWidgetPredicate(
-      (widget) =>
-          widget is Container &&
-          widget.constraints?.minHeight == 46 &&
-          widget.decoration is ShapeDecoration &&
-          (widget.decoration! as ShapeDecoration).shape is StadiumBorder,
-    );
-    expect(pill, findsOneWidget);
-    expect(tester.getSize(pill).height, 46);
-    final edge =
-        ((tester.widget<Container>(pill).foregroundDecoration!
-                        as ShapeDecoration)
-                    .shape
-                as StadiumBorder)
-            .side;
-    expect(edge.color, AppColors.ink);
-    expect(edge.width, 2);
-
-    /// The fill behind a tab's name, and the name's weight.
-    /// (Page 2's picture names the exercises too; the tab comes first.)
-    (Color?, FontWeight?) half(String name) {
-      final tab = find.text(name).first;
-      final box = tester.widget<DecoratedBox>(
-        find.ancestor(of: tab, matching: find.byType(DecoratedBox)).first,
+    // 푸시업 4 / 11, as the design.
+    for (var page = 0; page < 5; page++) {
+      await tapNext(tester);
+    }
+    expect(find.text('푸시업 4 / 11'), findsOneWidget);
+    for (final name in chipNames) {
+      final chosen = name == '푸시업';
+      expect(tester.getSize(chipBox(name)).height, 40, reason: name);
+      final box = tester.widget<Container>(chipBox(name));
+      expect(box.padding, const EdgeInsets.symmetric(horizontal: 12));
+      final decoration = box.decoration! as ShapeDecoration;
+      final shape = decoration.shape as RoundedRectangleBorder;
+      expect(shape.borderRadius, const BorderRadius.all(Radius.circular(20)));
+      expect(decoration.color, chosen ? AppColors.accent : AppColors.card);
+      expect(
+        (shape.side.color, shape.side.width),
+        chosen ? (AppColors.ink, 2.0) : (AppColors.border, 1.5),
+        reason: name,
       );
-      return (
-        (box.decoration as BoxDecoration).color,
-        tester.widget<Text>(tab).style?.fontWeight,
+      final words = tester.widget<Text>(
+        find.descendant(of: chip(name), matching: find.byType(Text)),
+      );
+      expect(words.data, name);
+      expect(words.style?.fontSize, 15);
+      expect(words.style?.color, AppColors.ink);
+      expect(
+        words.style?.fontWeight,
+        chosen ? FontWeight.w700 : FontWeight.w500,
       );
     }
-
-    expect(half('푸시업'), (AppColors.card, FontWeight.w500));
-    expect(half('스쿼트'), (AppColors.card, FontWeight.w500));
-    // The second game page belongs to neither exercise either.
-    await tapNext(tester);
-    expect(half('푸시업'), (AppColors.card, FontWeight.w500));
-    expect(half('스쿼트'), (AppColors.card, FontWeight.w500));
-    await tapNext(tester);
-    expect(half('푸시업'), (AppColors.accent, FontWeight.w700));
-    expect(half('스쿼트'), (AppColors.card, FontWeight.w500));
+    final rects = [for (final name in chipNames) tester.getRect(chipBox(name))];
+    expect(rects.first.left, 20);
+    expect(rects.last.right, 340);
+    final gaps = [
+      for (var i = 1; i < rects.length; i++) rects[i].left - rects[i - 1].right,
+    ];
+    for (final gap in gaps) {
+      expect(gap, closeTo(gaps.first, 0.01));
+    }
+    // The 48 row of the two tabs before, so the card under it stays put.
+    final bar = tester.getRect(chipBar);
+    expect(bar.height, 48);
+    for (final rect in rects) {
+      expect(rect.center.dy, closeTo(bar.center.dy, 0.01));
+    }
   });
 
-  testWidgets("the tabs' ink edge is drawn over the halves, which are "
-      'clipped to the round pill inside it', (tester) async {
-    await show(tester, HelpScreen(onStart: () {}), size: const Size(360, 780));
-    final pill = find.byWidgetPredicate(
-      (widget) =>
-          widget is Container &&
-          widget.constraints?.minHeight == 46 &&
-          widget.foregroundDecoration is ShapeDecoration,
-    );
-    expect(pill, findsOneWidget);
-    final container = tester.widget<Container>(pill);
-    // Under the halves only the white stadium, with no edge of its own.
-    final fill = container.decoration! as ShapeDecoration;
-    expect(fill.color, AppColors.card);
-    expect((fill.shape as StadiumBorder).side, BorderSide.none);
-    // On top, the 2 ink edge.
-    final edge =
-        ((container.foregroundDecoration! as ShapeDecoration).shape
-                as StadiumBorder)
-            .side;
-    expect((edge.color, edge.width), (AppColors.ink, 2.0));
-    // Drawn inside the pill, so its inner rim is the clip below.
-    expect(edge.strokeAlign, BorderSide.strokeAlignInside);
-
-    final clip = find.descendant(of: pill, matching: find.byType(ClipPath));
-    expect(clip, findsOneWidget);
-    final clipper = tester.widget<ClipPath>(clip).clipper;
-    expect(clipper, isA<ShapeBorderClipper>());
-    expect((clipper! as ShapeBorderClipper).shape, isA<StadiumBorder>());
-    // The clip sits just inside the edge: the pill less 2 on every side.
-    final outer = tester.getRect(pill);
-    expect(tester.getRect(clip), outer.deflate(2));
-    // Both halves are inside the clip.
-    expect(
-      find.descendant(of: clip, matching: find.byType(DecoratedBox)),
-      findsNWidgets(2),
-    );
-  });
+  for (final scale in const [1.3, 2.0]) {
+    testWidgets('at 360×780 with text ×$scale the four chips share one line: '
+        'their words shrunk by one factor to one size, at least '
+        '${_minGap.toInt()} apart, each chip 40 high and taking taps 48 '
+        'high', (tester) async {
+      final handle = tester.ensureSemantics();
+      await show(
+        tester,
+        HelpScreen(onStart: () {}),
+        size: const Size(360, 780),
+        textScale: scale,
+      );
+      expect(tester.takeException(), isNull);
+      // The size each chip's words are drawn at.
+      final sizes = [
+        for (final name in chipNames)
+          tester
+              .renderObject<RenderParagraph>(
+                find.descendant(
+                  of: chip(name),
+                  matching: find.byType(RichText),
+                ),
+              )
+              .textScaler
+              .scale(15),
+      ];
+      for (final size in sizes) {
+        expect(size, sizes.first);
+      }
+      expect(sizes.first, lessThan(15 * scale));
+      final rects = [
+        for (final name in chipNames) tester.getRect(chipBox(name)),
+      ];
+      expect(rects.first.left, greaterThanOrEqualTo(20));
+      expect(rects.last.right, lessThanOrEqualTo(340));
+      for (var i = 1; i < rects.length; i++) {
+        expect(rects[i].center.dy, closeTo(rects.first.center.dy, 0.01));
+        expect(
+          rects[i].left - rects[i - 1].right,
+          greaterThanOrEqualTo(_minGap),
+        );
+      }
+      for (final name in chipNames) {
+        expect(tester.getSize(chipBox(name)).height, 40, reason: name);
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: chip(name), matching: find.byType(RichText)),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse, reason: name);
+        expect(
+          tester.getSemantics(chip(name)).rect.height,
+          greaterThanOrEqualTo(48),
+          reason: name,
+        );
+      }
+      handle.dispose();
+    });
+  }
 
   testWidgets('the card is white with a 2 ink edge and 22 corners', (
     tester,
@@ -453,7 +521,7 @@ void main() {
     await tapNext(tester);
     expect(shownPage(tester), TutorialPage.modes);
     expect(find.text('온라인 대결과 아케이드'), findsOneWidget);
-    expect(find.text('게임 소개'), findsOneWidget);
+    expect(onPage(find.text('게임 소개')), hasLength(1));
     expect(dots, findsNWidgets(2));
     expect(tester.getSize(dots.at(0)), const Size(10, 10));
     expect(tester.getSize(dots.at(1)), const Size(26, 10));
@@ -464,20 +532,8 @@ void main() {
   });
 
   group('the 운동일지 page, last (A24)', () {
-    /// The tabs a screen reader hears as chosen.
-    Set<String> chosenTabs(WidgetTester tester) => {
-      for (final name in const ['푸시업', '스쿼트'])
-        if (tester
-                .getSemantics(find.bySemanticsLabel(name))
-                .getSemanticsData()
-                .flagsCollection
-                .isSelected ==
-            Tristate.isTrue)
-          name,
-    };
-
-    testWidgets('from home: 운동일지 above its title, one dot, neither tab '
-        'chosen, the archive picture, and 완료', (tester) async {
+    testWidgets('from home: 운동일지 above its title, one dot, the 운동일지 '
+        'chip chosen, the archive picture, and 완료', (tester) async {
       final handle = tester.ensureSemantics();
       await openFromHome(tester);
       await toLastPage(tester);
@@ -485,7 +541,7 @@ void main() {
       expect(find.text('지난 판은 운동일지에서'), findsOneWidget);
       expect(find.text('홈에서 운동일지를 누르면 다시 볼 수 있어요.'), findsOneWidget);
       // The words' 운동일지, not the picture's.
-      expect(outsidePicture(find.text('운동일지')), hasLength(1));
+      expect(onPage(find.text('운동일지')), hasLength(1));
       expect(find.text('운동일지 1 / 1'), findsNothing);
       expect(pageDots(), hasLength(1));
       expect(
@@ -493,7 +549,7 @@ void main() {
         const Size(26, 10),
       );
       expect(find.bySemanticsLabel('운동일지 1장 중 1장'), findsOneWidget);
-      expect(chosenTabs(tester), isEmpty);
+      expect(chosenChips(tester), {'운동일지'});
       expect(find.byType(TutorialArchive), findsOneWidget);
       expect(find.bySemanticsLabel(TutorialArchive.label), findsOneWidget);
       expect(find.text('완료'), findsOneWidget);
@@ -501,14 +557,13 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a tab there still jumps to that exercise\'s first page', (
+    testWidgets("a chip there still jumps to its section's first page", (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
       await show(tester, HelpScreen(onStart: () {}));
       await toLastPage(tester);
-      await tester.tap(find.bySemanticsLabel('스쿼트'));
-      await tester.pumpAndSettle();
+      await tapChip(tester, '스쿼트');
       expect(
         shownPage(tester),
         const TutorialPage(ExerciseType.squat, TutorialStep.intro),
@@ -770,6 +825,16 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       expect(ends(telemetry).single['result'], 'skipped');
       expect(ends(telemetry).single['last_page'], 23);
+    });
+
+    testWidgets('jumping by the chips records nothing (A24 spec 4.1)', (
+      tester,
+    ) async {
+      final telemetry = await showWith(tester, HelpScreen(onStart: () {}));
+      for (final name in const ['운동일지', '스쿼트', '게임 소개', '푸시업']) {
+        await tapChip(tester, name);
+      }
+      expect(telemetry.pending.single['event'], 'tutorial_started');
     });
 
     testWidgets('closing the onboarding tutorial mid-way is skipped at its '

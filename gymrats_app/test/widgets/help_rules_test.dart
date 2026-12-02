@@ -193,6 +193,50 @@ void main() {
     expect(HelpRules.order.last, TutorialPage.archive);
   });
 
+  test("four sections, in the chips' order: the game pages, each "
+      "exercise's pages, then the 운동일지 page; each section one run of "
+      'pages, Average on or off (A24 spec 4.1)', () {
+    expect(
+      [
+        for (final section in TutorialSection.values)
+          HelpRules.sectionLabel(section),
+      ],
+      ['게임 소개', '푸시업', '스쿼트', '운동일지'],
+    );
+    expect(HelpRules.sectionOf(TutorialPage.welcome), TutorialSection.game);
+    expect(HelpRules.sectionOf(TutorialPage.modes), TutorialSection.game);
+    expect(HelpRules.sectionOf(TutorialPage.archive), TutorialSection.archive);
+    for (final rules in const [battleRules, BattleRules(averagePoints: 0)]) {
+      final order = TutorialViewModel.pagesFor(rules);
+      final sections = [for (final page in order) HelpRules.sectionOf(page)];
+      // In the chips' order, each in one run: its first page starts it.
+      expect(sections.toSet().toList(), TutorialSection.values);
+      for (var i = 1; i < sections.length; i++) {
+        expect(
+          sections[i].index,
+          anyOf(sections[i - 1].index, sections[i - 1].index + 1),
+        );
+      }
+      for (final page in order) {
+        final section = HelpRules.sectionOf(page);
+        expect(section, switch (page.exercise) {
+          ExerciseType.pushUp => TutorialSection.pushUp,
+          ExerciseType.squat => TutorialSection.squat,
+          null => isIn([TutorialSection.game, TutorialSection.archive]),
+        }, reason: '$page');
+        // The counter above the title names the chip's section.
+        expect(
+          HelpRules.sectionName(page),
+          HelpRules.sectionLabel(section),
+          reason: '$page',
+        );
+      }
+      expect(sections.where((s) => s == TutorialSection.game), hasLength(2));
+      expect(sections.last, TutorialSection.archive);
+      expect(sections.where((s) => s == TutorialSection.archive), hasLength(1));
+    }
+  });
+
   test(
     'no page names RepBot or the bot (RepBot is one arcade character now)',
     () {

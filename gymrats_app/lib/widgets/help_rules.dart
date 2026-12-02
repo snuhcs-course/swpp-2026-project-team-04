@@ -22,6 +22,10 @@ class HelpPage {
 ///
 /// The numbers are the game's, from [battleRules] and [battleDuration];
 /// change them there and the pages follow.
+/// The tutorial's four sections, in the order its chips show them (A24
+/// spec 4.1): the game, each exercise, then 운동일지.
+enum TutorialSection { game, pushUp, squat, archive }
+
 abstract final class HelpRules {
   static int get totalSeconds => battleDuration.inSeconds;
   static int get feverSeconds => battleRules.feverLength.inSeconds;
@@ -60,13 +64,26 @@ abstract final class HelpRules {
     ExerciseType.squat => '스쿼트',
   };
 
-  /// What the counter above the title names: [page]'s exercise, the game on
-  /// the first pages, or 운동일지 on the last (A24).
-  static String sectionName(TutorialPage page) => switch (page.exercise) {
-    final exercise? => exerciseName(exercise),
-    null when page.step == TutorialStep.archive => '운동일지',
-    null => '게임 소개',
+  /// The section [page] belongs to: the game on the first pages, its
+  /// exercise, or 운동일지 on the last (A24).
+  static TutorialSection sectionOf(TutorialPage page) =>
+      switch (page.exercise) {
+        ExerciseType.pushUp => TutorialSection.pushUp,
+        ExerciseType.squat => TutorialSection.squat,
+        null when page.step == TutorialStep.archive => TutorialSection.archive,
+        null => TutorialSection.game,
+      };
+
+  /// A section's name, as its chip and the counter above the title say it.
+  static String sectionLabel(TutorialSection section) => switch (section) {
+    TutorialSection.game => '게임 소개',
+    TutorialSection.pushUp => exerciseName(ExerciseType.pushUp),
+    TutorialSection.squat => exerciseName(ExerciseType.squat),
+    TutorialSection.archive => '운동일지',
   };
+
+  /// What the counter above the title names: [page]'s section.
+  static String sectionName(TutorialPage page) => sectionLabel(sectionOf(page));
 
   /// The words of [page].
   static HelpPage of(TutorialPage page) {
