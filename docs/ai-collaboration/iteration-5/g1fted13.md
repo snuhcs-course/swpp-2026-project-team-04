@@ -703,7 +703,7 @@ These were made from the A5 session at the user's word; their full evidence is i
   and, after the power loss, gave the state check as a numbered list, which made the recovery a checklist.
 
 ### f. Manual fixes and why
-- None: no code was edited by hand in this step. `TODO(Woohyun Song)`: add any hand edits made after the phone check.
+- None: no code was edited by hand in this step, nor after the phone check (the user, 2026-12-03).
 
 ## P8 `codex/iter5-auth-screens` – Redesign the sign-in and sign-up screens (team order #5), 2026-11-25
 
@@ -1258,7 +1258,29 @@ These were made from the A5 session at the user's word; their full evidence is i
 
 ### a. Where AI was used
 - **The hand-off:** `.claude/design/tutorial/SPEC.md` v1.1 and its design bundle (`design/Tut*.dc.html`, `design/ref/`, the figure scripts `design/src/figcore_c.js`, `cam2.js`, `cam3.js`, and 22 confirmed screenshots), local and not committed. The user confirmed the designs on 11/28.
-  - TODO(Woohyun Song): who made the designs and SPEC v1.1, and with which tool (as recorded for A11).
+  - Who made them (Woohyun Song, 2026-11-27 to 11-28):
+    - **The designs:** Woohyun Song made them with Claude on the Claude Design canvas ("GymRats 메인 메뉴 시안",
+      pages "튜토리얼 개선 · 확정안 (C 잉크 실루엣)" and "튜토리얼 그림 시안 · 3장 이후"), over several rounds in one
+      claude.ai chat ("튜토리얼 UI 및 문구 개선"). Woohyun Song gave the requirements; Claude drew the candidates;
+      Woohyun Song chose and asked for changes.
+      - The opening request (11-27): remove RepBot from the words, since it now remains only as one arcade
+        character; redraw the person, which looked unnatural, from about five candidates in different directions,
+        a character style allowed ("제일 괜찮은 이미지를 뽑으려고 하니 다양한 방향으로 시안을 5개 정도 만들어줘"); and
+        match the other pictures to the current app.
+      - Claude drew five figure styles (A app characters, B pictogram, C ink silhouette, D big-head athlete, E flat
+        illustration). Woohyun Song chose C (11-27, "C가 제일 좋아") and asked for three fixes: the squat with both
+        hands together, the right fist wrapped by the left hand, and the setup pose to match the app's; the phone
+        leaning against a wall at about 60–70° for both exercises, with no stand and no angle shown; and the 게임 소개
+        page as two game screenshots, an online battle in play and the arcade lobby or a boss intro, with candidates.
+      - For the pages from 3 on, Claude drew three ways for each item (A game screen and a zoom, B person and the
+        phone's reaction, C game screen large). Woohyun Song picked A for the battle, combo, fever and KO, B for the
+        four grades, and a character's talk for the report.
+      - The last round (11-28): 물렁범 as the talker, the setup silhouette redrawn from the app's coordinates, and
+        the screen frame's words ("1. 물렁범으로 가자. 2. 실루엣 바꾼 것 좋아. 3. 스크린 프레임 글도 동의해.").
+        Woohyun Song then reviewed every final page before the hand-off.
+    - **SPEC v1 and v1.1:** Claude on claude.ai (Claude Opus 5.5) read the team repo's main code and the settled
+      designs and wrote them (v1.1 moved the work folder after A11 merged). The same session made the bundle's 22
+      screenshots. Woohyun Song reviewed the spec.
 - **Planning:** Claude Code (Claude Opus 5.5) added the local A12 step (`ownership.json`), read the spec, the originals and the code, and reported SPEC 9's eight items before any code (Prompt Log, 11-28 01:35). The reading found four points the spec had not foreseen, each asked as a question:
   - The real reject sign's band says '무릎 떼기' (`signLabel`); the design's '무릎을 바닥에서 떼요' is only what a screen reader hears (`koreanMessage`).
   - The game has no '인정!' pill on the camera, only a green frame.
