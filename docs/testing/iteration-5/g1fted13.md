@@ -3075,3 +3075,64 @@ flutter test test/services/feedback/rep_bottom_angles_test.dart test/widgets/rep
 - 6.15 → design_tokens_test '$path uses only design tokens' for `lib/widgets/report_figures.dart`; `flutter analyze` and `flutter test` above
 - 12/2 decision, no row for a part an exercise never measures → feedback_screen_test "each part's pill says 우수 · 표준 · 부족; a squat has no 좌우 균형 row and no part is 템포 (12/2, the user)", 'a push-up whose arms were not seen: 좌우 균형 stays, 측정 안 됨 on a hatched bar', 'a part not measured is a hatched bar with no fill, not a bar at 0'; report_metrics_test 'which axes an exercise has: a squat no 좌우 균형 (12/2)'
 - 12/2 decision, tempo out of the report and the form score → report_metrics_test "no tempo (taken out 12/2): a rep's descent makes no axis and does not move the score", 'is the weighted mean of the axes, out of 100', "the weights stay 0.30, 0.25, 0.20 and 0.15 (tempo's 0.10 taken out 12/2); the score divides by the measured ones", 'a battle kept from before 12/2 is scored by the same rule when shown again: …'; report_coach_line_test "24 counted, none turned down, depth 부족 (the design's example had tempo, taken out 12/2)", 'the largest weight wins: depth, then late hold, then balance (tempo taken out 12/2)'
+
+#### 2026-12-03 · code at commits `9271eb7`, `dce895b` and `fa4993f` (on `origin/main` `7070e24`) · step A24 `feat/iter5-tutorial-archive` (튜토리얼 운동일지 장, assigned by the PM 2026-12-02, due 12/4)
+The tutorial gets a last page, after the squat report, about where the past battles are kept: '지난 판은 운동일지에서' / '홈에서 운동일지를 누르면 다시 볼 수 있어요.', over a picture of home with its 운동일지 row marked and the journal's 전체 and 경기 tabs (design `A24S`). The PM's card asked to put it in an existing page if possible; the user chose a new page after comparing drafts, so the report page keeps its picture and words. The server, the storage and the game's rules are unchanged.
+
+- **The page:** a new `TutorialStep.archive` told for no exercise, appended after both exercises and counted as its own group (운동일지, one dot); the 게임 소개 pages stay 1 / 2 and 2 / 2. Its picture keeps the exercises' 316 × 248 board, so with the first run's hint its words stay above the dots at 360 × 780. The squat report now says 다음; 완료 and the first run's hint move to the new page.
+- **The picture:** three phones of the game page's frame (`TutorialScreenshot`, now with a width value, 102 here; 130 by default), each the app's own screen drawn from fixed sample data, held still, untappable, with no store, network or Provider. Home's profile chip and title and the journal's header are private to their screens, so they are drawn with the same tokens (those files untouched). The frame's 12 corners and the game page's tags are the user's decision of 12/3 (원본과 다름, 게임 소개 1장의 부품을 따름).
+- **Telemetry (P17):** `pages_total` is 24 from this build; the first 23 pages keep their `last_page` numbers; `completed` comes only from 완료 on the new last page, so closing on the squat report is now `skipped` with `last_page` 23.
+
+Commands, in `gymrats_app/` on Windows:
+
+```sh
+cd gymrats_app
+flutter pub get
+flutter analyze
+flutter test
+flutter test test/models/tutorial_page_test.dart test/viewmodels/tutorial_viewmodel_test.dart \
+  test/widgets/help_rules_test.dart test/widgets/help_pictures_test.dart \
+  test/screens/help_screen_test.dart test/widgets/tutorial_archive_test.dart \
+  test/widgets/tutorial_welcome_test.dart test/design_tokens_test.dart
+# the changed files' coverage (this PC cannot run the whole suite with --coverage)
+flutter test --coverage test/models/tutorial_page_test.dart test/viewmodels/tutorial_viewmodel_test.dart \
+  test/widgets/help_rules_test.dart test/widgets/help_pictures_test.dart \
+  test/screens/help_screen_test.dart test/widgets/tutorial_archive_test.dart test/widgets/tutorial_welcome_test.dart
+```
+
+- **Tests:**
+  - `flutter analyze` found no issues.
+  - The full `flutter test` on `dce895b`: 6112 passed, 0 failed, 10 skipped (the suite's usual skips; none in this change); `9271eb7` alone: 6102 passed, 0 failed, 10 skipped.
+  - On `fa4993f` (one test that could not fail removed, review run 1): two full runs each had real-time failures in `test/services/online/online_battle_integration_test.dart` (P12's setup-time group, not changed here), the second 6108 passed, 3 failed, 10 skipped, one reading "Expected: 2400–2750, Actual: 2293" (a measured time outside its window). Another worktree's build ran on this PC at the time. That file alone: 84 passed, 0 failed. A third full run: 6111 passed, 0 failed, 10 skipped.
+  - Reviewer subagent: run 1 CHANGES_REQUESTED on `dce895b` (a missing design-doc-changes record; a test that could not fail, removed in `fa4993f`), run 2 APPROVE on `fa4993f`.
+  - No fake was added: the picture needs none, and the help screen's telemetry tests use the existing in-memory `Telemetry`.
+- **Coverage of the changed files** (the run above, 2026-12-03): `tutorial_page.dart` 100%, `tutorial_viewmodel.dart` 100%, `help_rules.dart` 100%, `help_pictures.dart` 100%, `help_screen.dart` 99.5%, `tutorial_archive.dart` 99.0% (the empty tap callback's body and the switch's default), `tutorial_welcome.dart` 97.7% (unchanged lines). The per-layer numbers come from the PR's CI comment "Tests and coverage (GitHub Actions)" after the push.
+- **Changed existing tests:** only where the 24th page changed what they expect; what they checked is kept.
+  - P17 송현우's `tutorial_viewmodel_test`, under the A24 exception line (선조치 후보고): 23 pages became 24 (22 became 23 with Average off), the last page is the 운동일지 page, `positionOf(23)` is (1, 1), `pages_total` is 24; one case added (closing on the squat report is skipped at 23).
+  - My own: `tutorial_page_test` (the step list ends with `archive`), `help_rules_test` (the last title, `sectionName` now takes the page, the design table has 24 rows), `help_screen_test` (the walk-through counts each page in its section; the label and dot checks look outside the picture, which has its own 운동일지 words and tab segments).
+- **Phone check:** to come (SPEC 8's A24 items, on the user's phone); the result is written here before the push.
+- **Screenshots:** rendered from the branch's widgets at `dce895b` by a temporary widget test kept outside the repo (360 × 780 at pixel ratio 1.5 = 540 × 1170 px, the app's fonts and light theme, the picture's fixed sample data). They are not phone photos and have no status bar. Every saved PNG was checked to have no transparent pixel, and each was looked at against its board (`A24S`, `A24Sf`, `A24N`): the page's words, one dot, both tabs off, 완료; the hint without 건너뛰기 on the first run; 스쿼트 10 / 10 with 다음. Not changed here: 완료 shows the app's arrow where the boards draw a check (the current last page does the same), and the home phone's 환경설정 row sits partly under the 홈 tag because no navigation bar is drawn.
+
+![운동일지 장](../../images/testing/a24-tutorial-archive/01-archive-page.png) ![운동일지 장, 첫 실행](../../images/testing/a24-tutorial-archive/02-archive-page-first-run.png) ![스쿼트 리포트 장의 다음](../../images/testing/a24-tutorial-archive/03-squat-report-next.png)
+
+*From the left: the 운동일지 page opened from home's '?', the same page on the first run, the squat report page now with 다음.*
+
+| Layer | File | What it covers |
+|---|---|---|
+| Model | `test/models/tutorial_page_test.dart` (updated) | the steps end with `archive`; `TutorialPage.archive` has no exercise |
+| ViewModel | `test/viewmodels/tutorial_viewmodel_test.dart` (updated) | 24 pages with the 운동일지 page last, push-up 11 and squat 10, 23 with Average off; the squat report no longer last; `positionOf` 1 / 2, 2 / 2 and 1 / 1; `pages_total` 24; 완료 completed on the last page; leaving on the squat report skipped at 23 |
+| View | `test/widgets/help_rules_test.dart` (updated) | the 운동일지 page's title and line, its section name; the design table of 24 pages |
+| View | `test/widgets/help_pictures_test.dart` (updated) | the 운동일지 picture, its screen-reader name, the 316 × 248 board |
+| View | `test/screens/help_screen_test.dart` (updated) | the walk-through to the 운동일지 page; its label, one dot, neither tab chosen, 완료; a tab still jumps; the squat report's 다음 and 건너뛰기; the first run's hint on the last page alone; at 360 × 780 the words above the dot and no scrolling; telemetry skipped at 23 of 24 |
+| View | `test/widgets/tutorial_archive_test.dart` (new) | three 102 × 216 phones of the game page's frame at (8, 6), (112, 6), (212, 6); the tags' colours and places; the arrow disc; the screen-reader name; no tickers, reduced motion, no taps; home's '?', hellohello, GYMMOUSE, the mouse and four rows; the 운동일지 row's mark box; the 전체 tab's cards; the 경기 tab's days from 어제 with '3기록', the sample opponents and three crowns |
+| Design | `test/design_tokens_test.dart` (updated) | `tutorial_archive.dart` uses only tokens |
+
+### Acceptance criteria → tests (SPEC 7; the step is not in the local task.md)
+- 7.1 Page list → tutorial_viewmodel_test 'the two game pages, then every push-up page, then every squat page, in battle order, then the 운동일지 page (A24)', 'with Average turned off, push-ups have no average page either'
+- 7.2 Numbers → tutorial_viewmodel_test 'counts pages per exercise, as "푸시업 3 / 11" does'; help_rules_test 'the 운동일지 page: named 운동일지 above its title, its own words (A24 spec 4)'; help_screen_test 'page 2 about the game: …', 'from home: 운동일지 above its title, one dot, neither tab chosen, the archive picture, and 완료'
+- 7.3 Words → help_rules_test 'the 운동일지 page: …', 'the 24 pages say what the A12 design says (TutX PAGES), with the A13 page 2 and the A24 last page'
+- 7.4 Screen → help_screen_test 'from home: 운동일지 above its title, …', 'the squat report is no longer last: 다음, and after sign-up 건너뛰기 without the hint', 'after sign-up the hint is on the 운동일지 page alone', 'at 360×780 after sign-up its words stay above the dots and the page does not scroll'
+- 7.5 Picture → tutorial_archive_test "three phones of the game page's frame, 102 wide, at the design's places, drawn without errors and without a Provider", "the game page's tags: …", 'named for a screen reader as the design names it', '경기: 경기 chosen, the chips, three days from 어제 with the sample opponents, crowns where a best was raised'
+- 7.6 Telemetry → tutorial_viewmodel_test 'opening records the start with the page count, once', '완료 on the last page is completed with that page', 'leaving on the squat report, now one before the last, is skipped at page 23 (A24)'; help_screen_test 'closing on the squat report, no longer last, is skipped at page 23 of 24 (A24)'
+- 7.7 Tokens → design_tokens_test '$path uses only design tokens' for `lib/widgets/tutorial_archive.dart`
+- 7.8 → `flutter analyze` and `flutter test` above

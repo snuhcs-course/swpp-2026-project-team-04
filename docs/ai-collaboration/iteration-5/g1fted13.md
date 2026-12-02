@@ -1794,3 +1794,47 @@ These were made from the A5 session at the user's word; their full evidence is i
 - Turn SPEC's acceptance list into tests before the first review; both PR 2 reviews stopped on tests SPEC named.
 - Test a figure at the ends of its input, not only at the design's numbers.
 - Check a score's rule against how the phone measures its input: tempo assumed a whole descent and got the middle half.
+
+## A24 `feat/iter5-tutorial-archive` – 튜토리얼 운동일지 장 (assigned by the PM 12/2, due 12/4; run at the same time as A23 in a second worktree), 2026-12-03
+
+### a. Where AI was used
+- **The plan:** Claude Code (Claude Opus 5.5) read SPEC v1.1 sections 0 and 4–11, the six `A24*` designs and the tutorial, home and journal code. It added the local step A24 (n 29) and two exception lines for 송현우's `tutorial_viewmodel.dart` and its test. Its plan report then listed where the spec, the originals and the current app differ (the phone size, the screen-reader name, the 11.28 day's word, the avatar, the system bars). It also asked one question: the original's phone corners and tags, or the game page's parts.
+- **The code and tests:** Claude Code wrote all of it, in three commits.
+  - `9271eb7`: `lib/widgets/tutorial_archive.dart` (the picture: three phones, the arrow, the tags; home and the journal's two tabs drawn from the app's widgets and fixed sample data), a width value for `TutorialScreenshot`, the game page's tag made public, and `test/widgets/tutorial_archive_test.dart`.
+  - `dce895b`: `TutorialStep.archive`, `pagesFor` and `positionOf` in `tutorial_viewmodel.dart` (telemetry code unchanged), the page's words and section name, its picture and board size, the help screen's label and dots, and the changed tests.
+  - `fa4993f`: the test that could not fail removed (review run 1).
+- **Screenshots:** Claude Code rendered the three images from `HelpScreen` with a capture test in a scratchpad package (the repo's guard refused a capture file inside `test/`), checked each PNG's alpha and compared them with `A24S`, `A24Sf` and `A24N`.
+- **Review:** the reviewer subagent (Claude Code) read the diff twice: run 1 asked for changes (the new file and public API missing from the local design-doc-changes record; a test that could not fail), run 2 approved `fa4993f`. A widget importing a screen's painter was accepted and is noted in the PR.
+- **Not done by AI:**
+  - PM 한상우 assigned the task on 12/2.
+  - Woohyun Song chose a new page over the existing one (12/2, after comparing drafts) and decided, on 12/3, that the phones and tags follow the game page's parts, not the original.
+
+### b. Prompt history (representative; the input prompts are in the Prompt Log)
+- [Woohyun Song, 12-03] "이번 세션에서는 Iteration 5의 A24를 한다. PM 상우가 12/2 밤에 나(송우현, g1fted13)에게 배정했다."
+- [Woohyun Song, 12-03] "질문(폰 모서리와 이름표)에 대한 답: 명세대로 게임 소개 1장의 부품을 그대로 써. 원본의 모서리 16과 Black Han Sans 이름표는 시안을 그릴 때 생긴 차이라 따르지 않아. 같은 튜토리얼 안의 폰 그림 두 장이 같은 모양이어야 해."
+- [Woohyun Song, 12-03] "스크린샷은 계획대로 만들고, 투명 픽셀 검사와 원본 대조 결과를 커밋 3 전에 알려 줘."
+
+### c. What AI did well
+- **The app's own widgets, not a drawing of them:** the three phones use 16 of the app's widgets (home's menu rows, backdrop and character; the journal's tabs, cards, chips, day heads and rows) with fixed sample data, so the picture follows the app when those widgets change. Only the parts private to `home_screen.dart` and `history_screen.dart` were drawn again, leaving those files untouched.
+- **Sample data that agrees with itself:** the 전체 tab's week (2판, 16.5회, 버티기 0회) is the 경기 tab's two battles of 11.30 (24 and 9 reps); the hold is on 11.28, the week before. Seen on 12/1, the first day reads 어제 11.30 (월) as the original does.
+- **The other file's owner kept in view:** in 송현우's `tutorial_viewmodel.dart` only the page order and the position changed; the plan named the telemetry's new reading before any code (`pages_total` 24, the first 23 pages' `last_page` unchanged, closing on the squat report now skipped at 23), and a test pins it.
+- **Differences found before the code:** the plan report listed where the spec and the original disagree (the phone size, the corners, the tags, the screen-reader name), so the user decided them once instead of in a review.
+
+### d. Hallucinations / errors
+- **Shell quoting, again:** a Python edit run through Bash turned `exercises\'` into `exercises'` in a test name, which broke the Dart file; a sed fix failed the same way, and the Edit tool fixed it. A heredoc for the notes failed to parse; the text went to a file.
+- **A capture that kept the last page's state:** the second screenshot reused the first `HelpScreen`'s state, so it opened on the last page and could not find 다음. Each render now gets a new key.
+- **A test that could not fail:** a 'sample data is made once' test compared a `static final` with itself. The reviewer's run 1 caught it; `fa4993f` removed it.
+- **A wrong count in a draft of this note:** it said the 전체 tab's figures came from six battles; checking the sample data showed the week (from Monday 11.30) holds two. Caught before commit.
+
+### e. Prompt revisions
+- **Which wins, the spec or the original:**
+  - Before (the session's opening prompt): "명세의 숫자와 원본이 다르면 원본이 맞다."
+  - After (Woohyun Song, 12/3): "명세대로 게임 소개 1장의 부품을 그대로 써. 원본의 모서리 16과 Black Han Sans 이름표는 시안을 그릴 때 생긴 차이라 따르지 않아."
+  - Why it worked: the first rule could not settle a spec line that names a part ("`TutorialScreenshot`과 같은 틀") against an original drawn with other numbers. The plan report asked about that one case, and the answer named the part and why, so the rest of the plan stayed as reported.
+
+### f. Manual fixes and why
+- **Code:** none. No code was edited by hand, so there are no manual-fix markers.
+- **Prompt Log:** added by the session export before the push.
+
+### Takeaway
+- Ask about the spec's named parts against the original in the plan report; one answer covered every phone and tag.
