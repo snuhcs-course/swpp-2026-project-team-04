@@ -16,16 +16,16 @@ class HelpPage {
   bool get hasBody => body.isNotEmpty;
 }
 
+/// The tutorial's four sections, in the order its chips show them (A24
+/// spec 4.1): the game, each exercise, then 운동일지.
+enum TutorialSection { game, pushUp, squat, archive }
+
 /// Everything the tutorial says, in one place (team chat 2026-11-14: one
 /// picture and one line a page, the game rules only; A12 spec 2 words).
 /// No page names RepBot or the bot: RepBot is now one arcade character.
 ///
 /// The numbers are the game's, from [battleRules] and [battleDuration];
 /// change them there and the pages follow.
-/// The tutorial's four sections, in the order its chips show them (A24
-/// spec 4.1): the game, each exercise, then 운동일지.
-enum TutorialSection { game, pushUp, squat, archive }
-
 abstract final class HelpRules {
   static int get totalSeconds => battleDuration.inSeconds;
   static int get feverSeconds => battleRules.feverLength.inSeconds;

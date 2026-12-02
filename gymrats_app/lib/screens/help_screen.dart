@@ -271,7 +271,7 @@ class _SectionChips extends StatelessWidget {
 
   static const _height = 40.0;
   static const _tapHeight = kMinInteractiveDimension;
-  static const _side = 12.0;
+  static const _side = AppSpacing.s12;
   static const _corner = 20.0;
   static const _edge = 1.5;
   static const _chosenEdge = 2.0;
