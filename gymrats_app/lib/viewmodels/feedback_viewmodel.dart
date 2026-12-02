@@ -36,6 +36,12 @@ enum FeedbackPhase {
 /// view model with the analyzer's own rules, so the cards and the chart
 /// sentences never disagree. Numbers stay in their own units; the screen
 /// rounds them and adds the words.
+///
+/// One known limit (A20, the user's decision of 12/2): the elbow section's
+/// arm means are the counted reps' bottom angles (SPEC 4.5), while the
+/// arm-balance cards use the analyzer's whole-movement verdict, so in a
+/// rare round they can point different ways. The section's own sentence
+/// is said only when it agrees with its means ([elbowVerdict]).
 class FormFeedback {
   const FormFeedback({
     required this.findings,
