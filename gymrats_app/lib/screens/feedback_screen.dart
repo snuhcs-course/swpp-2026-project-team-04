@@ -24,9 +24,10 @@ import '../widgets/feedback_parts.dart';
 import '../widgets/form_fault_clip.dart';
 
 /// The post-game report of one battle (P14, design D-3): the form score, the
-/// five-axis form analysis against the recent battles, the counted reps and
-/// the estimated calories and lifted weight, the highlights, the trend and
-/// the coach's line. 자세 분석 자세히 보기 opens the evidence ([FeedbackDetailScreen]).
+/// form analysis by part (four, three for a squat, since 12/2) against the
+/// recent battles, the counted reps and the estimated calories and lifted
+/// weight, the highlights, the trend and the coach's line. 자세 분석 자세히
+/// 보기 opens the evidence ([FeedbackDetailScreen]).
 ///
 /// It draws what [FeedbackViewModel] made of [report] and only words it.
 /// Opened with only a report (the result screen's route), it makes that view

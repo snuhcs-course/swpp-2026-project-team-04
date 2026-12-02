@@ -73,9 +73,10 @@ enum ReportPace {
 }
 
 /// Everything the post-game report measures of one battle (P14): the form
-/// score from five axes, the estimated calories and lifted weight, and how
-/// the reps were spread. Comparisons with recent battles are by counts
-/// (user, 2026-11-26: no endurance index).
+/// score from its axes (four, three for a squat, since 12/2), the estimated
+/// calories and lifted weight, and how the reps were spread. Comparisons
+/// with recent battles are by counts (user, 2026-11-26: no endurance
+/// index).
 ///
 /// The numbers come from the reps the judge already kept; nothing here
 /// judges a rep again. Axes that could not be measured are left out of the
