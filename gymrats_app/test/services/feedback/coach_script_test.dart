@@ -63,11 +63,7 @@ const _sevenFixes = [
   ('depth_loss', ExerciseType.pushUp, '지치면 속도를 줄이더라도 매번 같은 깊이까지 내려가라범!'),
   ('fast_descent', ExerciseType.pushUp, '떨어지듯 내려가지 말고, 팔과 몸에 힘을 유지한 채 내려가라범!'),
   ('elbow_flare', ExerciseType.pushUp, '팔꿈치를 옆이 아니라 몸통 쪽으로 접어라범!'),
-  (
-    'hand_width',
-    ExerciseType.pushUp,
-    '손을 어깨보다 조금만 넓게 짚어라범! 너무 넓으면 어깨에 부담이 커진다범!',
-  ),
+  ('hand_width', ExerciseType.pushUp, '어깨에 부담이 가지 않게 손을 어깨너비보다 조금만 넓게 짚어라범!'),
   ('head_lead', ExerciseType.pushUp, '고개만 숙이지 말고, 가슴과 같이 내려가라범!'),
 ];
 
@@ -1086,8 +1082,8 @@ void main() {
     });
 
     test('every line of every branch, for every character: the ending only '
-        'right after "다" or "라" and right before "!", once (once a sentence '
-        'in a fix of two), never before "?", and no other character\'s '
+        'right after "다" or "라" and right before "!", at most once, never '
+        'before "?", and no other character\'s '
         'ending', () {
       for (final MapEntry(key: id, value: ending) in _endings.entries) {
         final branches = <String>{};
@@ -1104,10 +1100,7 @@ void main() {
             final text = line.text;
             final reason = '$id, $name: "$text"';
             final count = ending.allMatches(text).length;
-            final twice = CoachFix.byCode.values.any(
-              (said) => said.length == 2 && text.contains(said.first),
-            );
-            expect(count, lessThanOrEqualTo(twice ? 2 : 1), reason: reason);
+            expect(count, lessThanOrEqualTo(1), reason: reason);
             expect(
               RegExp('[다라]$ending!').allMatches(text).length,
               count,
@@ -1646,16 +1639,17 @@ void main() {
         expect(CoachFix.byCode, contains(code), reason: code);
       }
       for (final exercise in ExerciseType.values) {
-        expect(CoachFix.sentencesOf('depth_loss', exercise), isNotNull);
+        expect(CoachFix.sentenceOf('depth_loss', exercise), isNotNull);
       }
-      for (final said in [
+      // One sentence each, an order, so the ending comes once (the user,
+      // 12/3).
+      for (final s in [
         ...CoachFix.byCode.values,
         ...CoachFix.depthLoss.values,
       ]) {
-        for (final s in said) {
-          expect(s, matches(RegExp(r'[다라]$')), reason: s);
-          expect(s, isNot(contains('요')), reason: s);
-        }
+        expect(s, matches(RegExp(r'라$')), reason: s);
+        expect(s, isNot(contains(RegExp(r'[.!?]'))), reason: s);
+        expect(s, isNot(contains('요')), reason: s);
       }
     });
 

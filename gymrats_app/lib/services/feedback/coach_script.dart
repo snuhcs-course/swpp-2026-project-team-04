@@ -266,38 +266,39 @@ class CoachVoice {
 
 /// How a character says an issue's fix (phone check 12/3). The analyzer's
 /// fix is the report's polite '-요' sentence; the coach talks in 반말, so
-/// it says its own sentences per issue code, each an order in '-라'
-/// ([CoachVoice.command]) or a statement in '-다' ([CoachVoice.exclaim]).
+/// it says its own sentence per issue code, an order in '-라'
+/// ([CoachVoice.command]). One sentence each, so the ending comes once
+/// (the user, 12/3).
 abstract final class CoachFix {
-  /// The coach's sentences per issue code, without the ending.
-  static const byCode = <String, List<String>>{
-    'imbalance': ['손을 어깨 바로 아래 같은 거리에 두고, 양손에 체중을 똑같이 실어라'],
-    'fast_descent': ['떨어지듯 내려가지 말고, 팔과 몸에 힘을 유지한 채 내려가라'],
-    'elbow_flare': ['팔꿈치를 옆이 아니라 몸통 쪽으로 접어라'],
-    'hand_width': ['손을 어깨보다 조금만 넓게 짚어라', '너무 넓으면 어깨에 부담이 커진다'],
-    'head_lead': ['고개만 숙이지 말고, 가슴과 같이 내려가라'],
-    'reject.insufficientDepth': ['가슴이 바닥에 가까워질 때까지 내려간 뒤 올라와라'],
-    'reject.incompleteExtension': ['올라올 때 팔꿈치를 끝까지 펴고 다음 회로 넘어가라'],
-    'reject.shouldersNotLevel': ['양손 위치를 맞추고 한쪽으로 기울지 않게 내려가라'],
-    'reject.tooFast': ['내려가고 올라오는 데 각각 반 박자씩 써라'],
-    'reject.kneesDown': ['무릎을 펴고 발끝으로 버티고, 힘들면 횟수를 줄여라'],
-    'reject.armsStraight': ['등을 둥글게 말고, 엉덩이를 낮춘 채 팔을 굽혀 내려가라'],
-    'reject.bellyDown': ['배와 엉덩이에 힘을 줘 몸을 일자로 들고 내려가라'],
-    'reject.notFloorPushUp': ['벽이나 높은 곳 말고 바닥에 손을 짚고 해라'],
-    'reject.phoneMoved': ['폰을 세워 두고, 흔들리지 않게 고정한 뒤 해라'],
-    'reject.shallowSquat': ['엉덩이를 뒤로 빼며 허벅지가 바닥과 나란해질 때까지 앉아라'],
-    'reject.standUpFully': ['다음 회로 가기 전에 무릎과 엉덩이를 끝까지 펴고 일어나라'],
+  /// The coach's sentence per issue code, without the ending.
+  static const byCode = <String, String>{
+    'imbalance': '손을 어깨 바로 아래 같은 거리에 두고, 양손에 체중을 똑같이 실어라',
+    'fast_descent': '떨어지듯 내려가지 말고, 팔과 몸에 힘을 유지한 채 내려가라',
+    'elbow_flare': '팔꿈치를 옆이 아니라 몸통 쪽으로 접어라',
+    'hand_width': '어깨에 부담이 가지 않게 손을 어깨너비보다 조금만 넓게 짚어라',
+    'head_lead': '고개만 숙이지 말고, 가슴과 같이 내려가라',
+    'reject.insufficientDepth': '가슴이 바닥에 가까워질 때까지 내려간 뒤 올라와라',
+    'reject.incompleteExtension': '올라올 때 팔꿈치를 끝까지 펴고 다음 회로 넘어가라',
+    'reject.shouldersNotLevel': '양손 위치를 맞추고 한쪽으로 기울지 않게 내려가라',
+    'reject.tooFast': '내려가고 올라오는 데 각각 반 박자씩 써라',
+    'reject.kneesDown': '무릎을 펴고 발끝으로 버티고, 힘들면 횟수를 줄여라',
+    'reject.armsStraight': '등을 둥글게 말고, 엉덩이를 낮춘 채 팔을 굽혀 내려가라',
+    'reject.bellyDown': '배와 엉덩이에 힘을 줘 몸을 일자로 들고 내려가라',
+    'reject.notFloorPushUp': '벽이나 높은 곳 말고 바닥에 손을 짚고 해라',
+    'reject.phoneMoved': '폰을 세워 두고, 흔들리지 않게 고정한 뒤 해라',
+    'reject.shallowSquat': '엉덩이를 뒤로 빼며 허벅지가 바닥과 나란해질 때까지 앉아라',
+    'reject.standUpFully': '다음 회로 가기 전에 무릎과 엉덩이를 끝까지 펴고 일어나라',
   };
 
   /// 'depth_loss' has a fix per exercise, as in the analyzer.
-  static const depthLoss = <ExerciseType, List<String>>{
-    ExerciseType.squat: ['지쳐도 속도를 줄이고, 매번 허벅지가 바닥과 나란해질 때까지 앉아라'],
-    ExerciseType.pushUp: ['지치면 속도를 줄이더라도 매번 같은 깊이까지 내려가라'],
+  static const depthLoss = <ExerciseType, String>{
+    ExerciseType.squat: '지쳐도 속도를 줄이고, 매번 허벅지가 바닥과 나란해질 때까지 앉아라',
+    ExerciseType.pushUp: '지치면 속도를 줄이더라도 매번 같은 깊이까지 내려가라',
   };
 
-  /// The coach's sentences for [code] in [exercise]; null for a code not
+  /// The coach's sentence for [code] in [exercise]; null for a code not
   /// in the table.
-  static List<String>? sentencesOf(String? code, ExerciseType exercise) =>
+  static String? sentenceOf(String? code, ExerciseType exercise) =>
       code == 'depth_loss' ? depthLoss[exercise] : byCode[code];
 
   /// [issue]'s fix as [voice] says it: none without the analyzer's fix,
@@ -308,12 +309,9 @@ abstract final class CoachFix {
     CoachVoice voice,
   ) {
     if (issue.fix == null) return null;
-    final said = sentencesOf(issue.code, exercise);
+    final said = sentenceOf(issue.code, exercise);
     if (said == null) return issue.fix;
-    return [
-      for (final s in said)
-        s.endsWith('라') ? voice.command(s) : voice.exclaim(s),
-    ].join(' ');
+    return voice.command(said);
   }
 }
 

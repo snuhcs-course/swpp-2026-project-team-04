@@ -306,7 +306,7 @@ void main() {
       (
         'hand_width',
         ExerciseType.pushUp,
-        '손을 어깨보다 조금만 넓게 짚어라범! 너무 넓으면 어깨에 부담이 커진다범!',
+        '어깨에 부담이 가지 않게 손을 어깨너비보다 조금만 넓게 짚어라범!',
       ),
       ('head_lead', ExerciseType.pushUp, '고개만 숙이지 말고, 가슴과 같이 내려가라범!'),
     ];
