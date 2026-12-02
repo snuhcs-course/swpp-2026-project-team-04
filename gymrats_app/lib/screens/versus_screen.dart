@@ -82,7 +82,7 @@ class VersusScreen extends StatefulWidget {
 
   /// Closes the safety warning by itself after this long. Online matches
   /// set it, since the server's time to get ready keeps running; null waits
-  /// for 확인.
+  /// for 알겠어요.
   final Duration? warningAutoClose;
 
   /// Online matches (A6): instead of the 자세 세팅 시작 button, count down
@@ -155,7 +155,7 @@ class _VersusScreenState extends State<VersusScreen>
   /// Shows the safety warning until it is seen, unless the settings say
   /// this match goes without it. Back on it asks whether to leave, as back
   /// on this screen does; staying shows it again. Removed any other way (a
-  /// logout closes every screen), it asks nothing. Seen to its end (확인,
+  /// logout closes every screen), it asks nothing. Seen to its end (알겠어요,
   /// or online by itself), it counts as seen in the settings.
   Future<void> _warn() async {
     if (!mounted) return;

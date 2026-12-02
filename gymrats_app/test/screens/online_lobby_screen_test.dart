@@ -264,7 +264,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       session.found();
       await tester.pumpAndSettle();
-      // The safety warning comes first; 확인 closes it before its countdown.
+      // The safety warning comes first; 알겠어요 closes it before its countdown.
       expect(find.text('5초 뒤 자동으로 닫혀요'), findsOneWidget);
       await tester.tap(find.text('알겠어요'));
       await tester.pumpAndSettle();
