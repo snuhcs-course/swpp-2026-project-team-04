@@ -1,35 +1,37 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'safe_warning_picture.dart';
 
 /// Reminds the player not to overdo it, once a match is found and before
-/// the pose setup: a picture of a push-up done too hard, then 무리하지 마세요
-/// and a lime 확인 button.
+/// the pose setup: the player's character sweating at its exercise
+/// ([SafeWarningPicture]), then 무리는 금물! and a lime 알겠어요 button
+/// (A25, design `SfF` and `SfFoff`).
 ///
-/// Pops true on 확인. With [autoClose] (online matches) it also closes by
-/// itself, counting down on the button, and pops true, because the server
-/// cancels a match whose players are not ready in time. Back pops false, so
-/// the screen below can ask whether to leave; a tap outside does nothing.
-/// Under the button a line says what happens next (copy of sketch A; the
-/// online line names the seconds left).
+/// Pops true on 알겠어요. With [autoClose] (online matches) it also closes
+/// by itself and pops true, because the server cancels a match whose
+/// players are not ready in time. Back pops false, so the screen below can
+/// ask whether to leave; a tap outside does nothing. Under the button a
+/// line says what happens next; online it counts the seconds left (the
+/// button shows no count).
 class SafeWarningDialog extends StatefulWidget {
-  const SafeWarningDialog({super.key, this.autoClose});
+  const SafeWarningDialog({super.key, this.autoClose, this.characterId});
 
-  /// How long it stays open at most, in whole seconds; null waits for 확인.
+  /// How long it stays open at most, in whole seconds; null waits for
+  /// 알겠어요.
   final Duration? autoClose;
 
-  /// What a screen reader says for the picture ([SafeWarningPicturePainter]).
-  static const pictureLabel = '팔을 깊게 굽힌 채 무리하다 팔꿈치를 다친 모습';
+  /// The player's character, drawn in the picture; null draws the default.
+  final String? characterId;
 
   @override
   State<SafeWarningDialog> createState() => _SafeWarningDialogState();
 }
 
 class _SafeWarningDialogState extends State<SafeWarningDialog> {
-  /// The ink edge of 확인.
+  /// The ink edge of 알겠어요.
   static const _edge = 2.0;
 
   Timer? _tick;
@@ -37,7 +39,7 @@ class _SafeWarningDialogState extends State<SafeWarningDialog> {
   /// Seconds left on the countdown; null without [SafeWarningDialog.autoClose].
   int? _secondsLeft;
 
-  /// Set once it has popped, so 확인 and the countdown never pop twice.
+  /// Set once it has popped, so 알겠어요 and the countdown never pop twice.
   bool _closed = false;
 
   @override
@@ -102,10 +104,10 @@ class _SafeWarningDialogState extends State<SafeWarningDialog> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const _Picture(),
+                SafeWarningPicture(characterId: widget.characterId),
                 const SizedBox(height: AppSpacing.s20),
                 Text(
-                  '무리하지 마세요',
+                  '무리는 금물!',
                   textAlign: TextAlign.center,
                   style: text.headlineSmall,
                 ),
@@ -114,7 +116,7 @@ class _SafeWarningDialogState extends State<SafeWarningDialog> {
                 // inside a word.
                 _KeepLines(
                   child: Text(
-                    '무리해서 운동하면 몸을 다칠 수 있어요.\n몸 상태를 살피며 플레이해 주세요.',
+                    '숨이 차거나 아프면\n바로 멈춰요.',
                     textAlign: TextAlign.center,
                     style: text.bodyLarge?.copyWith(
                       color: AppColors.textSecondary,
@@ -137,13 +139,13 @@ class _SafeWarningDialogState extends State<SafeWarningDialog> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  child: Text(left == null ? '확인' : '확인 ($left)'),
+                  child: const Text('알겠어요'),
                 ),
                 const SizedBox(height: AppSpacing.s12),
                 _KeepLines(
                   child: Text(
                     left == null
-                        ? '확인을 누르면 자세 세팅을 시작할 수 있어요'
+                        ? '알겠어요를 누르면 자세 세팅을 시작해요'
                         : '$left초 뒤 자동으로 닫혀요',
                     textAlign: TextAlign.center,
                     style: text.bodyMedium?.copyWith(
@@ -177,182 +179,13 @@ class _KeepLines extends StatelessWidget {
   }
 }
 
-/// The picture ([SafeWarningPicturePainter]) on a box a step lighter than
-/// the dialog, read as one picture by a screen reader.
-class _Picture extends StatelessWidget {
-  const _Picture();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.cardHigh,
-        borderRadius: BorderRadius.all(Radius.circular(AppRadius.small)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s8),
-        child: Center(
-          child: Semantics(
-            container: true,
-            image: true,
-            label: SafeWarningDialog.pictureLabel,
-            child: const CustomPaint(
-              size: SafeWarningPicturePainter.size,
-              painter: SafeWarningPicturePainter(),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The safety picture of the design (`BMatchFound.dc.html`, its 240 x 150
-/// SVG): a push-up done too hard, the arms bent deep, an impact star at the
-/// elbow. Lines in [AppColors.line] on the light box; the head a white
-/// circle with a [AppColors.line] edge; the star [AppColors.warning] with an
-/// ink edge. The numbers are the SVG's, in its own points. A box of another
-/// size draws it as the SVG's view box does: scaled the same both ways, as
-/// large as fits, in the middle (the dialog is 232 wide on a 360 phone).
-class SafeWarningPicturePainter extends CustomPainter {
-  const SafeWarningPicturePainter();
-
-  /// The SVG's view box, and the size the dialog draws it at.
-  static const size = Size(240, 150);
-
-  /// `M16 132 H224`, 4 wide, round ends.
-  static const floor = (start: Offset(16, 132), end: Offset(224, 132));
-  static const floorWidth = 4.0;
-
-  /// The body, `M80 100 L150 112 L206 127`, 9 wide, round.
-  static const body = [Offset(80, 100), Offset(150, 112), Offset(206, 127)];
-  static const bodyWidth = 9.0;
-
-  /// The bent arm, `M84 102 L104 116 L86 128`, 7 wide, round.
-  static const arm = [Offset(84, 102), Offset(104, 116), Offset(86, 128)];
-  static const armWidth = 7.0;
-
-  /// The head, `circle cx 60 cy 92 r 13`, white with a 3 wide edge.
-  static const head = (center: Offset(60, 92), radius: 13.0);
-  static const headEdge = 3.0;
-
-  /// The two sweat drops, `M42 60 q5 7 0 11 q-5 -4 0 -11 z` and
-  /// `M30 74 q4 6 0 9 q-4 -3 0 -9 z`, in absolute points: from the top,
-  /// curving out to the right to the bottom and back on the left.
-  static const drops = [
-    (
-      top: Offset(42, 60),
-      right: Offset(47, 67),
-      bottom: Offset(42, 71),
-      left: Offset(37, 67),
-    ),
-    (
-      top: Offset(30, 74),
-      right: Offset(34, 80),
-      bottom: Offset(30, 83),
-      left: Offset(26, 80),
-    ),
-  ];
-
-  /// The impact star's 12 corners, with a 1.5 wide ink edge.
-  static const star = [
-    Offset(106, 95),
-    Offset(109, 104.8),
-    Offset(119, 102.5),
-    Offset(112, 110),
-    Offset(119, 117.5),
-    Offset(109, 115.2),
-    Offset(106, 125),
-    Offset(103, 115.2),
-    Offset(93, 117.5),
-    Offset(100, 110),
-    Offset(93, 102.5),
-    Offset(103, 104.8),
-  ];
-  static const starEdge = 1.5;
-
-  static Path _line(List<Offset> points) {
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    for (final point in points.skip(1)) {
-      path.lineTo(point.dx, point.dy);
-    }
-    return path;
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const own = SafeWarningPicturePainter.size;
-    final scale = math.min(size.width / own.width, size.height / own.height);
-    canvas.save();
-    canvas.translate(
-      (size.width - own.width * scale) / 2,
-      (size.height - own.height * scale) / 2,
-    );
-    canvas.scale(scale, scale);
-    Paint stroke(Color color, double width) => Paint()
-      ..style = PaintingStyle.stroke
-      ..color = color
-      ..strokeWidth = width;
-    Paint round(Paint paint) => paint
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    canvas.drawLine(
-      floor.start,
-      floor.end,
-      stroke(AppColors.line, floorWidth)..strokeCap = StrokeCap.round,
-    );
-    canvas.drawPath(_line(body), round(stroke(AppColors.line, bodyWidth)));
-    canvas.drawPath(_line(arm), round(stroke(AppColors.line, armWidth)));
-    canvas.drawCircle(
-      head.center,
-      head.radius,
-      Paint()..color = AppColors.card,
-    );
-    canvas.drawCircle(
-      head.center,
-      head.radius,
-      stroke(AppColors.line, headEdge),
-    );
-    for (final drop in drops) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(drop.top.dx, drop.top.dy)
-          ..quadraticBezierTo(
-            drop.right.dx,
-            drop.right.dy,
-            drop.bottom.dx,
-            drop.bottom.dy,
-          )
-          ..quadraticBezierTo(
-            drop.left.dx,
-            drop.left.dy,
-            drop.top.dx,
-            drop.top.dy,
-          )
-          ..close(),
-        Paint()..color = AppColors.line,
-      );
-    }
-    final starPath = _line(star)..close();
-    canvas.drawPath(starPath, Paint()..color = AppColors.warning);
-    canvas.drawPath(
-      starPath,
-      stroke(AppColors.ink, starEdge)..strokeJoin = StrokeJoin.round,
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(SafeWarningPicturePainter oldDelegate) => false;
-}
-
 /// The route [showSafeWarning] pushes, for a screen that must be able to
 /// close the warning itself: push it on the root navigator, as showDialog
 /// does.
 DialogRoute<bool> safeWarningRoute(
   BuildContext context, {
   Duration? autoClose,
+  String? characterId,
 }) => DialogRoute<bool>(
   context: context,
   barrierDismissible: false,
@@ -361,14 +194,18 @@ DialogRoute<bool> safeWarningRoute(
     from: context,
     to: Navigator.of(context, rootNavigator: true).context,
   ),
-  builder: (_) => SafeWarningDialog(autoClose: autoClose),
+  builder: (_) =>
+      SafeWarningDialog(autoClose: autoClose, characterId: characterId),
 );
 
-/// Shows [SafeWarningDialog]. True once it is seen (확인, or the countdown
-/// ran out), false when back closed it, and null when something else
-/// removed it, such as a logout closing every screen.
-Future<bool?> showSafeWarning(BuildContext context, {Duration? autoClose}) =>
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(safeWarningRoute(context, autoClose: autoClose));
+/// Shows [SafeWarningDialog] with [characterId]'s picture. True once it is
+/// seen (알겠어요, or the countdown ran out), false when back closed it, and
+/// null when something else removed it, such as a logout closing every
+/// screen.
+Future<bool?> showSafeWarning(
+  BuildContext context, {
+  Duration? autoClose,
+  String? characterId,
+}) => Navigator.of(context, rootNavigator: true).push(
+  safeWarningRoute(context, autoClose: autoClose, characterId: characterId),
+);

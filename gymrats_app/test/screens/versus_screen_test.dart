@@ -30,6 +30,7 @@ import 'package:gymrats_app/widgets/exit_game_button.dart';
 import 'package:gymrats_app/widgets/grid_background.dart';
 import 'package:gymrats_app/widgets/player_avatar.dart';
 import 'package:gymrats_app/widgets/safe_warning_dialog.dart';
+import 'package:gymrats_app/widgets/safe_warning_picture.dart';
 import 'package:provider/provider.dart';
 import 'package:gymrats_app/models/feedback_goal.dart';
 import 'package:gymrats_app/services/feedback/goal_store.dart';
@@ -90,7 +91,7 @@ void main() {
 
   late PushLog pushes;
 
-  /// The safety warning's 확인 button, with or without a countdown.
+  /// The safety warning's 알겠어요 button.
   final warningButton = find.descendant(
     of: find.byType(SafeWarningDialog),
     matching: find.byType(FilledButton),
@@ -1295,25 +1296,64 @@ void main() {
         .onPressed!();
 
     testWidgets('opens over MATCH FOUND with the picture, the message and '
-        '확인', (tester) async {
+        '알겠어요', (tester) async {
       await open(tester, seeWarning: false);
       expect(find.byType(SafeWarningDialog), findsOneWidget);
-      expect(find.text('무리하지 마세요'), findsOneWidget);
+      expect(find.text('무리는 금물!'), findsOneWidget);
+      expect(find.text('숨이 차거나 아프면\n바로 멈춰요.'), findsOneWidget);
       expect(
-        find.text('무리해서 운동하면 몸을 다칠 수 있어요.\n몸 상태를 살피며 플레이해 주세요.'),
+        find.bySemanticsLabel(SafeWarningPicture.labelFor('mouse')),
         findsOneWidget,
       );
-      expect(
-        find.bySemanticsLabel(SafeWarningDialog.pictureLabel),
-        findsOneWidget,
-      );
-      expect(find.text('확인'), findsOneWidget);
-      expect(find.text('확인을 누르면 자세 세팅을 시작할 수 있어요'), findsOneWidget);
+      expect(find.text('알겠어요'), findsOneWidget);
+      expect(find.text('알겠어요를 누르면 자세 세팅을 시작해요'), findsOneWidget);
       // The screen is underneath, not replaced.
       expect(find.text('MATCH FOUND'), findsOneWidget);
     });
 
-    testWidgets('the pose setup starts only after 확인', (tester) async {
+    testWidgets("against RepBot it draws the user's chosen character", (
+      tester,
+    ) async {
+      final store = MemoryCharacterStore()..values[7] = 'bear';
+      final chosen = CharacterViewModel(store: store);
+      addTearDown(chosen.dispose);
+      await chosen.load(7);
+      await open(tester, chosen: chosen, seeWarning: false);
+      final picture = tester.widget<SafeWarningPicture>(
+        find.byType(SafeWarningPicture),
+      );
+      expect(picture.characterId, 'bear');
+      expect(find.bySemanticsLabel('곰탱이가 운동하다 힘들어 땀을 흘리는 모습'), findsOneWidget);
+    });
+
+    testWidgets("online it draws the user's character the lobby gives, not "
+        "the opponent's", (tester) async {
+      final store = MemoryCharacterStore()..values[7] = 'bear';
+      final chosen = CharacterViewModel(store: store);
+      addTearDown(chosen.dispose);
+      await chosen.load(7);
+      await open(
+        tester,
+        chosen: chosen,
+        seeWarning: false,
+        warningAutoClose: const Duration(seconds: 5),
+        matchup: const Matchup(
+          exercise: ExerciseType.squat,
+          playerName: '우현',
+          opponent: Opponent(name: '상대사용자', isBot: false),
+        ),
+        characters: const BattleCharacters(me: 'seal', opponent: 'kangaroo'),
+      );
+      expect(
+        tester
+            .widget<SafeWarningPicture>(find.byType(SafeWarningPicture))
+            .characterId,
+        'seal',
+      );
+      expect(find.bySemanticsLabel('물렁범이 운동하다 힘들어 땀을 흘리는 모습'), findsOneWidget);
+    });
+
+    testWidgets('the pose setup starts only after 알겠어요', (tester) async {
       await open(tester, seeWarning: false);
       pressSetup(tester);
       await tester.pumpAndSettle();
@@ -1394,18 +1434,18 @@ void main() {
       expect(find.byType(SafeWarningDialog), findsOneWidget);
     });
 
-    testWidgets('online: counts down from 5 on the button and closes by '
+    testWidgets('online: counts down from 5 under the button and closes by '
         'itself', (tester) async {
       await open(
         tester,
         seeWarning: false,
         warningAutoClose: const Duration(seconds: 5),
       );
-      expect(find.text('확인 (5)'), findsOneWidget);
+      expect(find.text('알겠어요'), findsOneWidget);
       expect(find.text('5초 뒤 자동으로 닫혀요'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('확인 (4)'), findsOneWidget);
+      expect(find.text('알겠어요'), findsOneWidget);
       expect(find.text('4초 뒤 자동으로 닫혀요'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 4));
@@ -1416,7 +1456,7 @@ void main() {
       expect(find.text('battle vs RepBot'), findsOneWidget);
     });
 
-    testWidgets('online: 확인 closes it before the countdown ends', (
+    testWidgets('online: 알겠어요 closes it before the countdown ends', (
       tester,
     ) async {
       await open(
@@ -1452,7 +1492,7 @@ void main() {
     setUp(() => settings = SettingsViewModel());
     tearDown(() => settings.dispose());
 
-    testWidgets('on, as designed: every match shows it, seen or not; 확인 '
+    testWidgets('on, as designed: every match shows it, seen or not; 알겠어요 '
         'counts as seen', (tester) async {
       await open(tester, settings: settings);
       expect(settings.safetyNotice.seen, isTrue);
@@ -1524,7 +1564,7 @@ void main() {
     });
 
     testWidgets('turned off while the warning is up, it still waits for '
-        '확인', (tester) async {
+        '알겠어요', (tester) async {
       await open(tester, settings: settings, seeWarning: false);
       settings.setSafetyNoticeEveryMatch(false);
       await tester.pumpAndSettle();

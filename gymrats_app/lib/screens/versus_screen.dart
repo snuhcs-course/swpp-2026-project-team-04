@@ -170,6 +170,7 @@ class _VersusScreenState extends State<VersusScreen>
       final route = safeWarningRoute(
         context,
         autoClose: widget.warningAutoClose,
+        characterId: _characters(context, listen: false).me,
       );
       _warning = route;
       final seen = await Navigator.of(context, rootNavigator: true).push(route);
@@ -279,11 +280,16 @@ class _VersusScreenState extends State<VersusScreen>
 
   /// Who stands on the board: as given, or the user's choice against
   /// RepBot (or the default character for an opponent of unknown choice).
-  BattleCharacters _characters(BuildContext context) =>
+  /// Outside build (the safety warning's picture) it reads the choice
+  /// without [listen]ing.
+  BattleCharacters _characters(BuildContext context, {bool listen = true}) =>
       widget.characters ??
       BattleCharacters(
         me:
-            context.watch<CharacterViewModel?>()?.characterId ??
+            Provider.of<CharacterViewModel?>(
+              context,
+              listen: listen,
+            )?.characterId ??
             CharacterRig.defaultId,
         opponent:
             widget.matchup.opponent.characterId ??

@@ -265,8 +265,8 @@ void main() {
       session.found();
       await tester.pumpAndSettle();
       // The safety warning comes first; 확인 closes it before its countdown.
-      expect(find.text('확인 (5)'), findsOneWidget);
-      await tester.tap(find.text('확인 (5)'));
+      expect(find.text('5초 뒤 자동으로 닫혀요'), findsOneWidget);
+      await tester.tap(find.text('알겠어요'));
       await tester.pumpAndSettle();
       await countDownToSetup(tester);
       await settle(tester);
@@ -351,7 +351,7 @@ void main() {
     await settle(tester);
     session.found(duration: 30000);
     await settle(tester);
-    await tester.tap(find.text('확인 (5)'));
+    await tester.tap(find.text('알겠어요'));
     await settle(tester);
     await countDownToSetup(tester);
     await settle(tester);
@@ -687,7 +687,7 @@ void main() {
       // well inside the server's 60 s to get ready.
       await tester.pump();
       expect(find.byType(SafeWarningDialog), findsOneWidget);
-      expect(find.text('확인 (5)'), findsOneWidget);
+      expect(find.text('5초 뒤 자동으로 닫혀요'), findsOneWidget);
       final autoClose = tester
           .widget<VersusScreen>(find.byType(VersusScreen))
           .warningAutoClose!;
@@ -951,7 +951,7 @@ void main() {
       await tester.pump();
       session.found();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('확인 (5)'));
+      await tester.tap(find.text('알겠어요'));
       await tester.pumpAndSettle();
       return (session, battles);
     }
@@ -1023,8 +1023,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(VersusScreen), findsOneWidget);
       expect(find.byType(SafeWarningDialog), findsOneWidget);
-      expect(find.text('확인 (5)'), findsOneWidget);
-      await tester.tap(find.text('확인 (5)'));
+      expect(find.text('5초 뒤 자동으로 닫혀요'), findsOneWidget);
+      await tester.tap(find.text('알겠어요'));
       await tester.pumpAndSettle();
       expect(find.byType(SafeWarningDialog), findsNothing);
       expect(session.left, isFalse);
@@ -1230,7 +1230,7 @@ void main() {
     Future<void> cancelInSetup(WidgetTester tester, _Session session) async {
       session.found();
       await settle(tester);
-      await tester.tap(find.text('확인 (5)'));
+      await tester.tap(find.text('알겠어요'));
       await settle(tester);
       await countDownToSetup(tester);
       await settle(tester);
@@ -1269,7 +1269,7 @@ void main() {
       // The new search goes on to a battle as the first did.
       sessions.last.found();
       await settle(tester);
-      expect(find.text('확인 (5)'), findsOneWidget);
+      expect(find.text('5초 뒤 자동으로 닫혀요'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
     });
@@ -1625,7 +1625,7 @@ void main() {
       );
       sessions.single.found();
       await settle(tester);
-      await tester.tap(find.text('확인 (5)'));
+      await tester.tap(find.text('알겠어요'));
       await settle(tester);
       await countDownToSetup(tester);
       await settle(tester);
