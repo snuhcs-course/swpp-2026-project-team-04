@@ -100,6 +100,7 @@ const _checked = [
   'lib/widgets/result_cards.dart',
   'lib/widgets/result_report.dart',
   'lib/widgets/safe_warning_dialog.dart',
+  'lib/widgets/safe_warning_picture.dart',
   'lib/widgets/tutorial_draft.dart',
   'lib/widgets/tutorial_figure_painters.dart',
   'lib/widgets/tutorial_game_shot.dart',
