@@ -1,6 +1,6 @@
 # AI Collaboration notes: Iteration 5 (2026-11-21 ~ 2026-12-04) – Woohyun Song
 Status: draft (iteration open) | Written by: Woohyun Song | Merged by the PM into `AI-Collaboration-Report-Iteration-5.md` (P27)
-Tools used: Claude Code (Opus 5.5), with the repo's `reviewer` subagent; Claude Design (the user's design canvas); Claude on claude.ai (A2's spec and data; P8's spec and state mockups; A9's spec; A11's spec and its screenshots; A19's spec; A18's two specs and idle data, and its design options on the canvas; A20's spec and its design options on the canvas); Claude on claude.ai with the Claude Design canvas (the arcade art)
+Tools used: Claude Code (Opus 5.5), with the repo's `reviewer` subagent; Claude Design (the user's design canvas); Claude on claude.ai (A2's spec and data; P8's spec and state mockups; A9's spec; A11's spec and its screenshots; A19's spec; A18's two specs and idle data, and its design options on the canvas; A20's spec and its design options on the canvas; A25's spec and its design options on the canvas); Claude on claude.ai with the Claude Design canvas (the arcade art)
 
 Evidence per step, items a–f of the AI Collaboration Report Guidelines v1.1. Input prompts are in
 [g1fted13-Prompt-Log.md](g1fted13-Prompt-Log.md).
@@ -1794,3 +1794,39 @@ These were made from the A5 session at the user's word; their full evidence is i
 - Turn SPEC's acceptance list into tests before the first review; both PR 2 reviews stopped on tests SPEC named.
 - Test a figure at the ends of its input, not only at the design's numbers.
 - Check a score's rule against how the phone measures its input: tempo assumed a whole descent and got the middle half.
+
+## A25 `feat/iter5-safety-notice` – 안전 안내 '무리는 금물!' 다시 그리기 (an Unexpected task Woohyun Song proposed on 12/3, act first and report after; number A25 proposed, PM approval pending), 2026-12-03
+
+### a. Where AI was used
+- **The idea, the designs and the spec:** Woohyun Song saw the old notice on the phone during an online battle (12/3 1:33–1:38) and asked Claude on claude.ai for a new one. Claude drew four sketches (A–D) on the Claude Design canvas "GymRats 메인 메뉴 시안" at 1:45, with the five characters' pictures and a lime countdown inside the button, and recommended B. Woohyun Song chose A at 1:49 and said what to change (no '끙…', the drops by the face only, the line under the button kept and no count in it, a still picture, '알겠어요'). Claude then placed each character's drops by its face, made the standing characters a little smaller, moved the colors to the app's tokens and changed the AI and arcade line, and wrote the spec from the team repo's `main` code and the chosen boards (as for A11 and A12).
+- **The code and tests:** Claude Code (Claude Opus 5.5) wrote all four commits. `3ad7105` adds `lib/widgets/safe_warning_picture.dart` (`SafeWarningPicture`, `SafeWarningScene`, `SafeWarningScenePainter`) and its test. `96c2b37` changes `safe_warning_dialog.dart` (words, the picture, `characterId`; the stick figure painter removed) and `versus_screen.dart` (one call passes the user's character), and updates three test files. `fb08da7` and `5e4f205` fix the review's findings (item d).
+- **Checking the designs against the app first:** before any code, Claude Code painted the app's home motion at the spec's five moments with the spec's positions and laid it beside the design's PNG; the pictures matched, and the spec's drop points sat on the design's drops.
+- **Review:** the `reviewer` subagent ran twice: CHANGES_REQUESTED on `96c2b37` (two Majors, three Minors, item d), then APPROVE on `5e4f205` with five Minors in the notes' wording, fixed.
+- **Harness and screenshots:** Claude Code added the local A25 step and the exception line for 박진영's `online_lobby_screen_test.dart`, and rendered the three screenshots from the branch's widgets with a capture test kept in the scratchpad.
+- **Not done by AI:** Woohyun Song proposed the task, chose the design and its changes, and decided the picture's width on wider and narrower phones and the AI line (12/3). TODO(Woohyun Song): the PM's approval and the phone check.
+
+### b. Prompt history (representative; the input prompts are in the Prompt Log)
+- [Woohyun Song, 12-03 1:33–1:38, to Claude on claude.ai, from the spec's record] "게임 시작 전에 뜨는 안전문구의 그림이 우선 별로야. 그리고 아래 적혀있는 글씨들도 마음에 들지 않아"
+- [Woohyun Song, 12-03 1:33–1:38, to Claude on claude.ai, from the spec's record] "그림을 우리 앱의 캐릭터가 쩔쩔매는 (힘들어하는) 모습으로 그리는 게 더 귀여울 거 같아"
+- [Woohyun Song, 12-03] "1. 넓은 폰의 그림 칸: (가)로 해. 칸은 폭을 꽉 채우고 높이 150, 캐릭터·땀·떨림(248 장면)은 가운데, 바닥선은 칸 양끝에서 16 안쪽까지야. 반대로 안쪽 폭이 248보다 좁은 폰에서는 장면이 잘리지 않게 폭에 맞춰 줄여(높이도 같은 비율). 넓은 폭(268)과 좁은 폭(예: 320dp 폰)에서 장면이 가운데에 있고 잘리지 않는 테스트를 넣어."
+
+### c. What AI did well
+- **A width question found from the phone's own screenshot:** the designs are drawn for a 360 phone (a 248 wide picture). Measuring the user's 1080 px phone capture showed the dialog's inside is about 268 there, so the plan asked how to fill it before any code; the answer also covered narrow phones (item e).
+- **The spec's numbers checked, not trusted:** the app's motion at the spec's moments was compared with the designs side by side before writing code, so no position was guessed or tuned afterwards.
+- **The home drawing reused:** the picture draws a frame of the home motion with the same painter home uses (`CharacterFigurePainter`, as `LobbyCharacterPainter`), so a character looks the same on both screens and no new art was added.
+- **Another owner's test changed narrowly:** in `online_lobby_screen_test.dart` only the 10 lines that looked for '확인 (5)' changed, in 8 places (6 tests and 2 shared helpers), plus one comment; each still checks that the warning is up and counting from 5, or taps its button.
+
+### d. Hallucinations / errors
+- **The shell heredoc again:** a Python edit script passed through a Bash heredoc turned the Dart string's `\n` into a real line break, so the match failed (nothing was written). The script moved to a file, as in A20 PR 2.
+- **Test assumptions that were wrong at first:** a "no frame scheduled" check failed because the test app itself schedules one (the test now checks for no frame callbacks); a pixel on the floor line at the 208 wide scale fell on its antialiased edge; the screenshot strip was 20 px too narrow and 8 too short for its labels. All were found by the first runs.
+- **A test check dropped without a reason:** rewriting the dialog test for the new words, Claude Code removed the text-scale-2 check that the message wraps past two lines; it still held with the new words. The reviewer put it back in a scratch copy, saw it pass, and called the drop a weakened test (Major); restored in `fb08da7`. The same review found a 'fits without scrolling' check that could not fail (it measured the scroll view's own box), now `maxScrollExtent == 0`.
+- **The design doc list left empty:** the new file, the new `characterId` and the removed painter were not listed under the local Design doc changes until the reviewer asked (Major, as in A2 and A4).
+
+### e. Prompt revisions
+- **The width of the picture:**
+  - Before (Claude Code's plan question): "폭이 360보다 넓은 폰의 그림 칸 … (가, 추천) 칸은 폭을 꽉 채우고 높이 150, 캐릭터·땀·떨림(248 장면)은 가운데에 둡니다."
+  - After (Woohyun Song): "… 반대로 안쪽 폭이 248보다 좁은 폰에서는 장면이 잘리지 않게 폭에 맞춰 줄여(높이도 같은 비율). 넓은 폭(268)과 좁은 폭(예: 320dp 폰)에서 장면이 가운데에 있고 잘리지 않는 테스트를 넣어."
+  - Why it worked: the question covered only wider phones; the answer named the other side and the two widths to test, so one rule (the scene shrinks by width / 248 below 248) and two tests came out of it with no further question.
+
+### f. Manual fixes and why
+- **Code:** none. No code was edited by hand, so there are no manual-fix markers.
