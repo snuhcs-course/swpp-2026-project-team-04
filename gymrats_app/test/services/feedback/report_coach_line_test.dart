@@ -274,4 +274,70 @@ void main() {
       }
     });
   });
+
+  // Phone check 12/3: the coach said the analyzer's '-요' fix.
+  test('the seven issues, for every character: the user\'s sentences in '
+      '반말, no "-요", the ending after each sentence', () {
+    const endings = {
+      'mouse': '찍',
+      'kangaroo': '깡',
+      'bear': '곰',
+      'penguin': '펭',
+      'seal': '범',
+    };
+    const seven = [
+      (
+        'imbalance',
+        ExerciseType.pushUp,
+        '손을 어깨 바로 아래 같은 거리에 두고, 양손에 체중을 똑같이 실어라범!',
+      ),
+      (
+        'depth_loss',
+        ExerciseType.squat,
+        '지쳐도 속도를 줄이고, 매번 허벅지가 바닥과 나란해질 때까지 앉아라범!',
+      ),
+      ('depth_loss', ExerciseType.pushUp, '지치면 속도를 줄이더라도 매번 같은 깊이까지 내려가라범!'),
+      (
+        'fast_descent',
+        ExerciseType.pushUp,
+        '떨어지듯 내려가지 말고, 팔과 몸에 힘을 유지한 채 내려가라범!',
+      ),
+      ('elbow_flare', ExerciseType.pushUp, '팔꿈치를 옆이 아니라 몸통 쪽으로 접어라범!'),
+      (
+        'hand_width',
+        ExerciseType.pushUp,
+        '손을 어깨보다 조금만 넓게 짚어라범! 너무 넓으면 어깨에 부담이 커진다범!',
+      ),
+      ('head_lead', ExerciseType.pushUp, '고개만 숙이지 말고, 가슴과 같이 내려가라범!'),
+    ];
+    for (final MapEntry(key: id, value: e) in endings.entries) {
+      for (final (code, exercise, sealSays) in seven) {
+        final said = _said(
+          ReportCoachLine.match(
+            findings: [
+              FormFinding(
+                kind: FindingKind.issue,
+                code: code,
+                title: '고칠 점',
+                detail: '설명이에요.',
+                fix: '분석기의 문장이에요.',
+              ),
+            ],
+            metrics: _metrics(exercise: exercise),
+            voice: CoachVoice.of(id),
+          ),
+        );
+        final reason = '$id, $code, ${exercise.name}';
+        expect(
+          said,
+          '‘고칠 점’ 하나만 고치면 된다$e! ${sealSays.replaceAll('범!', '$e!')}',
+          reason: reason,
+        );
+        for (final sentence in said.split(RegExp(r'(?<=[.!?])\s+'))) {
+          expect(sentence, isNot(endsWith('요.')), reason: reason);
+          expect(sentence, matches(RegExp('[다라]$e!\$')), reason: reason);
+        }
+      }
+    }
+  });
 }
