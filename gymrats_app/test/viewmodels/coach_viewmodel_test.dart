@@ -28,9 +28,11 @@ final _setAt = DateTime(2026, 11, 17, 14, 35);
 class _Store extends MemoryGoalStore {
   Exception? error;
   final cleared = <(int, ExerciseType)>[];
+  var writes = 0;
 
   @override
   Future<void> write(int accountId, FeedbackGoal goal) async {
+    writes++;
     if (error case final e?) throw e;
     return super.write(accountId, goal);
   }
@@ -339,6 +341,263 @@ void main() {
         ..skip()
         ..skip();
       expect(viewModel.state.revealed, 0);
+    });
+  });
+
+  group("'이전' and '다음' (A23 spec 1)", () {
+    /// Taps on until the question shows.
+    void toQuestion(CoachViewModel viewModel) {
+      while (!viewModel.state.onQuestion) {
+        viewModel.tap();
+      }
+    }
+
+    test('the first line: '
+        '이전 does nothing; 다음 shows the line, then goes on', () async {
+      final viewModel = await _ready(instant: false);
+      expect(viewModel.state.canGoBack, isFalse);
+      expect(viewModel.state.canGoNext, isTrue);
+      viewModel
+        ..tick()
+        ..back();
+      expect(viewModel.state.index, 0);
+      expect(viewModel.state.revealed, 1);
+      viewModel.tap();
+      expect(viewModel.state.canGoBack, isFalse);
+      expect(viewModel.state.canGoNext, isTrue);
+    });
+
+    test('the second line: back to the first, shown whole; going on types '
+        'the next line again', () async {
+      final viewModel = await _ready(instant: false);
+      viewModel
+        ..tap()
+        ..tap();
+      expect(viewModel.state.index, 1);
+      expect(viewModel.state.canGoBack, isTrue);
+      viewModel.back();
+      expect(viewModel.state.index, 0);
+      expect(viewModel.state.fullyShown, isTrue);
+      expect(viewModel.state.revealed, viewModel.state.line!.length);
+      expect(viewModel.state.canGoBack, isFalse);
+      viewModel.tap();
+      expect(viewModel.state.index, 1);
+      expect(viewModel.state.revealed, 0);
+    });
+
+    test('while a line types, 이전 stops it and goes back', () async {
+      final viewModel = await _ready(instant: false);
+      viewModel
+        ..tap()
+        ..tap()
+        ..tap()
+        ..tap()
+        ..tick();
+      expect(viewModel.state.index, 2);
+      expect(viewModel.state.fullyShown, isFalse);
+      viewModel.back();
+      expect(viewModel.state.index, 1);
+      expect(viewModel.state.fullyShown, isTrue);
+      viewModel.tick();
+      expect(viewModel.state.index, 1);
+    });
+
+    test('at the question: back to the last line of the talk, also when the '
+        'talk opened at the question', () async {
+      final viewModel = await _ready();
+      toQuestion(viewModel);
+      final last = viewModel.state.questionIndex - 1;
+      viewModel.back();
+      expect(viewModel.state.index, last);
+      expect(viewModel.state.fullyShown, isTrue);
+      viewModel.start(atGoal: true);
+      expect(viewModel.state.canGoBack, isTrue);
+      viewModel.back();
+      expect(viewModel.state.index, last);
+      expect(viewModel.state.line, viewModel.state.script!.talk.last);
+    });
+
+    test('the question before a choice: 다음 only while it types', () async {
+      final viewModel = await _ready(instant: false);
+      viewModel.skip();
+      expect(viewModel.state.onQuestion, isTrue);
+      expect(viewModel.state.canGoNext, isTrue);
+      viewModel.tap();
+      expect(viewModel.state.showsChoices, isTrue);
+      expect(viewModel.state.canGoNext, isFalse);
+      expect(viewModel.state.canGoBack, isTrue);
+    });
+
+    test(
+      'back to the question after a choice: the choices stay shut, the '
+      'choice stays, 다음 goes to its answer, and nothing is saved again',
+      () async {
+        final store = _Store();
+        final viewModel = await _ready(store: store);
+        toQuestion(viewModel);
+        final goal = viewModel.state.script!.suggestions.first;
+        await viewModel.choose(goal);
+        expect(store.writes, 1);
+        final answer = viewModel.state.line!.text;
+        viewModel.back();
+        expect(viewModel.state.onQuestion, isTrue);
+        expect(viewModel.state.fullyShown, isTrue);
+        expect(viewModel.state.answered, isTrue);
+        expect(viewModel.state.choice, goal);
+        expect(viewModel.state.showsChoices, isFalse);
+        expect(viewModel.state.canGoNext, isTrue);
+        await viewModel.choose(viewModel.state.script!.suggestions.last);
+        expect(viewModel.state.choice, goal);
+        viewModel.tap();
+        expect(viewModel.state.index, viewModel.state.questionIndex + 1);
+        expect(viewModel.state.line!.text, answer);
+        // Further back, then on again: the question still holds the choice.
+        viewModel
+          ..back()
+          ..back();
+        expect(viewModel.state.index, viewModel.state.questionIndex - 1);
+        viewModel.tap();
+        expect(viewModel.state.showsChoices, isFalse);
+        viewModel.tap();
+        expect(viewModel.state.line!.text, answer);
+        await Future<void>.delayed(Duration.zero);
+        expect(store.writes, 1);
+        expect(store.cleared, isEmpty);
+      },
+    );
+
+    test('사양할래 stays too', () async {
+      final store = _Store();
+      final viewModel = await _ready(store: store);
+      toQuestion(viewModel);
+      await viewModel.choose(null);
+      expect(store.cleared, hasLength(1));
+      viewModel.back();
+      expect(viewModel.state.answered, isTrue);
+      expect(viewModel.state.choice, isNull);
+      expect(viewModel.state.showsChoices, isFalse);
+      viewModel.tap();
+      expect(
+        viewModel.state.line!.text,
+        viewModel.state.script!.answer(null).text,
+      );
+      expect(store.cleared, hasLength(1));
+      expect(store.writes, 0);
+    });
+
+    test('after the end: back to the answer, not ended, shown whole', () async {
+      final viewModel = await _ready(instant: false);
+      viewModel.skip();
+      viewModel.tap();
+      await viewModel.choose(null);
+      viewModel
+        ..tap()
+        ..tap()
+        ..tap();
+      expect(viewModel.state.ended, isTrue);
+      expect(viewModel.state.fullyShown, isTrue);
+      expect(viewModel.state.canGoBack, isTrue);
+      expect(viewModel.state.canGoNext, isFalse);
+      viewModel.back();
+      expect(viewModel.state.ended, isFalse);
+      expect(viewModel.state.index, viewModel.state.questionIndex + 1);
+      expect(viewModel.state.fullyShown, isTrue);
+      expect(viewModel.state.canGoNext, isTrue);
+      viewModel.tap();
+      expect(viewModel.state.ended, isTrue);
+    });
+
+    test('after 건너뛰기 from the question: back to the question, its choices '
+        'open, a goal can still be picked', () async {
+      final store = _Store();
+      final viewModel = await _ready(store: store);
+      viewModel
+        ..skip()
+        ..skip();
+      expect(viewModel.state.ended, isTrue);
+      viewModel.back();
+      expect(viewModel.state.ended, isFalse);
+      expect(viewModel.state.onQuestion, isTrue);
+      expect(viewModel.state.answered, isFalse);
+      expect(viewModel.state.showsChoices, isTrue);
+      expect(viewModel.state.canGoNext, isFalse);
+      await viewModel.choose(viewModel.state.script!.suggestions.first);
+      expect(store.writes, 1);
+      expect(viewModel.state.index, viewModel.state.questionIndex + 1);
+    });
+
+    test('while the end types, 다음 shows it whole; 이전 goes back', () async {
+      final viewModel = await _ready(instant: false);
+      viewModel
+        ..skip()
+        ..skip();
+      expect(viewModel.state.fullyShown, isFalse);
+      expect(viewModel.state.canGoNext, isTrue);
+      viewModel.tap();
+      expect(viewModel.state.fullyShown, isTrue);
+      expect(viewModel.state.canGoNext, isFalse);
+      viewModel
+        ..skip()
+        ..back();
+      expect(viewModel.state.onQuestion, isTrue);
+    });
+
+    test('every page, forward and back: 이전 on all but the first, 다음 on '
+        'all but the open question and the end', () async {
+      final viewModel = await _ready();
+      final question = viewModel.state.questionIndex;
+      final seen = <(int, bool, bool, bool)>[];
+      void see() => seen.add((
+        viewModel.state.index,
+        viewModel.state.ended,
+        viewModel.state.canGoBack,
+        viewModel.state.canGoNext,
+      ));
+      while (!viewModel.state.onQuestion) {
+        see();
+        viewModel.tap();
+      }
+      see();
+      await viewModel.choose(null);
+      see();
+      viewModel.tap();
+      see();
+      expect(seen, [
+        (0, false, false, true),
+        for (var i = 1; i < question; i++) (i, false, true, true),
+        (question, false, true, false),
+        (question + 1, false, true, true),
+        (question + 1, true, true, false),
+      ]);
+      // And back from the end to the first line, one page at a time.
+      var steps = 0;
+      while (viewModel.state.canGoBack) {
+        viewModel.back();
+        steps++;
+      }
+      expect(steps, question + 2);
+      expect(viewModel.state.index, 0);
+      expect(viewModel.state.fullyShown, isTrue);
+    });
+
+    test('before loading neither does anything', () {
+      final viewModel = _viewModel();
+      expect(viewModel.state.canGoBack, isFalse);
+      expect(viewModel.state.canGoNext, isFalse);
+      viewModel.back();
+      expect(viewModel.state.phase, CoachPhase.loading);
+    });
+
+    test('reduced motion: the same, every page whole', () async {
+      final viewModel = await _ready();
+      viewModel
+        ..tap()
+        ..back();
+      expect(viewModel.state.index, 0);
+      expect(viewModel.state.fullyShown, isTrue);
+      viewModel.tap();
+      expect(viewModel.state.index, 1);
+      expect(viewModel.state.fullyShown, isTrue);
     });
   });
 

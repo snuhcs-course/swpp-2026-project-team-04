@@ -27,12 +27,20 @@ void main() {
     expect(HelpRules.order, TutorialViewModel.pagesFor(battleRules));
     expect(HelpRules.pages, hasLength(HelpRules.order.length));
     expect(HelpRules.pages.first.title, '운동으로 겨루는 1:1 대결');
-    expect(HelpRules.pages.last.title, '끝나면 리포트를 받아요');
+    // The squat report, then the 운동일지 page last (A24).
+    expect(HelpRules.pages[HelpRules.pages.length - 2].title, '끝나면 리포트를 받아요');
+    expect(HelpRules.pages.last.title, '지난 판은 운동일지에서');
   });
 
   test('the game page and the combo page, with the rule\'s numbers', () {
-    expect(HelpRules.sectionName(null), '게임 소개');
-    expect(HelpRules.sectionName(ExerciseType.squat), '스쿼트');
+    expect(HelpRules.sectionName(TutorialPage.welcome), '게임 소개');
+    expect(HelpRules.sectionName(TutorialPage.modes), '게임 소개');
+    expect(
+      HelpRules.sectionName(
+        const TutorialPage(ExerciseType.squat, TutorialStep.intro),
+      ),
+      '스쿼트',
+    );
     expect(HelpRules.of(TutorialPage.welcome).body, '온라인 대결과 아케이드에서 겨뤄요.');
     expect(HelpRules.of(TutorialPage.modes).title, '온라인 대결과 아케이드');
     expect(HelpRules.of(TutorialPage.modes).hasBody, isFalse);
@@ -123,8 +131,8 @@ void main() {
     }
   });
 
-  test('the 23 pages say what the A12 design says (TutX PAGES), with the '
-      'A13 page 2', () {
+  test('the 24 pages say what the A12 design says (TutX PAGES), with the '
+      'A13 page 2 and the A24 last page', () {
     const design = [
       ('운동으로 겨루는 1:1 대결', '온라인 대결과 아케이드에서 겨뤄요.'),
       ('온라인 대결과 아케이드', ''),
@@ -149,6 +157,7 @@ void main() {
       ('마지막 10초는 피버 타임', '모든 점수가 2배로 들어와요.'),
       ('100점 앞서면 KO 승리', ''),
       ('끝나면 리포트를 받아요', '캐릭터가 이번 판을 이야기해 줘요.'),
+      ('지난 판은 운동일지에서', '홈에서 운동일지를 누르면 다시 볼 수 있어요.'),
     ];
     expect(HelpRules.pages, hasLength(design.length));
     expect(
@@ -170,6 +179,61 @@ void main() {
         body,
         reason: '${HelpRules.order[index]}',
       );
+    }
+  });
+
+  test('the 운동일지 page: named 운동일지 above its title, its own words '
+      '(A24 spec 4)', () {
+    expect(HelpRules.sectionName(TutorialPage.archive), '운동일지');
+    expect(HelpRules.of(TutorialPage.archive).title, '지난 판은 운동일지에서');
+    expect(
+      HelpRules.of(TutorialPage.archive).body,
+      '홈에서 운동일지를 누르면 다시 볼 수 있어요.',
+    );
+    expect(HelpRules.order.last, TutorialPage.archive);
+  });
+
+  test("four sections, in the chips' order: the game pages, each "
+      "exercise's pages, then the 운동일지 page; each section one run of "
+      'pages, Average on or off (A24 spec 4.1)', () {
+    expect(
+      [
+        for (final section in TutorialSection.values)
+          HelpRules.sectionLabel(section),
+      ],
+      ['게임 소개', '푸시업', '스쿼트', '운동일지'],
+    );
+    expect(HelpRules.sectionOf(TutorialPage.welcome), TutorialSection.game);
+    expect(HelpRules.sectionOf(TutorialPage.modes), TutorialSection.game);
+    expect(HelpRules.sectionOf(TutorialPage.archive), TutorialSection.archive);
+    for (final rules in const [battleRules, BattleRules(averagePoints: 0)]) {
+      final order = TutorialViewModel.pagesFor(rules);
+      final sections = [for (final page in order) HelpRules.sectionOf(page)];
+      // In the chips' order, each in one run: its first page starts it.
+      expect(sections.toSet().toList(), TutorialSection.values);
+      for (var i = 1; i < sections.length; i++) {
+        expect(
+          sections[i].index,
+          anyOf(sections[i - 1].index, sections[i - 1].index + 1),
+        );
+      }
+      for (final page in order) {
+        final section = HelpRules.sectionOf(page);
+        expect(section, switch (page.exercise) {
+          ExerciseType.pushUp => TutorialSection.pushUp,
+          ExerciseType.squat => TutorialSection.squat,
+          null => isIn([TutorialSection.game, TutorialSection.archive]),
+        }, reason: '$page');
+        // The counter above the title names the chip's section.
+        expect(
+          HelpRules.sectionName(page),
+          HelpRules.sectionLabel(section),
+          reason: '$page',
+        );
+      }
+      expect(sections.where((s) => s == TutorialSection.game), hasLength(2));
+      expect(sections.last, TutorialSection.archive);
+      expect(sections.where((s) => s == TutorialSection.archive), hasLength(1));
     }
   });
 

@@ -1896,6 +1896,223 @@ PR 1에 올린 스크린샷 중 아케이드 버티기 결과 화면이 앱과 �
 [Woohyun Song, 12-02 13:06] "codex review 온 거 확인해봐.
 최종 codex review 남기는 걸 PM이 하는 거지만,이미 자동으로 온 코덱스 리뷰에 대응하지 않을 이유는 없어. 진짜 문제인지 확인하고, 문제가 있다면 수정해"
 
+## 2026-12-03 · Woohyun Song · feat/iter5-coach-previous
+<!-- Cut: the client's injected <browser_instruction> notice in front of the 01:17 and 01:29 prompts, and the 02:42 entry, the context summary the client sent when the conversation was compacted (neither is the user's text); the 02:42 key stays so a later export does not add it again. The pasted blocks are the user's own; nothing else was cut or redacted by hand. The 12/3 choice "건너뛰기도 48로 (권장)" was an answer in a question dialog, not a prompt, so the extractor does not list it. -->
+<!-- 744b3738 2026-12-02T16:17:33.640Z -->
+[Woohyun Song, 12-03 01:17] "<pasted_content id=\"9eeb\">
+이번 세션에서는 Iteration 5의 A23을 한다. PM 상우가 12/2 밤에 나(송우현, [REDACTED:custom_term])에게 배정했다.
+
+- **작업:** '이야기 듣기'(코치 대화) 화면에 '이전'을 더해, 바로 앞 캐릭터 대사를 다시 볼 수 있게 한다.
+- **범위 정정:** 처음 배정 문구는 \"게임 리포트로 돌아가는 뒤로가기\"였지만, PM이 12/3 0:59에 정정했다. 정정된 범위는 이렇다. \"'이전'을 누르면 바로 앞 캐릭터 대사를 다시 들을 수 있게, 기존 '다음' 동작은 유지, 첫 대사에서는 '이전'을 누를 수 없게.\"
+- **동시 진행:** 다른 세션이 worktree `C:\dev\gymrats-a24`에서 A24(튜토리얼 운동일지 장)를 동시에 한다. 이 세션은 A23만 한다.
+
+## 먼저 읽을 것
+
+- `.claude/design/a23-a24/SPEC.md`: 작업 명세. A23은 0~3절, 8~11절이다. 0절의 '동시 진행'을 꼭 읽는다.
+- `.claude/design/a23-a24/INDEX.md`: 디자인 원본 목록. 원본은 `design/A23*.dc.html`(HTML, 360×780 기준 px)이고, 같은 이름의 PNG가 `screenshots/`에 있다.
+- 명세의 숫자와 원본이 다르면 원본이 맞다.
+
+## 순서
+
+1. **준비:** 이 폴더(`C:\dev\swpp-2026-project-team-04`)에서 `git fetch`를 하고, 최신 `origin/main`에서 `feat/iter5-coach-previous` 브랜치를 판다. SPEC 0절대로 로컬 하네스에 A23 단계를 더하고 `--status`를 본다.
+2. **계획 보고:** SPEC 11절의 A23 항목을 나에게 보고하고, 내 답을 받은 뒤 코드를 쓴다. 개인 노트 TODO 중 내 답이 필요한 것도 이때 목록으로 묻는다.
+3. **구현과 테스트:** SPEC 1~3절대로 만들고, 커밋 단위로 나눠 커밋한다. `flutter analyze`와 `flutter test`가 통과해야 한다.
+4. **스크린샷:** SPEC 10절의 A23 다섯 장면을 코드로 PNG로 만든다. 나는 폰으로 캡처하지 않는다.
+5. **노트:** SPEC 9절대로 두 개인 노트에 A23 항목을 쓰고, 남은 `TODO([REDACTED:custom_term])`, `TODO([REDACTED:custom_term])`를 정리한다. GitHub에서 채울 수 있는 것은 `gh`로 읽어 채우고, 내 답은 2단계에서 받은 대로 적는다.
+6. **폰 확인:** SPEC 8절의 A23 항목을 나에게 알려 주고 기다린다. 나는 `flutter run --release -d R3KL201ERFR`로 이 폴더의 빌드를 설치해서, 케이블을 뺀 채 본다. 콘솔 로그는 보지 않는다. A24 세션의 빌드와 번갈아 설치하므로, 확인할 차례가 되면 내가 알려 준다. 내가 말한 결과를 노트의 폰 확인에 적는다.
+7. **PR:** push하고 PR을 연다(SPEC 10절). A24 PR이 먼저 머지됐으면 `origin/main`을 머지하고 노트 충돌을 푼 뒤 push한다. 끝나면 PR 번호, HEAD, 테스트 수, 바꾼 파일과 Exceptions를 짧게 보고한다.
+
+## 지킬 것
+
+- **하네스 파일:** A24 세션도 같은 `.codex-harness/iteration-5`의 `ownership.json`과 `progress.md`를 쓴다. 고치기 직전에 다시 읽고, 자기 단계 줄과 A23 절만 고친다.
+- **고치지 않는 것:** A24가 고치는 튜토리얼 파일(`tutorial_*`, `help_*`)은 건드리지 않는다. 서버, API, 저장 형식, 점수 규칙, 미션 저장 규칙은 바꾸지 않는다.
+- **주인이 다른 파일:** 필요한 곳만 고치고, Exceptions 절에 SPEC 0절의 A23 사유와 함께 파일마다 이유를 적는다. 남의 기존 테스트가 깨지면 확인하던 뜻은 지키고 바뀐 부분만 고친다.
+- **커밋:** 커밋 메시지와 PR에 AI 표시나 Co-Authored-By를 넣지 않는다.
+- **PR 본문:** 영어로, 하네스 pull-request 스킬의 팀 형식을 따른다. 따로 체크리스트 절을 만들지 않는다. 한국어 화면 문구는 그대로 둔다.
+- **리뷰:** Codex 리뷰는 PM이 돌린다. `@codex review`를 달지 않고, 봇 결과에 응답하지 않는다. 리뷰 지적은 내가 전달하면 고친다.
+- **공개 기록:** 프롬프트 기록은 공개된다. 비밀번호, 토큰, 개인 정보를 남기지 않는다. 체중 같은 운동 수치는 괜찮다.
+- **질문:** 명세에 없는 결정이 필요하면 추측하지 말고 나에게 묻는다. 명세와 지금 코드가 다르면 무엇이 다른지 보고한다.
+</pasted_content id=\"9eeb\">"
+
+<!-- 744b3738 2026-12-02T16:29:16.393Z -->
+[Woohyun Song, 12-03 01:29] "<pasted_content id=\"9eeb\">
+계획 확인했어. 이대로 코드 시작해. 질문 답은 아래와 같아.
+
+1. A5 의자 자세 콘솔 수치(706·793·1519행): 콘솔로는 잰 적 없어. \"콘솔로 재지 않음(사용자 확인 12/3)\"으로 닫아.
+2. A15 폰 확인(2625행): result_scene_demo의 데모 경우들은 확인하지 않았어. 실제 두 폰 온라인 대결과 큰 글자 크기도 따로 확인하지 않았어. \"확인하지 않음(사용자 확인 12/3)\"으로 닫아.
+3. P16 AI 노트 f항(706행): 폰 확인 뒤 손으로 고친 코드는 없어. \"None\"으로 닫아.
+4. A12 출처(1261행): 명세의 한 줄 대신, A11 항목처럼 \"Who made them\"을 아래 내용으로 써. 한국어 인용은 그대로 두고 나머지는 영어로.
+   - Who made them ([REDACTED:custom_term], 2026-11-27 to 11-28):
+     - The designs: [REDACTED:custom_term] made them with Claude on the Claude Design canvas (\"GymRats 메인 메뉴 시안\", pages \"튜토리얼 개선 · 확정안 (C 잉크 실루엣)\" and \"튜토리얼 그림 시안 · 3장 이후\"), over several rounds in one claude.ai chat (\"튜토리얼 UI 및 문구 개선\"). [REDACTED:custom_term] gave the requirements; Claude drew the candidates; [REDACTED:custom_term] chose and asked for changes.
+       - The opening request (11-27): remove RepBot from the words, since it now remains only as one arcade character; redraw the person, which looked unnatural, from about five candidates in different directions, a character style allowed (\"제일 괜찮은 이미지를 뽑으려고 하니 다양한 방향으로 시안을 5개 정도 만들어줘\"); and match the other pictures to the current app.
+       - Claude drew five figure styles (A app characters, B pictogram, C ink silhouette, D big-head athlete, E flat illustration). [REDACTED:custom_term] chose C (11-27, \"C가 제일 좋아\") and asked for three fixes: the squat with both hands together, the right fist wrapped by the left hand, and the setup pose to match the app's; the phone leaning against a wall at about 60–70° for both exercises, with no stand and no angle shown; and the 게임 소개 page as two game screenshots, an online battle in play and the arcade lobby or a boss intro, with candidates.
+       - For the pages from 3 on, Claude drew three ways for each item (A game screen and a zoom, B person and the phone's reaction, C game screen large). [REDACTED:custom_term] picked A for the battle, combo, fever and KO, B for the four grades, and a character's talk for the report.
+       - The last round (11-28): 물렁범 as the talker, the setup silhouette redrawn from the app's coordinates, and the screen frame's words (\"1. 물렁범으로 가자. 2. 실루엣 바꾼 것 좋아. 3. 스크린 프레임 글도 동의해.\"). [REDACTED:custom_term] then reviewed every final page before the hand-off.
+     - SPEC v1 and v1.1: Claude on claude.ai (Claude Opus 5.5) read the team repo's main code and the settled designs and wrote them (v1.1 moved the work folder after A11 merged). The same session made the bundle's 22 screenshots. [REDACTED:custom_term] reviewed the spec.
+5. ‹ › 누르는 영역: 네 제안대로 그림은 지름 40, 누르는 영역은 48로 해. 간격 18·14·4와 줄 높이 74는 그대로야. 누르는 영역이 대화창의 누르는 영역과 겹치지 않는지 확인하고, 코치 화면 테스트에 androidTapTargetGuideline 검사(meetsGuideline)를 넣어. 이 결정은 노트와 PR에 \"사용자 결정 12/3\"으로 적어.
+</pasted_content id=\"9eeb\">"
+
+<!-- 744b3738 2026-12-02T17:39:37.091Z -->
+[Woohyun Song, 12-03 02:39] "<pasted_content id=\"9eeb\">
+폰 확인 끝났어 (12/3 2:34경, Galaxy S26+, 케이블 뺀 채). 1~6 모두 말한 대로 정상이야. 노트의 폰 확인 칸에 적어.
+
+폰 확인 중 사소한 문제를 찾았어. A23 PR에 커밋을 나눠 같이 넣어(선조치 후보고, 12/3). PR What it does에 \"phone-check fixes\" 절을 따로 두고, 고친 뒤 다시 계획을 짧게 보고하고 시작해.
+
+1. 코치 그래프의 0 (coach_graphics.dart, CoachPaceCard): 0회인 칸의 숫자 '0'이 바닥에 붙어서 '평소' 점선이 숫자를 가로질러. (폰 화면: 이야기 듣기, '1.8초마다 인정 횟수', 첫 칸 0)
+   - 모든 칸에서 횟수 숫자가 점선과 겹치지 않게 해. 숫자 아래 끝을 막대 위와 점선 위(+3) 중 더 높은 곳에 둬.
+   - 0회인 칸에는 높이 3의 회색(chartBar) 바닥 막대를 그려서 빈칸처럼 보이지 않게 해.
+   - 테스트: 0회 칸, 점선이 막대보다 조금 높은 칸에서 숫자와 점선의 세로 범위가 겹치지 않는다.
+
+2. 코치 말투 (coach_script.dart, report_coach_line.dart): 코치가 반말로 말하다가 고칠 점 문장(form_analyzer.dart의 fix)을 '-요' 그대로 말해서 어색해. form_analyzer.dart는 진영·현우 파일이고 리포트 화면에는 '-요'가 맞으니 건드리지 마. 코치가 말할 때만 이슈 code별 반말 문장을 쓰게 해.
+   - 끝말 규칙: 지금은 '-다!'에만 캐릭터 끝말이 붙어(exclaim). 명령형 '-라'에도 붙게 해서 '…내려가라범!'이 되게 해. exclaim처럼 '라'로 끝나는지 확인하는 함수를 하나 더해.
+   - 일곱 문장 (끝말은 캐릭터마다 바뀜, 아래는 물렁범 예):
+     · 양손 불균형: '손을 어깨 바로 아래 같은 거리에 두고, 양손에 체중을 똑같이 실어라범!'
+     · (스쿼트 깊이, 지침): '지쳐도 속도를 줄이고, 매번 허벅지가 바닥과 나란해질 때까지 앉아라범!'
+     · (깊이 들쭉날쭉): '지치면 속도를 줄이더라도 매번 같은 깊이까지 내려가라범!'
+     · (떨어지듯 내려감): '떨어지듯 내려가지 말고, 팔과 몸에 힘을 유지한 채 내려가라범!'
+     · (팔꿈치 벌어짐): '팔꿈치를 옆이 아니라 몸통 쪽으로 접어라범!'
+     · (손 너무 넓음): '손을 어깨보다 조금만 넓게 짚어라범! 너무 넓으면 어깨에 부담이 커진다범!'
+     · 고개가 먼저 내려감: '고개만 숙이지 말고, 가슴과 같이 내려가라범!'
+     괄호 안 이름은 form_analyzer.dart의 해당 fix 줄(262, 341, 351, 379, 429, 452, 489행) 순서야. code에 맞춰 붙여.
+   - 이야기 듣기의 고칠 점 대사와 상세 리포트 '코치 한마디'('…하나만 고치면 된다범! 고개만 숙이지 말고, 가슴과 같이 내려가라범!') 둘 다 이 문장을 써.
+   - 표에 없는 code가 생기면 지금처럼 fix를 쓰되, 지금 있는 모든 code가 표에 있는지 테스트로 확인해.
+   - 결과 화면의 NextTip처럼 캐릭터가 말하는 곳이 아닌 UI 문구는 그대로 둬. 다른 곳에서 코치 대사에 '-요' 문장이 들어가는 데가 있으면 계획 보고 때 알려 줘.
+   - 테스트: 다섯 캐릭터 × 일곱 이슈에서 코치 대사와 코치 한마디에 '요.'로 끝나는 문장이 없고, 끝말이 맞다.
+   - PR Notes에 \"끝말 규칙을 '-라' 명령형까지 넓힘(사용자 결정 12/3)\"을 적어. 위키 Requirements 5.6의 A9 규칙 문구는 P26에서 상우가 맞추도록 적어 둬.
+
+3. 상세 리포트 '변화' 표 (feedback_screen.dart, A20 표): 경기가 여섯 판이면 줄 이름이 '자세 점 / 수', '경기 시 / 간'으로 단어 중간에서 끊겨. 줄 이름이 한 줄에 들어가게 해(단어 중간에서 줄바꿈하지 않고, 칸이 좁으면 글자를 조금 줄여 맞춤). 숫자 칸 정렬은 그대로 둬. 360×780과 380 폭, 글자 1.3배에서 테스트해. feedback_screen.dart는 현우 파일이니 A20 때와 같은 사유로 예외 줄을 달고 Exceptions에 줄 수를 적어.
+
+다 고치면 HEAD에서 flutter analyze와 전체 flutter test를 돌리고, reviewer 검토를 받은 뒤, 바뀐 화면(그래프 0, 코치 대사, 코치 한마디, 변화 표)을 코드로 PNG를 만들어 보여 줘. 내가 폰으로 한 번 더 보고 나서 push하고 PR을 열어.
+</pasted_content id=\"9eeb\">"
+
+<!-- 744b3738 2026-12-02T17:42:21.082Z -->
+
+<!-- 744b3738 2026-12-02T18:18:49.819Z -->
+[Woohyun Song, 12-03 03:18] "보고 확인했어. 이 폴더 빌드를 먼저 폰에 설치해서 재확인할게.
+그 전에 거절 이유 11개 반말 문장을 표로 보여 줘. 열은 이슈 코드, 분석기 원문('-요'), 코치 반말 문장 순서로 해 줘. 폰에서는 걸린 문장만 보이니까 나머지는 표로 볼게.
+push 전에 A24가 먼저 머지돼서 origin/main을 머지하게 되면, 노트 충돌을 풀고 전체 flutter test를 한 번 더 돌려. 다른 세션이 전체 테스트를 돌리는 중이면 끝난 뒤에 돌려."
+
+<!-- 744b3738 2026-12-02T18:21:10.912Z -->
+[Woohyun Song, 12-03 03:21] "<pasted_content id=\"9eeb\">
+표 확인했어. 열 개는 그대로 두고 kneesDown 하나만 바꿔 줘.
+두 문장이라 끝말이 두 번 붙고, 상세 리포트 코치 한마디에서는 '하나만 고치면 된다범!'까지 합쳐 범이 세 번 이어져. 한 문장으로 합쳐서 끝말을 한 번만 붙여:
+'무릎을 펴고 발끝으로 버티고, 힘들면 횟수를 줄여라범!'
+그러면 모든 이슈 코드가 끝말 하나로 끝나. 이 문장은 원문과 끝부분 말고도 달라졌으니 노트에 이유를 한 줄 적어.
+별도 커밋으로 하고, 관련 테스트와 PNG도 맞춰. 폰 재확인은 지금 설치한 e72e552 빌드로 할 거니까 이 문장은 테스트로 확인하면 돼.
+</pasted_content id=\"9eeb\">"
+
+<!-- 744b3738 2026-12-02T18:24:42.953Z -->
+[Woohyun Song, 12-03 03:24] "<pasted_content id=\"9eeb\">
+hand_width도 한 문장으로 합쳐 줘: '어깨에 부담이 가지 않게 손을 어깨너비보다 조금만 넓게 짚어라범!'
+고칠 점 문장은 모두 끝말이 한 번으로 끝나게 하는 거야. 내가 준 일곱 문장 중에 두 문장인 게 더 있는지 찾아 줘.
+- hand_width 하나뿐이면: kneesDown과 같은 방식으로 따로 커밋하고 테스트도 맞춘 뒤 아래 순서대로 바로 진행해.
+- 더 있으면: 합친 문장을 먼저 보여 주고, 내가 확인한 다음에 push해.
+
+폰 재확인은 통과했어 (12/3 3:20경, Galaxy S26+, 케이블 뺀 채, e72e552 빌드). 네 항목 모두 이상 없어: 그래프 0 칸, 이야기 듣기의 고칠 점 대사, 상세 리포트 코치 한마디(자세 분석 자세히 보기의 '-요' 문장은 그대로), 변화 표 한 줄. 노트의 폰 재확인 칸에 적어. kneesDown과 hand_width 문장은 이 빌드 뒤에 바꾼 거라, 테스트로 확인했다고 구분해서 적어.
+
+문장 커밋까지 끝나면 전체 flutter test를 한 번 돌려. A24 세션이 전체 테스트를 돌리는 중이면 끝난 뒤에 돌려. 그다음 세션 내보내기와 Prompt Log 정리, push, PR 순서야. A24는 아직 push 전이라 A23이 먼저 올라가. PR을 열면 링크와 함께 보고해 줘.
+</pasted_content id=\"9eeb\">"
+
+## 2026-12-03 · Woohyun Song · feat/iter5-tutorial-archive
+<!-- Cut: the client's injected <browser_instruction> notice in front of the 01:19 prompt, and the 02:02 entry, the context summary the client sent when the conversation was compacted (neither is the user's text); the 02:02 key stays so a later export does not add it again. The pasted blocks are the user's own. Redacted by hand: the phone's device id in the 01:19 prompt. Nothing else was cut or redacted by hand. -->
+<!-- 90acf4b2 2026-12-02T16:19:36.345Z -->
+[Woohyun Song, 12-03 01:19] "<pasted_content id=\"bab7\">
+이번 세션에서는 Iteration 5의 A24를 한다. PM 상우가 12/2 밤에 나(송우현, [REDACTED:custom_term])에게 배정했다.
+
+- **작업:** 튜토리얼 맨 끝에 '운동일지' 장을 한 장 새로 둔다. 운동일지가 어디 있는지와 지난 판을 다시 볼 수 있다는 것을 알려 주는 장이다.
+- **새 장으로 정한 이유:** PM 문구는 \"가능하면 기존 소개 페이지에 넣기\"였지만, 시안을 비교한 뒤 내가 새 장으로 정했다. 이유는 SPEC 머리말에 있고, PR 본문에 한 줄로 적는다.
+- **동시 진행:** 다른 세션이 본 폴더 `C:\dev\swpp-2026-project-team-04`에서 A23(이야기 듣기 '이전')을 동시에 한다. 이 세션은 A24만 한다.
+
+## 작업 폴더
+
+- 이 세션의 폴더는 worktree `C:\dev\gymrats-a24`다. 브랜치 `feat/iter5-tutorial-archive`가 `origin/main`에서 만들어져 있다.
+- `.codex-harness`는 본 폴더 것을 가리키는 junction이다. 그래서 하네스 파일은 A23 세션과 같은 파일이다.
+- 본 폴더(`C:\dev\swpp-2026-project-team-04`)의 파일은 읽기만 하고 고치지 않는다.
+
+## 먼저 읽을 것
+
+- `.claude/design/a23-a24/SPEC.md`: 작업 명세. A24는 0절, 4~11절이다. 0절의 '동시 진행'을 꼭 읽는다.
+- `.claude/design/a23-a24/INDEX.md`: 디자인 원본 목록. 원본은 `design/A24*.dc.html`(HTML, 360×780 기준 px)이고, 같은 이름의 PNG가 `screenshots/`에 있다.
+- 명세의 숫자와 원본이 다르면 원본이 맞다. 그림의 세 폰 화면은 지금 앱이 기준이다.
+
+## 순서
+
+1. **준비:** `git fetch`를 하고, 이 브랜치가 최신 `origin/main`에서 시작하는지 확인한다(뒤처졌으면 `origin/main`을 머지한다). SPEC 0절대로 로컬 하네스에 A24 단계를 더하고 `--status`를 본다.
+2. **계획 보고:** SPEC 11절의 A24 항목을 나에게 보고하고, 내 답을 받은 뒤 코드를 쓴다.
+3. **구현과 테스트:** SPEC 4~7절대로 만들고, 커밋 단위로 나눠 커밋한다. `flutter analyze`와 `flutter test`가 통과해야 한다.
+4. **스크린샷:** SPEC 10절의 A24 장면(새 장, 첫 실행 때, 스쿼트 리포트 장의 '다음')을 코드로 PNG로 만든다. 나는 폰으로 캡처하지 않는다.
+5. **노트:** 두 개인 노트에 A24 항목만 더한다. 남은 TODO는 A23 세션이 정리하므로 건드리지 않는다(SPEC 9절).
+6. **폰 확인:** SPEC 8절의 A24 항목을 나에게 알려 주고 기다린다. 나는 `flutter run --release -d [REDACTED:device_id]`로 이 폴더의 빌드를 설치해서, 케이블을 뺀 채 본다. 콘솔 로그는 보지 않는다. A23 세션의 빌드와 번갈아 설치하므로, 확인할 차례가 되면 내가 알려 준다. 내가 말한 결과를 노트의 폰 확인에 적는다.
+7. **PR:** push하고 PR을 연다(SPEC 10절). A23 PR이 먼저 머지됐으면 `origin/main`을 머지하고 노트 충돌을 푼 뒤 push한다. 끝나면 PR 번호, HEAD, 테스트 수, 바꾼 파일과 Exceptions를 짧게 보고한다.
+
+## 지킬 것
+
+- **하네스 파일:** A23 세션도 같은 `ownership.json`과 `progress.md`를 쓴다. 고치기 직전에 다시 읽고, 자기 단계 줄과 A24 절만 고친다.
+- **고치지 않는 것:** A23이 고치는 코치 파일(`coach_*`)은 건드리지 않는다. 서버, API, 저장 형식, 점수 규칙은 바꾸지 않는다.
+- **현우 파일:** `tutorial_viewmodel.dart`와 그 테스트(P17 텔레메트리)는 새 장 반영에 필요한 곳만 고친다. 고친 범위와 텔레메트리 해석(SPEC 6절)을 PR과 progress.md에 적는다. 현우와 상우에게는 내가 카톡으로 알린다.
+- **주인이 다른 파일:** Exceptions 절에 SPEC 0절의 A24 사유와 함께 파일마다 이유를 적는다. 남의 기존 테스트가 깨지면 확인하던 뜻은 지키고 바뀐 부분만 고친다.
+- **커밋:** 커밋 메시지와 PR에 AI 표시나 Co-Authored-By를 넣지 않는다.
+- **PR 본문:** 영어로, 하네스 pull-request 스킬의 팀 형식을 따른다. 따로 체크리스트 절을 만들지 않는다. 한국어 화면 문구는 그대로 둔다.
+- **리뷰:** Codex 리뷰는 PM이 돌린다. `@codex review`를 달지 않고, 봇 결과에 응답하지 않는다. 리뷰 지적은 내가 전달하면 고친다.
+- **공개 기록:** 프롬프트 기록은 공개된다. 비밀번호, 토큰, 개인 정보를 남기지 않는다.
+- **질문:** 명세에 없는 결정이 필요하면 추측하지 말고 나에게 묻는다. 명세와 지금 코드가 다르면 무엇이 다른지 보고한다.
+- **끝난 뒤:** 머지가 끝나면 worktree를 지운다. junction을 먼저 `cmd /c rmdir`로 지우고, 그다음 `git worktree remove --force`를 한다. 이 정리는 내가 하라고 할 때 한다.
+</pasted_content id=\"bab7\">"
+
+<!-- 90acf4b2 2026-12-02T16:30:22.949Z -->
+[Woohyun Song, 12-03 01:30] "<pasted_content id=\"bab7\">
+앞으로 보고와 답은 모두 한국어로 해줘. 코드, 커밋 메시지, PR 본문은 지금처럼 영어로 쓰면 돼.
+
+계획 확인했어. 이대로 커밋 1부터 시작해.
+
+질문(폰 모서리와 이름표)에 대한 답: 명세대로 게임 소개 1장의 부품을 그대로 써. 원본의 모서리 16과 Black Han Sans 이름표는 시안을 그릴 때 생긴 차이라 따르지 않아. 같은 튜토리얼 안의 폰 그림 두 장이 같은 모양이어야 해.
+- 폰 틀은 TutorialScreenshot 그대로 쓰고 모서리 12를 유지해. 폭 값만 넘길 수 있게 하고, 기본값 130은 그대로 둬.
+- 이름표는 _ShotName 모양을 그대로 쓰고, 색만 '홈'은 흰색(card), '운동일지'는 라임(accent)으로 해. 스타일 값을 따로 넘길 필요는 없어.
+- 이 결정을 progress.md와 PR Notes에 \"원본과 다름, 게임 소개 1장의 부품을 따름 (사용자 결정 12/3)\"으로 적어.
+
+나머지 판단은 모두 그대로 가.
+- 폰 102×216, 폰 2·3의 2px 겹침
+- 원본의 화면 읽기 이름
+- 11.28의 '3기록'
+- 라임 아바타
+- 세 폰 모두 상태 표시줄 없이 위쪽 빈 띠
+- 실제 메뉴 줄을 감싸는 강조 상자
+
+스크린샷은 계획대로 만들고, 투명 픽셀 검사와 원본 대조 결과를 커밋 3 전에 알려 줘.
+</pasted_content id=\"bab7\">"
+
+<!-- 90acf4b2 2026-12-02T17:02:37.822Z -->
+<!-- 90acf4b2 2026-12-02T18:12:00.189Z -->
+[Woohyun Song, 12-03 03:12] "폰 확인 결과 명세대로 잘 나왔어 (12/3 2:55경, Galaxy S26+, 케이블 뺀 채). 두 노트의 폰 확인 칸에 적어.
+
+그런데 폰으로 넘겨 보니 푸시업과 스쿼트 장이 비슷해서 '다음'을 빨리 누르다 보면 맨 끝 운동일지 장을 놓치기 쉬워. 그래서 위 탭을 '게임 소개 | 푸시업 | 스쿼트 | 운동일지' 네 칸 칩으로 바꾸기로 했어. 시안 세 가지 중 C(칩 네 개)를 골랐어.
+
+.claude/design/a23-a24/ 를 v1.2로 덮어썼어. SPEC 4.1절(새로 생김)과 바뀐 4·7·8·10절, 원본 design/A24TCp.dc.html(푸시업 4/11)과 design/A24TCa.dc.html(운동일지 장)을 읽어. 4.1절에 바꾸게 된 이유와 시안을 고른 과정이 내 말 그대로 있으니 노트와 PR에 그대로 써.
+
+push 전이니 같은 브랜치에 커밋을 더해서 같은 PR로 올리자. 코드를 쓰기 전에 짧게 계획을 보고해 줘:
+- 묶음(게임 소개·푸시업·스쿼트·운동일지)을 정하는 규칙을 어디에 둘지. tutorial_viewmodel.dart(현우 파일)는 새 장 때 고친 범위 밖으로 넓히지 않는 게 원칙이야.
+- 칩을 새로 그릴지, 운동일지 필터 칩 위젯을 이 크기로 다시 쓸지
+- 깨질 기존 테스트와 새 테스트 목록
+
+앞으로 나에게 하는 보고, 질문, 답은 모두 한국어로 해. 이 worktree의 루트 CLAUDE.md(저장소에 안 올라가는 로컬 파일) 맨 위에 \"사용자에게 하는 보고·질문·답은 한국어로 쓴다. 코드, 커밋 메시지, PR 본문, 개인 노트는 지금처럼 영어로 쓴다.\"를 한 줄 적어 둬서 대화가 길어져도 지켜지게 해.
+
+구현 뒤에는 칩이 보이는 장면(게임 소개 1장, 푸시업 장, 운동일지 장) 스크린샷을 코드로 만들어 보여 줘. 내가 폰으로 칩을 한 번 더 확인한 뒤에 push하고 PR을 열자."
+
+<!-- 90acf4b2 2026-12-02T18:18:39.234Z -->
+[Woohyun Song, 12-03 03:18] "<pasted_content id=\"bab7\">
+계획대로 진행해. 이미 켜진 칩을 누르면 그대로인 것도 지금 탭 코드의 규칙을 지키는 거라 괜찮아.
+
+하나만 더해 줘. 글자를 키운 폰에서 줄이 넘쳐 글자를 줄일 때, 칩마다 따로 줄이지 말고 네 칩에 같은 비율 하나를 적용해서 글자 크기를 똑같이 맞춰. 줄였을 때도 칩 사이가 붙지 않게 최소 간격(예: 6)을 남겨. 360×780 글자 1.3배 테스트에 네 칩의 글자 크기가 모두 같은지, 칩 사이 간격이 최소 간격 이상인지 확인하는 줄을 넣어.
+
+push 전에 A23이 먼저 머지돼서 origin/main을 머지하게 되면, 노트 충돌을 풀고 전체 flutter test를 한 번 더 돌려. 다른 세션이 전체 테스트를 돌리는 중이면 끝난 뒤에 돌려.
+</pasted_content id=\"bab7\">"
+
+<!-- 90acf4b2 2026-12-02T19:14:11.759Z -->
+[Woohyun Song, 12-03 04:14] "칩 폰 확인 통과했어 (12/3 4:14경, Galaxy S26+, 케이블 뺀 채, 이 폴더 빌드). 네 가지 모두 이상 없어: 넘길 때 켜진 칩이 따라 바뀜, 칩을 누르면 각 묶음 첫 장으로 감, 스쿼트 리포트 '다음'과 운동일지 '완료', 칩 글자가 한 줄로 잘리지 않고 칩 사이도 괜찮음.
+두 노트의 폰 확인 칸에 적고 설치할 때의 HEAD 해시도 같이 적어. 그다음 노트와 스크린샷을 커밋하고, 세션 내보내기와 Prompt Log 정리, push, PR 순서로 진행해.
+push 직전에 A23 PR #135가 머지됐는지 확인해. 머지됐으면 origin/main을 머지해서 노트 충돌을 풀고 전체 테스트를 다시 돌려.
+지금 GitHub에 장애가 있어서 Actions가 Major Outage 상태야. push 뒤 CI나 Codex 자동 리뷰가 늦거나 인프라 이유로 실패하면 커밋을 더하지 말고 다시 돌리고, 감시는 30분까지만 해."
+
 ## 2026-12-03 · Woohyun Song · feat/iter5-safety-notice
 
 <!-- Cut: the client's injected <browser_instruction> notice in front of the 02:00 and 11:24 prompts (not the user's text). -->

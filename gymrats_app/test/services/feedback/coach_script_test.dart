@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymrats_app/models/battle_rules.dart';
 import 'package:gymrats_app/models/exercise_type.dart';
@@ -48,6 +50,22 @@ const _endings = {
   'penguin': '펭',
   'seal': '범',
 };
+
+/// The user's seven sentences (phone check 12/3), as 물렁범 says them, by
+/// the analyzer's issue code and the exercise.
+const _sevenFixes = [
+  (
+    'imbalance',
+    ExerciseType.pushUp,
+    '손을 어깨 바로 아래 같은 거리에 두고, 양손에 체중을 똑같이 실어라범!',
+  ),
+  ('depth_loss', ExerciseType.squat, '지쳐도 속도를 줄이고, 매번 허벅지가 바닥과 나란해질 때까지 앉아라범!'),
+  ('depth_loss', ExerciseType.pushUp, '지치면 속도를 줄이더라도 매번 같은 깊이까지 내려가라범!'),
+  ('fast_descent', ExerciseType.pushUp, '떨어지듯 내려가지 말고, 팔과 몸에 힘을 유지한 채 내려가라범!'),
+  ('elbow_flare', ExerciseType.pushUp, '팔꿈치를 옆이 아니라 몸통 쪽으로 접어라범!'),
+  ('hand_width', ExerciseType.pushUp, '어깨에 부담이 가지 않게 손을 어깨너비보다 조금만 넓게 짚어라범!'),
+  ('head_lead', ExerciseType.pushUp, '고개만 숙이지 말고, 가슴과 같이 내려가라범!'),
+];
 
 /// A squat goal of [kind] set with 그루 the day before the battle.
 FeedbackGoal _lastGoalOf(GoalKind kind, int target, String title) =>
@@ -362,7 +380,8 @@ void main() {
       expect(talk[3].text, '인정 못 받은 3번은 모두 ‘더 앉기’였어. 15초가 지나 지치니까 그랬던 것 같아.');
       expect(_marks(talk[3]), ['3번', '15초가 지나']);
       expect(talk[3].pose, CoachPose.hit);
-      expect(talk[4].text, '엉덩이를 뒤로 빼며 허벅지가 바닥과 나란해질 때까지 앉아요.');
+      // In 반말 with the ending (phone check 12/3), not the report's '-요'.
+      expect(talk[4].text, '엉덩이를 뒤로 빼며 허벅지가 바닥과 나란해질 때까지 앉아라범!');
       expect(talk[4].pose, CoachPose.hit);
       final card = talk[3].graphic! as CoachFormGraphic;
       expect(card.reason, RejectReason.shallowSquat);
@@ -758,7 +777,8 @@ void main() {
       ];
       expect(pages.map((l) => l.text), [
         '가장 눈에 띈 건 ‘후반 깊이 감소’야.',
-        '지치면 속도를 줄이더라도 매번 같은 깊이까지 내려가요.',
+        // The push-up's sentence, in 반말 (phone check 12/3).
+        '지치면 속도를 줄이더라도 매번 같은 깊이까지 내려가라곰!',
       ]);
       final card = pages.first.graphic! as CoachFormGraphic;
       expect(card.reason, isNull);
@@ -1026,7 +1046,8 @@ void main() {
     });
   });
 
-  group('the ending only after "~다", before "!" (A9 spec 1 and 5)', () {
+  group('the ending only after "~다" or an order in "~라", before "!" (A9 '
+      'spec 1 and 5; "~라" the user\'s decision 12/3)', () {
     test('exclaim puts each character\'s ending and "!" after a saying in '
         '"~다"', () {
       expect(
@@ -1061,8 +1082,9 @@ void main() {
     });
 
     test('every line of every branch, for every character: the ending only '
-        'right after "다" and right before "!", at most once, never before '
-        '"?", and no other character\'s ending', () {
+        'right after "다" or "라" and right before "!", at most once, never '
+        'before "?", and no other character\'s '
+        'ending', () {
       for (final MapEntry(key: id, value: ending) in _endings.entries) {
         final branches = <String>{};
         var lines = 0;
@@ -1079,10 +1101,18 @@ void main() {
             final reason = '$id, $name: "$text"';
             final count = ending.allMatches(text).length;
             expect(count, lessThanOrEqualTo(1), reason: reason);
-            expect('다$ending!'.allMatches(text).length, count, reason: reason);
+            expect(
+              RegExp('[다라]$ending!').allMatches(text).length,
+              count,
+              reason: reason,
+            );
             expect(text, isNot(contains('$ending?')), reason: reason);
             for (final other in _endings.values.where((o) => o != ending)) {
-              expect(text, isNot(contains('다$other!')), reason: reason);
+              expect(
+                text,
+                isNot(contains(RegExp('[다라]$other!'))),
+                reason: reason,
+              );
             }
             branches.addAll([
               for (final MapEntry(:key, :value) in _branchMarks.entries)
@@ -1558,5 +1588,166 @@ void main() {
         expect(second.title, '스쿼트 20회 인정받기');
       });
     });
+  });
+
+  // Phone check 12/3: the coach talks in 반말 but said the analyzer's fixes
+  // in the report's '-요'.
+  group('the fixes in 반말 (phone check 12/3)', () {
+    test('command puts each character\'s ending and "!" after an order in '
+        '"~라", and fails on anything else', () {
+      expect(
+        {for (final id in _endings.keys) id: CoachVoice.of(id).command('내려가라')},
+        {
+          for (final MapEntry(:key, :value) in _endings.entries)
+            key: '내려가라$value!',
+        },
+      );
+      for (final saying in const ['내려가요', '좋다', '가 보자', '해라!', '']) {
+        expect(
+          () => CoachVoice.of('seal').command(saying),
+          throwsA(isA<AssertionError>()),
+          reason: saying,
+        );
+      }
+    });
+
+    test('every issue code the analyzer gives has the coach\'s sentences, '
+        'each an order in "~라" or a saying in "~다"', () {
+      final source = File('lib/services/feedback/form_analyzer.dart')
+          .readAsStringSync();
+      final codes = {
+        for (final m in RegExp(r"code: '([a-z_]+)'").allMatches(source))
+          m.group(1)!,
+      };
+      // The analyzer's codes as this test was written; a new one fails here
+      // until the table has it.
+      expect(codes, {
+        'imbalance',
+        'depth_loss',
+        'fast_descent',
+        'elbow_flare',
+        'hand_width',
+        'head_lead',
+      });
+      expect(source, contains(r"code: 'reject.${reason.name}'"));
+      final all = [
+        for (final code in codes)
+          if (code != 'depth_loss') code,
+        for (final reason in RejectReason.values) 'reject.${reason.name}',
+      ];
+      for (final code in all) {
+        expect(CoachFix.byCode, contains(code), reason: code);
+      }
+      for (final exercise in ExerciseType.values) {
+        expect(CoachFix.sentenceOf('depth_loss', exercise), isNotNull);
+      }
+      // One sentence each, an order, so the ending comes once (the user,
+      // 12/3).
+      for (final s in [
+        ...CoachFix.byCode.values,
+        ...CoachFix.depthLoss.values,
+      ]) {
+        expect(s, matches(RegExp(r'라$')), reason: s);
+        expect(s, isNot(contains(RegExp(r'[.!?]'))), reason: s);
+        expect(s, isNot(contains('요')), reason: s);
+      }
+    });
+
+    test('a code not in the table keeps the analyzer\'s fix; no fix says '
+        'nothing', () {
+      final seal = CoachVoice.of('seal');
+      expect(
+        CoachFix.of(
+          const FormFinding(
+            kind: FindingKind.issue,
+            code: 'something_new',
+            title: '새 이슈',
+            detail: '설명',
+            fix: '이렇게 해요.',
+          ),
+          ExerciseType.squat,
+          seal,
+        ),
+        '이렇게 해요.',
+      );
+      expect(
+        CoachFix.of(
+          const FormFinding(
+            kind: FindingKind.issue,
+            code: 'head_lead',
+            title: '고개 먼저',
+            detail: '설명',
+          ),
+          ExerciseType.pushUp,
+          seal,
+        ),
+        isNull,
+      );
+    });
+
+    test('the seven issues on the talk\'s fix page, for every character: '
+        'the user\'s sentences, no "-요", the ending after each', () {
+      for (final MapEntry(key: id, value: e) in _endings.entries) {
+        for (final (code, exercise, sealSays) in _sevenFixes) {
+          final report = coachReport(exercise: exercise, valid: evenly(8));
+          final input = CoachInput(
+            report: report,
+            findings: [
+              FormFinding(
+                kind: FindingKind.issue,
+                code: code,
+                title: '고칠 점',
+                detail: '설명이에요.',
+                fix: '분석기의 문장이에요.',
+              ),
+            ],
+            pace: paceOf(report),
+            characterId: id,
+          );
+          final pages = [
+            for (final l in _build(input).talk)
+              if (l.graphic is CoachFormGraphic) l.text,
+          ];
+          final reason = '$id, $code, ${exercise.name}';
+          expect(pages, hasLength(2), reason: reason);
+          final said = pages.last;
+          expect(said, sealSays.replaceAll('범!', '$e!'), reason: reason);
+          for (final sentence in said.split(RegExp(r'(?<=[.!?])\s+'))) {
+            expect(sentence, isNot(endsWith('요.')), reason: reason);
+            expect(sentence, matches(RegExp('[다라]$e!\$')), reason: reason);
+          }
+        }
+      }
+    });
+
+    test(
+      'every turned-down reason, for every character: one sentence, no '
+      '"-요", the ending once at its end (kneesDown joined, the user 12/3)',
+      () {
+        for (final MapEntry(key: id, value: e) in _endings.entries) {
+          final voice = CoachVoice.of(id);
+          for (final reason in RejectReason.values) {
+            final said = CoachFix.of(
+              FormFinding(
+                kind: FindingKind.issue,
+                code: 'reject.${reason.name}',
+                title: reason.name,
+                detail: '설명이에요.',
+                fix: '분석기의 문장이에요.',
+              ),
+              ExerciseType.pushUp,
+              voice,
+            )!;
+            expect(said, matches(RegExp('[다라]$e!\$')), reason: said);
+            expect(e.allMatches(said).length, 1, reason: said);
+            expect('!'.allMatches(said).length, 1, reason: said);
+            expect(said, isNot(contains('요')), reason: said);
+            if (reason == RejectReason.kneesDown) {
+              expect(said, '무릎을 펴고 발끝으로 버티고, 힘들면 횟수를 줄여라$e!');
+            }
+          }
+        }
+      },
+    );
   });
 }

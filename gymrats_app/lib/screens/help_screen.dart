@@ -3,7 +3,6 @@ import 'dart:ui' show SemanticsRole;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/exercise_type.dart';
 import '../models/tutorial_page.dart';
 import '../services/audio/background_music.dart';
 import '../services/telemetry/telemetry_service.dart';
@@ -17,11 +16,11 @@ import '../widgets/help_rules.dart';
 import '../widgets/sound_cues.dart';
 
 /// The tutorial: the game rules in pages, every push-up page and then every
-/// squat page, turned by swiping, 이전/다음 or the exercise tabs. One
+/// squat page, turned by swiping, 이전/다음 or the section chips. One
 /// picture, a title and one line a page; the words come from [HelpRules].
 /// It replaces the three-page rules screen (PM 2026-11-15) and plays the
 /// main-menu music (user 2026-11-15). Laid out as the A12 design (`TutX`,
-/// 360 x 780): the tabs, the picture filling its card, the words under it,
+/// 360 x 780): the section chips (A24), the picture filling its card, the words under it,
 /// the page dots and the two buttons.
 ///
 /// Opens once before home for an account that signed up on this phone:
@@ -144,10 +143,13 @@ class _HelpScreenState extends State<HelpScreen> {
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.s20,
                       ),
-                      child: _ExerciseTabs(
-                        selected: _tutorial.exercise,
-                        onSelected: (exercise) =>
-                            _turnTo(_tutorial.firstIndexOf(exercise)),
+                      child: _SectionChips(
+                        selected: HelpRules.sectionOf(_tutorial.page),
+                        onSelected: (section) => _turnTo(
+                          pages.indexWhere(
+                            (page) => HelpRules.sectionOf(page) == section,
+                          ),
+                        ),
                       ),
                     ),
                     Expanded(
@@ -167,7 +169,7 @@ class _HelpScreenState extends State<HelpScreen> {
                       count: count,
                       current: number - 1,
                       label:
-                          '${HelpRules.sectionName(_tutorial.exercise)} '
+                          '${HelpRules.sectionName(_tutorial.page)} '
                           '$count장 중 $number장',
                     ),
                     if (hint) ...[
@@ -251,130 +253,165 @@ class _BackButton extends StatelessWidget {
   }
 }
 
-/// 푸시업 | 스쿼트: the exercise whose pages show, and a jump to the other.
-/// Drawn as the A12 design's pill (46 high, an ink edge, the chosen half
-/// lime and bold); a screen reader hears a tab bar of two tabs and which
-/// one is chosen. Each tab takes taps over the full [_tapHeight], a little
-/// more than the pill.
-class _ExerciseTabs extends StatelessWidget {
-  const _ExerciseTabs({required this.selected, required this.onSelected});
+/// 게임 소개 | 푸시업 | 스쿼트 | 운동일지: the section whose pages show, and a
+/// jump to the first page of another (A24 spec 4.1, design `A24TCp`,
+/// `A24TCa`). Four apart chips spread over the row, the chosen one lime
+/// with an ink edge and bold, as 운동일지's filter chips; a screen reader
+/// hears a tab bar of four tabs and which one is chosen. Each chip takes
+/// taps over the row's full [_tapHeight], a little more than the chip.
+///
+/// The four always share one line: when a large system text would not fit,
+/// every chip's words shrink by the same factor, so the four keep one size
+/// and at least [minGap] between them; the chips keep their height.
+class _SectionChips extends StatelessWidget {
+  const _SectionChips({required this.selected, required this.onSelected});
 
-  /// Null on the page about the game: neither tab is chosen.
-  final ExerciseType? selected;
-  final ValueChanged<ExerciseType> onSelected;
+  final TutorialSection selected;
+  final ValueChanged<TutorialSection> onSelected;
 
-  static const _height = 46.0;
+  static const _height = 40.0;
   static const _tapHeight = kMinInteractiveDimension;
-  static const _edge = 2.0;
+  static const _side = AppSpacing.s12;
+  static const _corner = 20.0;
+  static const _edge = 1.5;
+  static const _chosenEdge = 2.0;
 
-  /// Each half's own edge where they meet, side by side as in the design.
-  static const _split = 1.0;
+  /// The least room between two chips when their words have to shrink.
+  static const minGap = 6.0;
 
-  /// What a screen reader adds after a tab's name, e.g. "탭 2개 중 1번째".
+  /// What a screen reader adds after a tab's name, e.g. "탭 4개 중 1번째".
   static String tabPosition(int index, int count) =>
       '탭 $count개 중 ${index + 1}번째';
 
-  void _choose(ExerciseType exercise) {
-    // The tab already chosen stays where it is.
-    if (exercise != selected) onSelected(exercise);
+  /// The design's 15, medium, bold when chosen: 운동일지's 전체 | 경기 tab
+  /// words, whose chip rule the design follows.
+  static TextStyle _style(TextTheme text, {required bool chosen}) => text.logTab
+      .copyWith(fontWeight: chosen ? FontWeight.w700 : FontWeight.w500);
+
+  void _choose(TutorialSection section) {
+    // The chip already chosen stays where it is.
+    if (section != selected) onSelected(section);
   }
+
+  /// The scale every chip's words are drawn at in [width]: the system's
+  /// text size, made smaller by one factor for all four when they would
+  /// not fit with [minGap] between them. Measured bold, as the words are
+  /// laid out ([bold] merged into the default text style), so choosing a
+  /// chip never changes the size; measured again after shrinking, since
+  /// laid-out words do not shrink exactly in proportion.
+  static TextScaler _fit(TextStyle bold, TextScaler system, double width) {
+    final base = bold.fontSize!;
+    final count = TutorialSection.values.length;
+    // The chips' sides and edges: one chosen, the others with the thin edge.
+    final room =
+        width -
+        count * 2 * _side -
+        (count - 1) * 2 * _edge -
+        2 * _chosenEdge -
+        (count - 1) * minGap;
+    double wordsAt(double scale) {
+      var words = 0.0;
+      for (final section in TutorialSection.values) {
+        final painter = TextPainter(
+          text: TextSpan(text: HelpRules.sectionLabel(section), style: bold),
+          textDirection: TextDirection.ltr,
+          textScaler: TextScaler.linear(scale),
+          maxLines: 1,
+        )..layout();
+        words += painter.width;
+        painter.dispose();
+      }
+      return words;
+    }
+
+    var scale = system.scale(base) / base;
+    for (var tries = 0; tries < _fitTries; tries++) {
+      final words = wordsAt(scale);
+      if (words <= room) break;
+      scale *= room / words;
+    }
+    return TextScaler.linear(scale);
+  }
+
+  /// Enough rounds of [_fit] for the words to settle inside the row.
+  static const _fitTries = 4;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    const exercises = TutorialViewModel.exercises;
-    const split = BorderSide(color: AppColors.ink, width: _split);
+    const sections = TutorialSection.values;
     return Semantics(
       role: SemanticsRole.tabBar,
+      label: '튜토리얼 묶음',
       container: true,
       explicitChildNodes: true,
       child: SizedBox(
         height: _tapHeight,
-        child: Stack(
-          children: [
-            // The drawn pill; the tabs over it below are what a screen
-            // reader hears.
-            ExcludeSemantics(
-              child: Center(
-                // The ink edge over the halves, which are clipped inside it,
-                // as the rankings' tabs: a clip of the bordered pill alone
-                // let the halves' square corners cover the edge's round ends.
-                child: Container(
-                  height: _height,
-                  padding: const EdgeInsets.all(_edge),
-                  decoration: const ShapeDecoration(
-                    color: AppColors.card,
-                    shape: StadiumBorder(),
-                  ),
-                  foregroundDecoration: const ShapeDecoration(
-                    shape: StadiumBorder(
-                      side: BorderSide(color: AppColors.ink, width: _edge),
-                    ),
-                  ),
-                  child: ClipPath(
-                    clipper: const ShapeBorderClipper(shape: StadiumBorder()),
-                    child: Row(
-                      children: [
-                        for (final (index, exercise) in exercises.indexed)
-                          Expanded(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: exercise == selected
-                                    ? AppColors.accent
-                                    : AppColors.card,
-                                border: Border(
-                                  left: index > 0 ? split : BorderSide.none,
-                                  right: index < exercises.length - 1
-                                      ? split
-                                      : BorderSide.none,
-                                ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final scaler = _fit(
+              DefaultTextStyle.of(context).style
+                  .merge(_style(text, chosen: true)),
+              MediaQuery.textScalerOf(context),
+              box.maxWidth,
+            );
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final (index, section) in sections.indexed)
+                  Semantics(
+                    role: SemanticsRole.tab,
+                    // Android reads no tab role (Flutter 3.47): a button,
+                    // with where it is among the tabs, as TabBar adds to
+                    // its labels.
+                    button: true,
+                    selected: section == selected,
+                    label: HelpRules.sectionLabel(section),
+                    value: tabPosition(index, sections.length),
+                    onTap: () => _choose(section),
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _choose(section),
+                      child: Center(
+                        child: Container(
+                          height: _height,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: _side,
+                          ),
+                          alignment: Alignment.center,
+                          decoration: ShapeDecoration(
+                            color: section == selected
+                                ? AppColors.accent
+                                : AppColors.card,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: const BorderRadius.all(
+                                Radius.circular(_corner),
                               ),
-                              child: Center(
-                                child: Text(
-                                  HelpRules.exerciseName(exercise),
-                                  maxLines: 1,
-                                  // The design's 17: medium, bold when
-                                  // chosen.
-                                  style: text.authField.copyWith(
-                                    color: AppColors.ink,
-                                    fontWeight: exercise == selected
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                  ),
-                                ),
-                              ),
+                              side: section == selected
+                                  ? const BorderSide(
+                                      color: AppColors.ink,
+                                      width: _chosenEdge,
+                                    )
+                                  : const BorderSide(
+                                      color: AppColors.border,
+                                      width: _edge,
+                                    ),
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Row(
-              children: [
-                for (final (index, exercise) in exercises.indexed)
-                  Expanded(
-                    child: Semantics(
-                      role: SemanticsRole.tab,
-                      // Android reads no tab role (Flutter 3.47): a button,
-                      // as the segments before were, with where it is
-                      // among the tabs, as TabBar adds to its labels.
-                      button: true,
-                      selected: exercise == selected,
-                      label: HelpRules.exerciseName(exercise),
-                      value: tabPosition(index, exercises.length),
-                      onTap: () => _choose(exercise),
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _choose(exercise),
+                          child: Text(
+                            HelpRules.sectionLabel(section),
+                            maxLines: 1,
+                            textScaler: scaler,
+                            style: _style(text, chosen: section == selected),
+                          ),
+                        ),
                       ),
                     ),
                   ),
               ],
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
@@ -442,8 +479,8 @@ class _Page extends StatelessWidget {
         const SizedBox(height: AppSpacing.s20),
         Text(
           page.exercise == null
-              ? HelpRules.sectionName(null)
-              : '${HelpRules.sectionName(page.exercise)} $number / $count',
+              ? HelpRules.sectionName(page)
+              : '${HelpRules.sectionName(page)} $number / $count',
           style: labelStyle(text),
         ),
         const SizedBox(height: _lineGap),

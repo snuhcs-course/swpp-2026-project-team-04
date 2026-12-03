@@ -636,7 +636,10 @@ class ReportTrendPainter extends CustomPainter {
 
 /// 변화's table under the chart (`Rp7A`): a head row "항목", the dates and
 /// "이번", then a row per measure; this battle's column in Oxanium 800 ink,
-/// the others in grey. Columns are 70 wide, narrower to fit.
+/// the others in grey. Columns are 70 wide, narrower to fit. A row's name
+/// stays on one line (phone check 12/3: '자세 점 / 수' with six battles):
+/// its column grows to the widest name, up to [nameShare] of the table,
+/// and a name wider still shrinks a little.
 class ReportTrendTable extends StatelessWidget {
   const ReportTrendTable({super.key, required this.dates, required this.rows});
 
@@ -648,6 +651,9 @@ class ReportTrendTable extends StatelessWidget {
 
   static const column = 70.0;
   static const nameColumn = 56.0;
+
+  /// The most of the table's width the names may take.
+  static const nameShare = 0.3;
   static const _rowGap = AppSpacing.s8;
   static const _top = 16.0;
 
@@ -673,7 +679,25 @@ class ReportTrendTable extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, box) {
             final count = math.max(1, dates.length);
-            final width = math.min(column, (box.maxWidth - nameColumn) / count);
+            final scaler = MediaQuery.textScalerOf(context);
+            double natural(String name, TextStyle style) {
+              final painter = TextPainter(
+                text: TextSpan(text: name, style: style),
+                textDirection: TextDirection.ltr,
+                textScaler: scaler,
+                maxLines: 1,
+              )..layout();
+              final width = painter.width.ceilToDouble();
+              painter.dispose();
+              return width;
+            }
+
+            final names = [
+              natural('항목', head),
+              for (final (name, _) in rows) natural(name, text.feedbackMeta),
+            ].fold(nameColumn, math.max);
+            final nameWidth = math.min(names, box.maxWidth * nameShare);
+            final width = math.min(column, (box.maxWidth - nameWidth) / count);
             Widget cell(String words, TextStyle style) => SizedBox(
               width: width,
               child: FittedBox(
@@ -684,7 +708,18 @@ class ReportTrendTable extends StatelessWidget {
             Widget row(String name, TextStyle nameStyle, List<Widget> cells) =>
                 Row(
                   children: [
-                    Expanded(child: Text(name, style: nameStyle)),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: nameStyle,
+                        ),
+                      ),
+                    ),
                     ...cells,
                   ],
                 );

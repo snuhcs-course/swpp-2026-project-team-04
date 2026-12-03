@@ -703,7 +703,7 @@ These were made from the A5 session at the user's word; their full evidence is i
   and, after the power loss, gave the state check as a numbered list, which made the recovery a checklist.
 
 ### f. Manual fixes and why
-- None: no code was edited by hand in this step. `TODO(Woohyun Song)`: add any hand edits made after the phone check.
+- None: no code was edited by hand in this step, nor after the phone check (the user, 2026-12-03).
 
 ## P8 `codex/iter5-auth-screens` – Redesign the sign-in and sign-up screens (team order #5), 2026-11-25
 
@@ -1258,7 +1258,29 @@ These were made from the A5 session at the user's word; their full evidence is i
 
 ### a. Where AI was used
 - **The hand-off:** `.claude/design/tutorial/SPEC.md` v1.1 and its design bundle (`design/Tut*.dc.html`, `design/ref/`, the figure scripts `design/src/figcore_c.js`, `cam2.js`, `cam3.js`, and 22 confirmed screenshots), local and not committed. The user confirmed the designs on 11/28.
-  - TODO(Woohyun Song): who made the designs and SPEC v1.1, and with which tool (as recorded for A11).
+  - Who made them (Woohyun Song, 2026-11-27 to 11-28):
+    - **The designs:** Woohyun Song made them with Claude on the Claude Design canvas ("GymRats 메인 메뉴 시안",
+      pages "튜토리얼 개선 · 확정안 (C 잉크 실루엣)" and "튜토리얼 그림 시안 · 3장 이후"), over several rounds in one
+      claude.ai chat ("튜토리얼 UI 및 문구 개선"). Woohyun Song gave the requirements; Claude drew the candidates;
+      Woohyun Song chose and asked for changes.
+      - The opening request (11-27): remove RepBot from the words, since it now remains only as one arcade
+        character; redraw the person, which looked unnatural, from about five candidates in different directions,
+        a character style allowed ("제일 괜찮은 이미지를 뽑으려고 하니 다양한 방향으로 시안을 5개 정도 만들어줘"); and
+        match the other pictures to the current app.
+      - Claude drew five figure styles (A app characters, B pictogram, C ink silhouette, D big-head athlete, E flat
+        illustration). Woohyun Song chose C (11-27, "C가 제일 좋아") and asked for three fixes: the squat with both
+        hands together, the right fist wrapped by the left hand, and the setup pose to match the app's; the phone
+        leaning against a wall at about 60–70° for both exercises, with no stand and no angle shown; and the 게임 소개
+        page as two game screenshots, an online battle in play and the arcade lobby or a boss intro, with candidates.
+      - For the pages from 3 on, Claude drew three ways for each item (A game screen and a zoom, B person and the
+        phone's reaction, C game screen large). Woohyun Song picked A for the battle, combo, fever and KO, B for the
+        four grades, and a character's talk for the report.
+      - The last round (11-28): 물렁범 as the talker, the setup silhouette redrawn from the app's coordinates, and
+        the screen frame's words ("1. 물렁범으로 가자. 2. 실루엣 바꾼 것 좋아. 3. 스크린 프레임 글도 동의해.").
+        Woohyun Song then reviewed every final page before the hand-off.
+    - **SPEC v1 and v1.1:** Claude on claude.ai (Claude Opus 5.5) read the team repo's main code and the settled
+      designs and wrote them (v1.1 moved the work folder after A11 merged). The same session made the bundle's 22
+      screenshots. Woohyun Song reviewed the spec.
 - **Planning:** Claude Code (Claude Opus 5.5) added the local A12 step (`ownership.json`), read the spec, the originals and the code, and reported SPEC 9's eight items before any code (Prompt Log, 11-28 01:35). The reading found four points the spec had not foreseen, each asked as a question:
   - The real reject sign's band says '무릎 떼기' (`signLabel`); the design's '무릎을 바닥에서 떼요' is only what a screen reader hears (`koreanMessage`).
   - The game has no '인정!' pill on the camera, only a green frame.
@@ -1794,6 +1816,149 @@ These were made from the A5 session at the user's word; their full evidence is i
 - Turn SPEC's acceptance list into tests before the first review; both PR 2 reviews stopped on tests SPEC named.
 - Test a figure at the ends of its input, not only at the design's numbers.
 - Check a score's rule against how the phone measures its input: tempo assumed a whole descent and got the middle half.
+
+## A23 `feat/iter5-coach-previous` – 이야기 듣기 '이전' (assigned by the PM 12/2, scope corrected 12/3), 2026-12-03
+
+### a. Where AI was used
+- **The hand-off:** the local `.claude/design/a23-a24/SPEC.md` v1.1 (sections 0–3 and 8–11 for A23) and its design bundle (`design/A23*.dc.html` with PNGs), not committed. As the spec records, the designs are the confirmed page "A23 이야기 듣기 ‹ › · A24 튜토리얼 운동일지 장 · 확정 (12/3)" of the canvas "GymRats 메인 메뉴 시안", and the spec was written for two sessions running at once (A24 in another worktree).
+- **Planning:** Claude Code (Claude Opus 5.5) made the branch from `origin/main` `7070e24`, added the local A23 step (`ownership.json`, n 28), read the spec, the designs and the coach code, and reported SPEC 11's items before any code: the names `back()`, `canGoBack`, `canGoNext`, the one existing test that breaks, the commits, the screenshot method, the note TODOs it could fill from GitHub and five questions (Prompt Log, 12-03).
+  - Two differences from the designs were reported, not changed: the app's past page dots are `textMuted` (the designs, also the 'current' board, draw them `border`), and the end row's gap is 10 in the app (8 in the design, taken).
+- **The code and tests:** Claude Code wrote all of it in four commits.
+  - `cfe1dd4`: `CoachViewModel.back()`, `CoachState.canGoBack` and `canGoNext`, and `tap()` going on from an answered question.
+  - `24b724e`: ‹ › beside the dots, the end row's ‹, the answered question's hint and next mark, and 건너뛰기's 48 tap area.
+  - `db93ca5`: 8 at the end buttons' sides, so 상세 리포트로 fits whole at 360 (found in the screenshots).
+  - `1937245`: the reviewer's two Minors.
+- **The notes' TODOs** (`cc579f2`): Claude Code read the CI comments of PRs #90, #92, #91, #97 and #133 with `gh` and copied their per-layer coverage into the A4, A5, P16, P8 and A20 entries; the user's answers closed the rest (item e).
+- **Screenshots:** Claude Code rendered the five scenes from the branch's widgets with a temporary capture test in the scratchpad (A20's method).
+- **Review:** the `reviewer` subagent reviewed `cfe1dd4` and `24b724e`: APPROVE with two Minors, fixed in `1937245`. A second run on `db93ca5` to `64e93de`: CHANGES_REQUESTED, one Major and one Minor (item d), fixed in `2007fde` and the notes commit after it.
+- **Phone-check fixes** (the user's three, 12/3, 선조치 후보고): Claude Code read the code, reported a short plan, then wrote the fixes and their tests in `a9d2398` (pace card zeros), `61d99df` (the coach's fixes in 반말, `CoachFix` and `CoachVoice.command`) and `0475155` (변화 table names), and rendered the four changed scenes. In the plan it reported that the eleven turned-down reasons' fixes also reach the coach's lines in '-요' and proposed 반말 versions of them, and that the 변화 table is in `report_charts.dart`, not `feedback_screen.dart`. The reviewer: APPROVE, one Minor, fixed in `ddad0b3`. After seeing the eleven sentences in a table, the user joined kneesDown's two into one, then hand_width's; Claude Code changed them with their tests in `f60a863` and `dd688e1`, the table now one sentence per code.
+- **CI and Codex:** PR #135's CI on `bde8050` passed with all four coverage targets met (the testing notes); the automatic Codex review on `bde8050` had no findings.
+- **Not done by AI:**
+  - PM 한상우 assigned A23 on 12/2 and corrected its scope on 12/3.
+  - Woohyun Song answered the plan's five questions (the console numbers, the A15 phone check, the P16 manual fixes, who made the A12 designs, the 48 tap areas) and decided 건너뛰기's 48 tap area. Woohyun Song did the phone check (SPEC 8, 2026-12-03 about 2:34, Galaxy S26+, cable out: items 1–6 normal) and found the three minor problems fixed after it; the user wrote the seven 반말 sentences and decided that the ending follows '-라' too (사용자 결정 12/3); after a table of the eleven turned-down sentences, the user kept ten and joined kneesDown's two into one, then replaced hand_width's two with one sentence. Woohyun Song did the phone re-check (2026-12-03 about 3:20, Galaxy S26+, cable out, a build of `e72e552`: the four fixed scenes normal); the two joined sentences came after that build and are checked by tests.
+
+### b. Prompt history (representative; the input prompts are in the Prompt Log)
+- [Woohyun Song, 12-03] "이번 세션에서는 Iteration 5의 A23을 한다. PM 상우가 12/2 밤에 나(송우현, g1fted13)에게 배정했다. … **범위 정정:** 처음 배정 문구는 "게임 리포트로 돌아가는 뒤로가기"였지만, PM이 12/3 0:59에 정정했다."
+- [Woohyun Song, 12-03] "계획 확인했어. 이대로 코드 시작해. 질문 답은 아래와 같아. … 5. ‹ › 누르는 영역: 네 제안대로 그림은 지름 40, 누르는 영역은 48로 해. … 코치 화면 테스트에 androidTapTargetGuideline 검사(meetsGuideline)를 넣어."
+- [Woohyun Song, 12-03, a choice in a question] "건너뛰기도 48로 (권장)"
+- [Woohyun Song, 12-03] "폰 확인 중 사소한 문제를 찾았어. A23 PR에 커밋을 나눠 같이 넣어(선조치 후보고, 12/3). … 끝말 규칙: 지금은 '-다!'에만 캐릭터 끝말이 붙어(exclaim). 명령형 '-라'에도 붙게 해서 '…내려가라범!'이 되게 해."
+
+### c. What AI did well
+- **One rule for both buttons:** `canGoNext` is exactly "a tap on the dialog box does something", so ›, the box's button state and the next mark all read the same value; the answered question needed one change in `tap()` and none in the picking code, which still saves only while the choices show.
+- **Nothing saved twice, checked:** the test counts the fake store's writes and clears across going back to the question, trying to pick again and going on twice.
+- **The 48 tap areas without moving anything:** the squares stick out of the circles by 4 on every side and the row starts 4 higher, so the circles, the 18, 14 and 4 gaps and the row's height stay as designed; the test checks the circles' places and that no square reaches the box.
+- **A pre-existing gap brought to the user:** the guideline check failed only on 건너뛰기 (44, unchanged since A10); it was asked as a question with both ways, not fixed or skipped quietly.
+- **Scope kept:** a required `onBack` broke `coach_parts_test.dart`, which A23 may not edit; making it optional kept the change inside A23's files.
+- **A table that cannot miss a new code:** the test reads `form_analyzer.dart`'s `code:` values from its source, so an issue added later fails the test until the coach has a sentence for it.
+- **Two things outside the request, reported first:** the eleven turned-down reasons also reached the coach in '-요', and the table the user named was in another file; both went into the plan report before any code.
+- **A claim checked against the code:** after kneesDown, the user expected every code to end with one ending; hand_width, from the user's own seven, still had two. It was reported, not changed, and the user joined it.
+
+### d. Hallucinations / errors
+- **Two of my own tests were wrong at first:** one counted one tap too few to reach the third line, another checked the end before it had typed out. Both failed on the first run and were corrected before the commit; the code was right.
+- **Comparing lines that are rebuilt:** two tests compared the answer line with `==`; `CoachScript.answer` builds a new line each time, so equal text failed. They compare the text now.
+- **A layout fault the tests did not catch:** with the new ‹ in the end row, 상세 리포트로 shrank to 74 % (84 of 113). Every test passed; the screenshot showed it. Fixed in `db93ca5` with a test that the words fit whole at 360.
+- **A capture that drew squares:** the first screenshots showed every icon as a box because the capture test loaded the app's fonts but not the Material icon font. A capture fix only; the app was right.
+- **The reviewer's two Minors:** the end row's ‹ kept an ink edge when it could not be pressed (reachable only without `onBack`), and a test comment said a tap showed more than it could.
+- **A forbidden word in the testing notes, again:** the A23 testing entry named the spec by its folder path, which the post-push word check flags; the same mistake needed `7a1d46c` before. The second review found it before the push; the entry now says `a23-a24/SPEC.md`.
+- **A test branch that could stop running quietly:** the stage-without-`onBack` test checked the end row only inside `if (state.ended)` and never asserted the end was reached (second review, Minor; `2007fde`).
+- **A shell script that did not parse:** the TODO script was first sent inside a Bash heredoc and failed to parse; it was written to a file and run from there, as in A20. In the phone-check fixes a heredoc script lost its backslashes and failed to match the test text, so it was also moved to a file.
+- **A fix that would have said what the analyzer did not:** the first `CoachFix.of` gave the coach's sentence even when the issue had no fix, which broke 'an issue without a fix keeps to one page'; it now says nothing without a fix.
+- **A test that measured against the wrong line:** the first table test compared each name's height with the head row's '항목', which uses another style; it now lays the name out on one line and compares with that.
+- **The reviewer's Minor:** no test kept a zero slice's floor grey in the marked part of the round (`ddad0b3`).
+- **A capture without the headline font:** the first report screenshots drew the section titles in a fallback font; the capture loads `BlackHanSans` now. A capture fix only.
+
+### e. Prompt revisions
+- **The scope:**
+  - Before (the PM's first wording, quoted in the user's prompt): "게임 리포트로 돌아가는 뒤로가기"
+  - After (the PM, 12/3 0:59, quoted in the same prompt): "'이전'을 누르면 바로 앞 캐릭터 대사를 다시 들을 수 있게, 기존 '다음' 동작은 유지, 첫 대사에서는 '이전'을 누를 수 없게."
+  - Why it worked: the corrected wording named the three rules a test can check (back one line, next unchanged, off on the first line), and the spec's section 1 grew from them.
+- **The A12 TODO:**
+  - Before (SPEC 9): "디자인 시안과 SPEC v1.1은 claude.ai의 Claude가 캔버스에 그리고 썼고, 사용자가 시안을 골랐다"로 채운다.
+  - After (Woohyun Song): "명세의 한 줄 대신, A11 항목처럼 "Who made them"을 아래 내용으로 써. 한국어 인용은 그대로 두고 나머지는 영어로."
+  - Why it worked: the user gave the rounds, the choices and their quotes, so the entry records who decided what instead of one line that only names the tool.
+- **The tap areas:**
+  - Before (my plan): "제 제안은 그림은 40 그대로 두고 누르는 영역만 48로 잡는 것입니다."
+  - After (Woohyun Song): "… 누르는 영역이 대화창의 누르는 영역과 겹치지 않는지 확인하고, 코치 화면 테스트에 androidTapTargetGuideline 검사(meetsGuideline)를 넣어."
+  - Why it worked: asking for the guideline check, not only the sizes, made the test look at the whole screen, and that is how the old 44 건너뛰기 was found.
+- **The two-sentence fixes:**
+  - Before (my plan report, and the user's first hand_width): "무릎을 펴고 발끝으로 버텨라 / 힘들면 횟수를 줄여라"; '손을 어깨보다 조금만 넓게 짚어라범! 너무 넓으면 어깨에 부담이 커진다범!'
+  - After (Woohyun Song, 12/3): "한 문장으로 합쳐서 끝말을 한 번만 붙여: '무릎을 펴고 발끝으로 버티고, 힘들면 횟수를 줄여라범!'", then "hand_width도 한 문장으로 합쳐 줘: '어깨에 부담이 가지 않게 손을 어깨너비보다 조금만 넓게 짚어라범!' 고칠 점 문장은 모두 끝말이 한 번으로 끝나게 하는 거야."
+  - Why it worked: the second prompt stated the rule, not only the case, so the table became one sentence per code and the test checks that no fix has a second sentence.
+- **The ending rule:**
+  - Before (A9 spec 1, as `CoachVoice` documents it): "The ending follows only a sentence that ends in '다'"
+  - After (Woohyun Song, 12/3): "명령형 '-라'에도 붙게 해서 '…내려가라범!'이 되게 해. exclaim처럼 '라'로 끝나는지 확인하는 함수를 하나 더해."
+  - Why it worked: it named the new ending, an example and the check to add, so `command` mirrors `exclaim` and the A9 rule test changed in one place. Wiki Requirements 5.6's A9 wording is for 상우 to align in P26.
+
+### f. Manual fixes and why
+- None: no code was edited by hand in this step, so there are no manual-fix markers.
+
+### Takeaway
+- Look at the screen, not only the tests: a fitted label can shrink without any test failing.
+- Check a rule on the whole screen (`meetsGuideline`), not only on the new widgets.
+
+## A24 `feat/iter5-tutorial-archive` – 튜토리얼 운동일지 장 (assigned by the PM 12/2, due 12/4; run at the same time as A23 in a second worktree), 2026-12-03
+
+### a. Where AI was used
+- **The plan:** Claude Code (Claude Opus 5.5) read SPEC v1.1 sections 0 and 4–11, the six `A24*` designs and the tutorial, home and journal code. It added the local step A24 (n 29) and two exception lines for 송현우's `tutorial_viewmodel.dart` and its test. Its plan report then listed where the spec, the originals and the current app differ (the phone size, the screen-reader name, the 11.28 day's word, the avatar, the system bars). It also asked one question: the original's phone corners and tags, or the game page's parts.
+- **The code and tests:** Claude Code wrote all of it, in seven commits.
+  - `9271eb7`: `lib/widgets/tutorial_archive.dart` (the picture: three phones, the arrow, the tags; home and the journal's two tabs drawn from the app's widgets and fixed sample data), a width value for `TutorialScreenshot`, the game page's tag made public, and `test/widgets/tutorial_archive_test.dart`.
+  - `dce895b`: `TutorialStep.archive`, `pagesFor` and `positionOf` in `tutorial_viewmodel.dart` (telemetry code unchanged), the page's words and section name, its picture and board size, the help screen's label and dots, and the changed tests.
+  - `fa4993f`: the test that could not fail removed (review run 1).
+  - `2b452da`, `e598ef3`, `2489a89`, `58af32c`: the four section chips (SPEC v1.2 4.1): `TutorialSection` and `HelpRules.sectionOf` / `sectionLabel`, `_SectionChips` in `help_screen.dart` with one shared text scale on a large system text, and their tests; then the review fixes (the labels kept at 15 where they fit; the journal tabs' `logTab` instead of a letter spacing set in the screen; a doc comment and a token).
+- **Screenshots:** Claude Code rendered the three images from `HelpScreen` with a capture test in a scratchpad package (the repo's guard refused a capture file inside `test/`), checked each PNG's alpha and compared them with `A24S`, `A24Sf` and `A24N`.
+- **Review:** the reviewer subagent (Claude Code) read the diff twice: run 1 asked for changes (the new file and public API missing from the local design-doc-changes record; a test that could not fail), run 2 approved `fa4993f`. A widget importing a screen's painter was accepted and is noted in the PR.
+- **Screenshots of the chips:** the five images rendered again at `58af32c`'s code, two of them new (the game page and push-up 4 / 11 with their chip on); the capture also measured each chip's drawn size at text ×1.0 to ×2.0 with the app's fonts.
+- **Review of the chips:** run 3 approved `2b452da` with three Minor findings; run 4 asked for changes (a letter spacing set inside a screen, against Design Doc 2.5.1; a gap test that could not fail on the old room); run 5 approved `58af32c`.
+- **Not done by AI:**
+  - PM 한상우 assigned the task on 12/2.
+  - Woohyun Song chose a new page over the existing one (12/2, after comparing drafts) and decided, on 12/3, that the phones and tags follow the game page's parts, not the original.
+  - Woohyun Song checked the page on a Galaxy S26+ (12/3 about 2:55, cable unplugged, a build of `fa4993f`): it shows as the spec says.
+  - After that check Woohyun Song chose four chips over the two tabs (design C of three; SPEC 4.1: "시안은 세 가지였다(S 지금 탭 모양 네 칸, C 칩 네 개, N 네 칸 + 장 수). Claude는 S를 추천했고, 사용자는 C를 골랐다."), because the push-up and squat pages look alike and 다음 ran past the last page, and added the rule that a large text shrinks all four labels by one factor with at least 6 between them.
+  - Woohyun Song checked the chips on the same phone (12/3 about 4:14, cable unplugged, a build of `58af32c`): the chosen chip follows the page, each chip goes to its section's first page, 다음 and 완료 where they belong, the labels on one line with room between them.
+
+### b. Prompt history (representative; the input prompts are in the Prompt Log)
+- [Woohyun Song, 12-03] "이번 세션에서는 Iteration 5의 A24를 한다. PM 상우가 12/2 밤에 나(송우현, g1fted13)에게 배정했다."
+- [Woohyun Song, 12-03] "질문(폰 모서리와 이름표)에 대한 답: 명세대로 게임 소개 1장의 부품을 그대로 써. 원본의 모서리 16과 Black Han Sans 이름표는 시안을 그릴 때 생긴 차이라 따르지 않아. 같은 튜토리얼 안의 폰 그림 두 장이 같은 모양이어야 해."
+- [Woohyun Song, 12-03] "스크린샷은 계획대로 만들고, 투명 픽셀 검사와 원본 대조 결과를 커밋 3 전에 알려 줘."
+- [Woohyun Song, 12-03] "그런데 폰으로 넘겨 보니 푸시업과 스쿼트 장이 비슷해서 '다음'을 빨리 누르다 보면 맨 끝 운동일지 장을 놓치기 쉬워. 그래서 위 탭을 '게임 소개 | 푸시업 | 스쿼트 | 운동일지' 네 칸 칩으로 바꾸기로 했어. 시안 세 가지 중 C(칩 네 개)를 골랐어."
+- [Woohyun Song, 12-03] "하나만 더해 줘. 글자를 키운 폰에서 줄이 넘쳐 글자를 줄일 때, 칩마다 따로 줄이지 말고 네 칩에 같은 비율 하나를 적용해서 글자 크기를 똑같이 맞춰."
+
+### c. What AI did well
+- **The app's own widgets, not a drawing of them:** the three phones use 16 of the app's widgets (home's menu rows, backdrop and character; the journal's tabs, cards, chips, day heads and rows) with fixed sample data, so the picture follows the app when those widgets change. Only the parts private to `home_screen.dart` and `history_screen.dart` were drawn again, leaving those files untouched.
+- **Sample data that agrees with itself:** the 전체 tab's week (2판, 16.5회, 버티기 0회) is the 경기 tab's two battles of 11.30 (24 and 9 reps); the hold is on 11.28, the week before. Seen on 12/1, the first day reads 어제 11.30 (월) as the original does.
+- **The other file's owner kept in view:** in 송현우's `tutorial_viewmodel.dart` only the page order and the position changed; the plan named the telemetry's new reading before any code (`pages_total` 24, the first 23 pages' `last_page` unchanged, closing on the squat report now skipped at 23), and a test pins it.
+- **Differences found before the code:** the plan report listed where the spec and the original disagree (the phone size, the corners, the tags, the screen-reader name), so the user decided them once instead of in a review.
+- **Measured with the app's fonts, not the test font:** the capture drew the chips with the app's fonts at four text sizes and showed the labels at 14.34 on a normal phone, which the tests' wider font could not show (it shrinks there anyway); measuring each label found the cause, the label style's 0.5 letter spacing.
+- **A test tried against the bug it should catch:** the tightened gap test was run once on the old room formula and failed (7.00 between chips) before it was kept.
+
+### d. Hallucinations / errors
+- **Shell quoting, again:** a Python edit run through Bash turned `exercises\'` into `exercises'` in a test name, which broke the Dart file; a sed fix failed the same way, and the Edit tool fixed it. A heredoc for the notes failed to parse; the text went to a file.
+- **A capture that kept the last page's state:** the second screenshot reused the first `HelpScreen`'s state, so it opened on the last page and could not find 다음. Each render now gets a new key.
+- **A test that could not fail:** a 'sample data is made once' test compared a `static final` with itself. The reviewer's run 1 caught it; `fa4993f` removed it.
+- **A wrong count in a draft of this note:** it said the 전체 tab's figures came from six battles; checking the sample data showed the week (from Monday 11.30) holds two. Caught before commit.
+- **Chips shrunk on a normal phone:** the first chips used the counter's style, which carries the theme's 0.5 letter spacing, and charged every chip the chosen edge, so at 360 wide the four were drawn at 14.34, not 15. The capture's measurement showed it and reviewer run 3 flagged the edge; fixed in `e598ef3`.
+- **A fix against the design rules:** that fix set `letterSpacing: 0` in the screen, where Design Doc 2.5.1 lets a screen change only a style's colour and weight. Reviewer run 4 caught it; `58af32c` uses the journal tabs' `logTab`.
+- **Rounding in the shared scale:** at text ×2.0 the first version left 5.87 between chips, under 6; the words are now measured in the style they are drawn with and measured again after shrinking.
+- **Shell quoting, a third time:** an escaped quote in a Dart test name broke again through a Python heredoc; fixed with the Edit tool.
+- **Full-suite timing failures:** two full runs on `fa4993f` failed real-time tests of P12 while another worktree's build ran; the file alone and a third full run passed.
+
+### e. Prompt revisions
+- **Which wins, the spec or the original:**
+  - Before (the session's opening prompt): "명세의 숫자와 원본이 다르면 원본이 맞다."
+  - After (Woohyun Song, 12/3): "명세대로 게임 소개 1장의 부품을 그대로 써. 원본의 모서리 16과 Black Han Sans 이름표는 시안을 그릴 때 생긴 차이라 따르지 않아."
+  - Why it worked: the first rule could not settle a spec line that names a part ("`TutorialScreenshot`과 같은 틀") against an original drawn with other numbers. The plan report asked about that one case, and the answer named the part and why, so the rest of the plan stayed as reported.
+- **How the chips shrink:**
+  - Before (SPEC v1.2 4.1): "글자 크기를 키운 폰에서 넘치면, 두 줄로 넘기거나 가로 스크롤하지 말고 글자를 줄여 맞춘다."
+  - After (Woohyun Song, 12/3): "칩마다 따로 줄이지 말고 네 칩에 같은 비율 하나를 적용해서 글자 크기를 똑같이 맞춰. 줄였을 때도 칩 사이가 붙지 않게 최소 간격(예: 6)을 남겨."
+  - Why it worked: the spec said to shrink but not which chips or how far; one factor and a least gap became two checks in the ×1.3 test, and those checks later exposed the 5.87 gap.
+
+### f. Manual fixes and why
+- **Code:** none. No code was edited by hand, so there are no manual-fix markers.
+- **Prompt Log:** the export before the push (`2026-12-03_feat-iter5-tutorial-archive.zip`, one session, re-scan passed) gave six entries. The client's injected `<browser_instruction>` notice in front of the first prompt and the context summary the client sent when the conversation was compacted were cut by hand (not the user's text), and the phone's device id was redacted; all noted in the log.
+
+### Takeaway
+- Ask about the spec's named parts against the original in the plan report; one answer covered every phone and tag.
+- Measure a layout with the app's fonts before trusting the test font's widths.
 
 ## A25 `feat/iter5-safety-notice` – 안전 안내 '무리는 금물!' 다시 그리기 (an Unexpected task Woohyun Song proposed on 12/3, not assigned by the PM, act first and report after; 12/3 4:27 PM에게 카톡 보고, 명시적 승인 전에 PR을 엶), 2026-12-03
 
