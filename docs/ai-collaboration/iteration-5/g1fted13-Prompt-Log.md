@@ -2208,3 +2208,56 @@ PM(상우)이 12/3 4:27 카톡 보고를 읽었는데(하트 반응만 있고 �
 7. 전체 flutter test를 한 번 돌려. 다른 세션이 전체 테스트를 돌리는 중이면 끝난 뒤에 돌려. 그다음 세션 내보내기와 Prompt Log 정리, push, PR 순서로 진행해. GitHub 장애는 5:51에 풀렸어. CI 감시는 30분까지만 해.
 8. PR을 열면 링크와 Exceptions(주인이 다른 파일과 그 주인)를 보고해 줘.
 </pasted_content id=\"685a\">"
+
+## 2026-12-03 · Woohyun Song · feat/iter5-a24-a25-coverage
+<!-- Cut: an automatic summary the tool inserted when the conversation was continued (11:31, not the user's text), and the client's injected <browser_instruction> notice in front of the 14:55 prompt. The prompts up to 15:08 were given on feat/iter5-safety-notice (A25) after #137's export; 15:10 opened this follow-up. -->
+<!-- 79affd3f 2026-12-03T05:52:04.165Z -->
+[Woohyun Song, 12-03 14:52] "<pasted_content id=\"685a\">
+#135(A23)와 #136(A24)이 머지됐어. origin/main은 이제 c2893f3이야.
+
+1. origin/main을 이 브랜치에 머지해. 개인 노트 두 파일과 Prompt Log에서 충돌이 나면 A23, A24, A25 항목을 모두 남기고, 순서는 A23 → A24 → A25로 둬. 하네스 파일은 커밋에 넣지 마.
+2. A24 테스트 노트의 층별 커버리지는 아직 \"push 뒤 PR CI 댓글에서 가져온다\"로만 남아 있어. #136의 마지막 CI 댓글에서 층별 숫자와 링크를 옮겨 채워 줘. A24가 이미 머지돼서 이 PR에 같이 싣는 거라 따로 커밋하고, PR 본문 Notes에 그렇다고 한 줄 적어.
+3. PR 본문의 Merge order를 고쳐 줘. #135와 #136은 머지됐고, 이 PR이 main을 머지해 노트 충돌을 풀었다고 적어.
+4. main에 A23·A24 코드가 들어왔으니 analyze와 전체 flutter test를 다시 돌린 뒤 push해.
+5. push 뒤 CI와 Codex 리뷰를 30분까지만 지켜보고 보고해. 그다음 이 PR의 CI 커버리지를 노트에 옮기는 커밋은 A23 때처럼 push하면 돼.
+</pasted_content id=\"685a\">"
+
+<!-- 79affd3f 2026-12-03T05:55:31.286Z -->
+[Woohyun Song, 12-03 14:55] "보고와 질문은 앞으로 한국어로 해 줘. 테스트와 analyze가 통과하면 말한 대로 push하고, PR 본문도 같이 올려."
+
+<!-- 79affd3f 2026-12-03T05:58:09.006Z -->
+[Woohyun Song, 12-03 14:58] "<pasted_content id=\"685a\">
+잠깐, push하지 마. PM(상우)이 14:42에 GitHub에서 main을 이 PR 브랜치에 이미 머지했어(7b7e950). 노트 세 항목과 토큰 목록이 모두 잘 합쳐져 있고, Codex 리뷰도 7b7e950에서 지적 없이 끝났어. 지금 도는 CI도 7b7e950 거야.
+그래서 우리 로컬 머지 de6998a는 쓰지 않고, 원격 브랜치 위에 문서 커밋만 올리자. force push는 절대 하지 마.
+
+1. git fetch를 하고 `git diff de6998a origin/feat/iter5-safety-notice`로 두 머지 결과가 같은지 확인해. 다른 곳이 있으면 보고만 하고 진행해.
+2. 백업 브랜치 a25-local-backup을 만든 뒤, 로컬 브랜치를 origin/feat/iter5-safety-notice에 맞추고 A24 커버리지 커밋 5813c2f를 cherry-pick해.
+3. 7b7e950의 CI가 끝나면 그 CI 댓글의 A25 커버리지를 노트에 옮겨서 커밋해. 코드는 7b7e950과 같다고 적어.
+4. PR 본문의 Merge order는 'PM이 7b7e950에서 main을 머지해 노트 충돌을 풀었다'로 고쳐.
+5. 그다음 push해. 빨리감기(fast-forward) push만 해. 새 HEAD에서 CI와 Codex 리뷰가 끝나면 HEAD 해시와 결과를 한국어로 짧게 보고하고, 그 뒤로는 커밋을 더하지 마.
+
+지금 돌고 있는 로컬 전체 테스트는 끝나면 결과만 알려 줘.
+</pasted_content id=\"685a\">"
+
+<!-- 79affd3f 2026-12-03T06:01:21.554Z -->
+[Woohyun Song, 12-03 15:01] "<pasted_content id=\"685a\">
+문서 커밋에 하나 더 넣어 줘. A23의 AI 노트에는 'CI and Codex' 줄이 있는데 A24와 A25 항목에는 없어. 같은 형식으로 한 줄씩 더해.
+- A24: PR #136의 CI는 740f043(PM이 main을 머지한 커밋)에서 7개 검사 모두 통과, 네 층 커버리지 목표 충족(테스트 노트 참조). PM이 요청한 Codex 리뷰는 740f043에서 큰 문제 없음.
+- A25: PM이 요청한 Codex 리뷰는 7b7e950에서 큰 문제 없음. CI는 7b7e950 결과가 나오면 그 결과로 적어.
+숫자와 링크는 각 PR 페이지의 CI 댓글과 Codex 댓글에서 직접 확인해서 옮겨. push 뒤 새 HEAD에서 다시 도는 결과는 노트에 적지 마.
+</pasted_content id=\"685a\">"
+
+<!-- 79affd3f 2026-12-03T06:08:42.097Z -->
+[Woohyun Song, 12-03 15:08] "Sangwoo-Hahn merged commit 53aab94 into main 2 minutes ago
+
+PM이 CI test 끝나자마자 곧바로 머지하고 PR close한 게 문제인 거 같아"
+
+<!-- 79affd3f 2026-12-03T06:10:06.926Z -->
+[Woohyun Song, 12-03 15:10] "<pasted_content id=\"685a\">
+1번으로 하자. 지금 바로 열어.
+- 브랜치: origin/main(53aab94)에서 docs/iter5-a24-a25-coverage를 만들고 c5d42cf와 6f2970a를 cherry-pick해. main과의 차이가 노트 두 파일뿐인지 확인해.
+- 하네스: 이 PR은 A25 단계의 후속 문서 정리로 다뤄. 새 단계가 꼭 필요하면 먼저 물어봐.
+- Prompt Log: #137 때 내보낸 뒤의 프롬프트(main 머지, 커버리지 옮기기, 이 PR)를 세션 내보내기로 더해.
+- PR 본문: 영어, 팀 형식으로 써. What it does에는 #137이 15:05에 7b7e950으로 머지된 직후 문서 커밋이 올라가 빠졌고, 이 PR은 그 노트만 옮긴다고 적어. 코드 변경은 없어. '#숫자'는 실제 PR(#136, #137)에만 쓰고, Claude 이름은 쓰지 마.
+- push 뒤 CI와 Codex 리뷰는 30분까지만 지켜보고, 결과는 노트에 다시 적지 마. 보고는 한국어로 해.
+</pasted_content id=\"685a\">"
