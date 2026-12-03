@@ -1830,3 +1830,4 @@ These were made from the A5 session at the user's word; their full evidence is i
 
 ### f. Manual fixes and why
 - **Code:** none. No code was edited by hand, so there are no manual-fix markers.
+- **Prompt Log:** the export before the push (`2026-12-03_feat-iter5-safety-notice.zip`, one session, re-scan passed) gave six entries. The client's injected `<browser_instruction>` notice in front of two of them (02:00 and 11:24) was cut by hand (not the user's text), as in A20 PR 2; this is noted in the log.
