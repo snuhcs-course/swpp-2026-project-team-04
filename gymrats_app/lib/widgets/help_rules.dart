@@ -16,6 +16,10 @@ class HelpPage {
   bool get hasBody => body.isNotEmpty;
 }
 
+/// The tutorial's four sections, in the order its chips show them (A24
+/// spec 4.1): the game, each exercise, then 운동일지.
+enum TutorialSection { game, pushUp, squat, archive }
+
 /// Everything the tutorial says, in one place (team chat 2026-11-14: one
 /// picture and one line a page, the game rules only; A12 spec 2 words).
 /// No page names RepBot or the bot: RepBot is now one arcade character.
@@ -60,10 +64,26 @@ abstract final class HelpRules {
     ExerciseType.squat => '스쿼트',
   };
 
-  /// What the counter above the title names: the exercise, or the game on
-  /// the first page.
-  static String sectionName(ExerciseType? exercise) =>
-      exercise == null ? '게임 소개' : exerciseName(exercise);
+  /// The section [page] belongs to: the game on the first pages, its
+  /// exercise, or 운동일지 on the last (A24).
+  static TutorialSection sectionOf(TutorialPage page) =>
+      switch (page.exercise) {
+        ExerciseType.pushUp => TutorialSection.pushUp,
+        ExerciseType.squat => TutorialSection.squat,
+        null when page.step == TutorialStep.archive => TutorialSection.archive,
+        null => TutorialSection.game,
+      };
+
+  /// A section's name, as its chip and the counter above the title say it.
+  static String sectionLabel(TutorialSection section) => switch (section) {
+    TutorialSection.game => '게임 소개',
+    TutorialSection.pushUp => exerciseName(ExerciseType.pushUp),
+    TutorialSection.squat => exerciseName(ExerciseType.squat),
+    TutorialSection.archive => '운동일지',
+  };
+
+  /// What the counter above the title names: [page]'s section.
+  static String sectionName(TutorialPage page) => sectionLabel(sectionOf(page));
 
   /// The words of [page].
   static HelpPage of(TutorialPage page) {
@@ -125,6 +145,10 @@ abstract final class HelpRules {
       TutorialStep.report => const HelpPage(
         title: '끝나면 리포트를 받아요',
         body: '캐릭터가 이번 판을 이야기해 줘요.',
+      ),
+      TutorialStep.archive => const HelpPage(
+        title: '지난 판은 운동일지에서',
+        body: '홈에서 운동일지를 누르면 다시 볼 수 있어요.',
       ),
     };
   }

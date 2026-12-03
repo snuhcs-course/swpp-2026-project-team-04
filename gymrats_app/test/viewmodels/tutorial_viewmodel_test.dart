@@ -11,9 +11,13 @@ void main() {
 
   group('pages', () {
     test('the two game pages, then every push-up page, then every squat '
-        'page, in battle order', () {
+        'page, in battle order, then the 운동일지 page (A24)', () {
       final pages = TutorialViewModel().pages;
-      const game = [TutorialStep.welcome, TutorialStep.modes];
+      const game = [
+        TutorialStep.welcome,
+        TutorialStep.modes,
+        TutorialStep.archive,
+      ];
       expect(pages, [
         TutorialPage.welcome,
         TutorialPage.modes,
@@ -22,8 +26,11 @@ void main() {
         for (final step in TutorialStep.values)
           if (!game.contains(step) && step != TutorialStep.average)
             TutorialPage(squat, step),
+        TutorialPage.archive,
       ]);
-      expect(pages, hasLength(23));
+      expect(pages, hasLength(24));
+      expect(pages.where((page) => page.exercise == pushUp), hasLength(11));
+      expect(pages.where((page) => page.exercise == squat), hasLength(10));
       expect(pages[2], const TutorialPage(pushUp, TutorialStep.intro));
       // Combo comes after the grades and before fever, for both.
       for (final exercise in [pushUp, squat]) {
@@ -52,7 +59,8 @@ void main() {
       expect(TutorialViewModel.earnsAverage(pushUp, rules), isFalse);
       final pages = TutorialViewModel(rules: rules).pages;
       expect(pages.where((page) => page.step == TutorialStep.average), isEmpty);
-      expect(pages, hasLength(22));
+      expect(pages, hasLength(23));
+      expect(pages.last, TutorialPage.archive);
     });
   });
 
@@ -94,7 +102,8 @@ void main() {
       expect(tutorial.goTo(99), isTrue);
       expect(tutorial.index, tutorial.pages.length - 1);
       expect(tutorial.isLast, isTrue);
-      expect(tutorial.page, const TutorialPage(squat, TutorialStep.report));
+      expect(tutorial.page, TutorialPage.archive);
+      expect(tutorial.exercise, isNull);
       expect(tutorial.next(), isFalse);
       expect(notified, 1);
     });
@@ -120,6 +129,17 @@ void main() {
       expect(tutorial.positionOf(12), (11, 11));
       expect(tutorial.positionOf(13), (1, 10));
       expect(tutorial.positionOf(22), (10, 10));
+      // The 운동일지 page is a group of its own, not a third game page.
+      expect(tutorial.positionOf(23), (1, 1));
+    });
+
+    test('the squat report is no longer last: 운동일지 follows it', () {
+      tutorial.goTo(22);
+      expect(tutorial.page, const TutorialPage(squat, TutorialStep.report));
+      expect(tutorial.isLast, isFalse);
+      expect(tutorial.next(), isTrue);
+      expect(tutorial.page, TutorialPage.archive);
+      expect(tutorial.isLast, isTrue);
     });
   });
 
@@ -132,7 +152,7 @@ void main() {
       final start = telemetry.pending.single;
       expect(start['event'], 'tutorial_started');
       expect(start['pages_total'], tutorial.pages.length);
-      expect(start['pages_total'], 23);
+      expect(start['pages_total'], 24);
     });
 
     test('완료 on the last page is completed with that page', () {
@@ -145,6 +165,19 @@ void main() {
       expect(end['result'], 'completed');
       expect(end['last_page'], tutorial.pages.length);
       expect(end['attempt_id'], telemetry.pending.first['attempt_id']);
+      expect(tutorial.page, TutorialPage.archive);
+    });
+
+    test('leaving on the squat report, now one before the last, is skipped '
+        'at page 23 (A24)', () {
+      final telemetry = Telemetry();
+      final tutorial = TutorialViewModel(telemetry: telemetry)..open();
+      tutorial.goTo(22);
+      expect(tutorial.page, const TutorialPage(squat, TutorialStep.report));
+      tutorial.dispose();
+      final end = telemetry.pending.last;
+      expect(end['result'], 'skipped');
+      expect(end['last_page'], 23);
     });
 
     test('skipping is skipped at the page it was on; the end counts once', () {

@@ -36,10 +36,14 @@ enum TutorialStep {
 
   /// The result and its form feedback after the battle.
   report,
+
+  /// Where the past battles are kept: home's 운동일지 (A24). The last page,
+  /// after both exercises.
+  archive,
 }
 
 /// One page of the tutorial: a [step] told for one [exercise], or for the
-/// whole game when [exercise] is null ([welcome], [modes]).
+/// whole game when [exercise] is null ([welcome], [modes], [archive]).
 class TutorialPage {
   const TutorialPage(this.exercise, this.step);
 
@@ -48,6 +52,9 @@ class TutorialPage {
 
   /// The second page, about online battles and the arcade.
   static const modes = TutorialPage(null, TutorialStep.modes);
+
+  /// The last page, about 운동일지 (A24).
+  static const archive = TutorialPage(null, TutorialStep.archive);
 
   final ExerciseType? exercise;
   final TutorialStep step;
