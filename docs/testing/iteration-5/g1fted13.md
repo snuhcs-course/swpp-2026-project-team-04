@@ -3271,3 +3271,59 @@ Commands, in `gymrats_app/` on Windows: as in the entry above; this change's tes
 - At 360 × 780 and text ×1.3 one line, taps 48 or more → help_screen_test 'at 360×780 with text ×1.3 the four chips share one line: …' (and ×2.0)
 - Screen reader → help_screen_test 'a screen reader hears the four chips as tabs of one tab bar named 튜토리얼 묶음, …'
 - Telemetry unchanged → help_screen_test 'jumping by the chips records nothing (A24 spec 4.1)'
+
+#### 2026-12-03 · code at commits `3ad7105` to `5e4f205` (four commits, on `origin/main` `7070e24`) · step A25 `feat/iter5-safety-notice` (안전 안내 '무리는 금물!' 다시 그리기, an Unexpected task proposed by Woohyun Song on 12/3 at 1:33, not assigned by the PM, act first and report after; 12/3 4:27 PM에게 카톡 보고, 명시적 승인 전에 PR을 엶)
+The safety notice that opens over MATCH FOUND before the pose setup (`SafeWarningDialog`) had a grey stick figure with a star at the elbow and two lines of text that did not fit. It now draws the player's own character stopped in the middle of its home exercise, sweating by its face and shaking, and reads '무리는 금물!' / '숨이 차거나 아프면 바로 멈춰요.' with a lime '알겠어요'. When the notice opens and closes is unchanged: online it closes by itself after 5 s, in AI and arcade battles it waits for the button, back still asks whether to leave, and 환경설정's '매 경기 안전 안내' and the 'seen' record work as before. No server, storage or battle-flow change.
+
+- **Why (12/3 1:33–1:38, Woohyun Song, on the phone during an online battle):** "게임 시작 전에 뜨는 안전문구의 그림이 우선 별로야. 그리고 아래 적혀있는 글씨들도 마음에 들지 않아", "그림을 우리 앱의 캐릭터가 쩔쩔매는 (힘들어하는) 모습으로 그리는 게 더 귀여울 거 같아". The notes on the old screen: the stick figure did not match the characters' drawing style; '무리해서 운동하면 몸을 다칠 수 있어요. 몸 상태를 살피며 플레이해 주세요.' broke inside a line on the phone; online, the seconds left showed twice ('확인 (2)' and '2초 뒤 자동으로 닫혀요').
+- **Design (12/3 1:45–1:49):** the AI agent drew four sketches A–D on a design canvas (A: the character shaking at its home exercise, '무리는 금물!') and recommended B; the user (Woohyun Song) chose A at 1:49 with changes: no '끙…' text in the picture, the sweat drops only by the face, the line '$n초 뒤 자동으로 닫혀요' kept under the button (so no count on the button), a still picture, the button word '알겠어요'.
+- **Decisions in this step:**
+  - The picture box on phones wider than the design's 360 (사용자 결정 12/3): the box fills the dialog's inner width and is 150 high, the 248 × 150 scene sits in the middle, the floor line runs 16 in from the box's sides; on an inner width below 248 the scene and the box's height shrink by width / 248, so nothing is cut. Woohyun Song's phone (a Galaxy S26+, about 380 dp wide) gives a 268 wide box.
+  - The AI and arcade line under the button is '알겠어요를 누르면 자세 세팅을 시작해요' (사용자 확인 12/3; was '확인을 누르면 자세 세팅을 시작할 수 있어요').
+  - The app's home motion at the spec's moments (mouse and 그루 800 ms, 곰탱이 0, 펭뚱이 1300, 물렁범 600) draws the same five pictures as the originals; they were rendered side by side with the design's PNG before any code, so the spec's positions are used as they are.
+
+I ran these on Windows:
+
+```sh
+cd gymrats_app
+flutter analyze
+flutter test
+flutter test test/widgets/safe_warning_picture_test.dart test/widgets/safe_warning_dialog_test.dart \
+  test/screens/versus_screen_test.dart test/screens/online_lobby_screen_test.dart test/design_tokens_test.dart
+```
+
+No server, camera or device is needed: the picture is painted from the app's own character rig, and the screens use the existing fakes (`MemoryCharacterStore`, the settings view model in memory).
+
+- **Tests:**
+  - `flutter analyze` found no issues.
+  - The full `flutter test` on `96c2b37`: 6110 passed, 0 failed, 10 skipped (the ones skipped on `main`: a live server smoke test and nine known push-up judge errors).
+  - The five files in the last command: 18 (new picture file), 21, 69, 55 and the token file's checks, all passed on `96c2b37` and again on `5e4f205` (the later two commits change one test file's checks and three comments).
+- **Changed existing tests:**
+  - `safe_warning_dialog_test.dart` (22 → 21 tests): the eight tests of the removed stick figure painter are gone (the picture's tests are in the new file); the words, the button and the countdown line are the new ones; the close, back, tap-outside and countdown tests check what they checked before. It now runs in the app's light theme (it used the dark one). New: the picture fills the card's inside with no padding, the character passed in is drawn, GYM마우스 without one, a 320 phone, the counting line on one line, and text scale 1.3 at 360 × 780.
+  - `versus_screen_test.dart`: the opening test expects the new words and the picture's screen-reader name; the online countdown test expects '알겠어요' with the count under it; four more test names say 알겠어요. Two tests added: against RepBot the picture shows the user's chosen character (곰탱이), and online it shows the character the lobby gives for the user (물렁범), not the opponent's.
+  - `online_lobby_screen_test.dart` (P9·P10, 박진영): 10 lines in 8 places (6 tests and 2 shared helpers). Each `expect(find.text('확인 (5)'), findsOneWidget)` now expects '5초 뒤 자동으로 닫혀요' (the warning is up and counting from 5) and each tap on '확인 (5)' taps '알겠어요'; one comment above them names 알겠어요; nothing else changed. Under the local A25 step's `only` line and an exception line (선조치 후보고 (A25 안전 안내, 12/3)).
+- **Coverage:** not measured on this PC (the local rule). TODO(Woohyun Song): the numbers from the PR's CI comment after the push.
+- **Screenshots:** `docs/images/testing/a25-safety-notice/` 01 (online, 5 s), 02 (AI, 물렁범), 03 (the five characters' pictures), rendered from the branch's widgets by a capture test kept in the scratchpad (360 × 780, pixel ratio 3, the app's fonts and light theme), then 540 wide (the strip 1380); no transparent pixel.
+- **Review:** the `reviewer` subagent ran on `3ad7105` and `96c2b37`: CHANGES_REQUESTED with two Majors (the local Design doc changes list was empty; the text-scale-2 test had lost its check that the message wraps past two lines, with no reason) and three Minors (three comments still naming 확인, a 'fits without scrolling' check that could not fail, the title → message gap unchecked). All fixed in `fb08da7` and `5e4f205` and the local harness. Run 2 on `5e4f205`: APPROVE; analyze clean; the five changed test files 278 passed, 0 failed (picture 18, dialog 21, versus 69, online lobby 55, design tokens 115); five Minors in these notes' wording, fixed.
+- **Phone check (Galaxy S26+, release build of this branch at HEAD `12ce059` (app code as `5e4f205`), cable out, 2026-12-03 about 4:00, Woohyun Song): passed, all three items.**
+  - Online (상대 찾기 → MATCH FOUND): the chosen character's still picture with the drops only by its face; '무리는 금물!' and the two-line message; '알겠어요' with no count; '5초 뒤 자동으로 닫혀요' counting down a second at a time and closing by itself; the picture box filling the dialog's width with the character in the middle.
+  - AI battle: the line '알겠어요를 누르면 자세 세팅을 시작해요'; it stays until pressed, and pressing it starts the pose setup.
+  - After changing the character, the notice's picture shows the new one.
+
+### Test cases added or changed in this step
+| Layer | File | What it covers |
+|---|---|---|
+| View | `test/widgets/safe_warning_picture_test.dart` (new) | each character's scene equals the spec's table; every character a person can pick has one; the sizes and the drop and shake shapes; a box point's place; the scene shrinks only below 248; the character drawn is the one asked for, or GYM마우스 for none, RepBot or an unknown id; the screen-reader name with the right particle; for each of the five, the sweat drops (fever) beside the character, the shakes (ink) and the floor; five different pictures; a 248 box is 248 × 150, light, round corners, one picture for a screen reader; it does not move (no frame callbacks, the same picture 2 s later, `shouldRepaint` only for another character); a 268 box (the scene in the middle at full size, the floor 16 in from the sides) and a 208 box (scene and height × 208 / 248, nothing cut); no width limit takes 248 |
+| View | `test/widgets/safe_warning_dialog_test.dart` (updated) | the words, the lime 알겠어요 with its ink edge and 54 height, the order and gaps; the picture fills the card's inside; the character passed in; the close, back, tap-outside and countdown answers; online the line counts 5 → 1 and the button keeps its word; 360 × 640, 640 × 360 and 320 × 640; with the real fonts the lines at full size at three phone sizes, the counting line, text scale 1.3 (AI and online: no overflow, button at least 48) and 2 |
+| View | `test/screens/versus_screen_test.dart` (updated) | the warning's words and picture over MATCH FOUND; the chosen character against RepBot and the lobby's character online; the online count under the button |
+| View | `test/screens/online_lobby_screen_test.dart` (updated) | the warning's button and count found by the new words only |
+| Design | `test/design_tokens_test.dart` (updated) | `lib/widgets/safe_warning_picture.dart` uses only design tokens |
+
+### Acceptance criteria → tests (SPEC 4; the step is not in the local task.md)
+- 4.1 The picture: five characters drawn, screen-reader names → safe_warning_picture_test '$id: drawn with its sweat by its face, its shakes and the floor', 'a screen reader names it with the right particle', 'different characters draw different pictures'; unknown → GYM마우스 → 'is the one asked for, or GYM마우스 for none, RepBot or an unknown id'; does not move → 'it does not move: no frames are asked for, and the picture stays the same'; the table → "are the SPEC's table, character by character"
+- 4.2 The words → safe_warning_dialog_test 'the character picture, then 무리는 금물!, the message and a lime 알겠어요 with the next step under it', 'with autoClose the line under 알겠어요 counts down each second, the button shows no count, and it closes itself with true'
+- 4.3 Behavior kept → safe_warning_dialog_test '알겠어요 closes it and answers true', 'back closes it and answers false', 'a tap outside keeps it open', '알겠어요 during the countdown answers once and stops it', 'back during the countdown answers false and stops it', 'removed some other way it answers null'
+- 4.4 MATCH FOUND passes the user's character → versus_screen_test "against RepBot it draws the user's chosen character", "online it draws the user's character the lobby gives, not the opponent's"
+- 4.5 Sizes → safe_warning_dialog_test 'at 360x780 and text scale 1.3 (AI) nothing overflows and 알겠어요 stays a large target', the same (online), 'on a 320 phone the picture shrinks to the card's inside'; safe_warning_picture_test '268 wide (a 380 phone): …', '208 wide (a 320 phone): …'
+- 4.6 Old words in other tests → versus_screen_test 'opens over MATCH FOUND with the picture, the message and 알겠어요'; online_lobby_screen_test (10 lines)
+- 4.7 → design_tokens_test '$path uses only design tokens' for the new file; `flutter analyze` and `flutter test` above

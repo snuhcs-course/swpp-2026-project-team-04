@@ -1394,6 +1394,7 @@ A17 '푸시업' 표기 통일 작업을 시작한다. PM 보고와 동시에 시
 
 ## 2026-12-01 · Woohyun Song · feat/iter5-pushup-wording
 <!-- Cut: the client's injected <browser_instruction> notice in front of the 11:33 prompt (not the user's text). -->
+
 <!-- ddfaf214 2026-11-30T20:09:26.183Z -->
 [Woohyun Song, 12-01 05:09] "<pasted_content id=\"0ae7\">
 PR 확인했어. 네 가지 답이야.
@@ -2111,3 +2112,99 @@ push 전에 A23이 먼저 머지돼서 origin/main을 머지하게 되면, 노�
 두 노트의 폰 확인 칸에 적고 설치할 때의 HEAD 해시도 같이 적어. 그다음 노트와 스크린샷을 커밋하고, 세션 내보내기와 Prompt Log 정리, push, PR 순서로 진행해.
 push 직전에 A23 PR #135가 머지됐는지 확인해. 머지됐으면 origin/main을 머지해서 노트 충돌을 풀고 전체 테스트를 다시 돌려.
 지금 GitHub에 장애가 있어서 Actions가 Major Outage 상태야. push 뒤 CI나 Codex 자동 리뷰가 늦거나 인프라 이유로 실패하면 커밋을 더하지 말고 다시 돌리고, 감시는 30분까지만 해."
+
+## 2026-12-03 · Woohyun Song · feat/iter5-safety-notice
+
+<!-- Cut: the client's injected <browser_instruction> notice in front of the 02:00 and 11:24 prompts (not the user's text). -->
+
+<!-- 79affd3f 2026-12-02T17:00:47.881Z -->
+[Woohyun Song, 12-03 02:00] "<pasted_content id=\"685a\">
+이번 세션에서는 안전 안내(무리하지 마세요) 다시 그리기를 한다. 내가(송우현, [REDACTED:custom_term]) 12/3 새벽 폰 확인 중에 제안한 Unexpected 작업이고, PM 승인 전이다. 번호는 A25로 제안해 두었다.
+
+- **작업:** MATCH FOUND 뒤 자세 세팅 전에 뜨는 안전 안내(`SafeWarningDialog`)의 막대 사람 그림을, 내가 고른 캐릭터가 운동하다 땀 흘리며 쩔쩔매는 멈춘 그림으로 바꾼다. 문구도 고친다.
+- **동시 진행:** 다른 두 세션이 동시에 일한다. 본 폴더 `C:\dev\swpp-2026-project-team-04`에서는 A23(이야기 듣기 '이전'), `C:\dev\gymrats-a24`에서는 A24(튜토리얼 운동일지 장)를 한다. 이 세션은 안전 안내만 한다.
+
+## 작업 폴더
+
+- 이 세션의 폴더는 worktree `C:\dev\gymrats-safe`다. 브랜치 `feat/iter5-safety-notice`가 `origin/main`에서 만들어져 있다.
+- `.codex-harness`는 본 폴더 것을 가리키는 junction이다. 그래서 하네스 파일을 다른 두 세션과 같이 쓴다.
+- 다른 폴더의 파일은 읽기만 한다.
+
+## 먼저 읽을 것
+
+- `.claude/design/safety-notice/SPEC.md`: 작업 명세. 0절에 작업을 시작한 배경과 시안을 정한 과정이 사용자 말과 시각 그대로 있다. 노트와 PR의 기록에 쓴다.
+- `.claude/design/safety-notice/INDEX.md`: 디자인 원본 목록. 확정은 `design/SfF`, `SfFoff`, `SfFChars`이고, 같은 이름의 PNG가 `screenshots/`에 있다.
+- 명세의 숫자와 원본이 다르면 원본이 맞다. 캐릭터 동작이 원본(`ChX`)과 앱이 다르면 앱이 맞고, 땀 자리를 맞춘 값을 보고한다.
+
+## 순서
+
+1. **준비:** `git fetch`를 하고, 브랜치가 최신 `origin/main`에서 시작하는지 확인한다. SPEC 1절대로 로컬 하네스에 단계를 더하고 `--status`를 본다.
+2. **계획 보고:** SPEC 7절의 항목을 나에게 보고하고, 내 답을 받은 뒤 코드를 쓴다.
+3. **구현과 테스트:** SPEC 2~4절대로 만들고, 커밋 단위로 나눠 로컬 커밋한다. `flutter analyze`와 `flutter test`가 통과해야 한다.
+4. **스크린샷:** SPEC 6절대로 코드로 PNG를 만든다. 나는 폰으로 캡처하지 않는다.
+5. **노트:** SPEC 0절과 6절대로 두 개인 노트에 이 작업 항목을 쓴다.
+6. **폰 확인:** SPEC 5절 항목을 나에게 알려 주고 기다린다. 나는 이 폴더의 빌드를 `flutter run --release -d R3KL201ERFR`로 설치해서, 케이블을 뺀 채 본다. 다른 두 세션의 빌드와 번갈아 설치하므로, 확인할 차례가 되면 내가 알려 준다. 내가 말한 결과를 노트에 적는다.
+7. **PR:** PM 승인 전에는 push, 원격 브랜치, PR을 하지 않는다. 내가 승인 번호와 함께 알려 주면 그때 한다.
+   - 예외 줄의 사유를 \"PM 승인 12/3 (상우)\"로 바꾼다.
+   - 먼저 머지된 PR이 있으면 `origin/main`을 머지하고 노트 충돌을 푼다.
+   - push하고 PR을 연다(SPEC 6절).
+   - 끝나면 PR 번호, HEAD, 테스트 수, 바꾼 파일과 Exceptions를 짧게 보고한다.
+
+## 지킬 것
+
+- **언어:** 보고와 답은 한국어로 한다. 코드, 커밋 메시지, PR 본문은 영어로 쓴다.
+- **하네스 파일:** 고치기 직전에 다시 읽고, 자기 단계 줄과 이 작업의 절만 고친다.
+- **고치지 않는 것:** A23의 코치 파일(`coach_*`), A24의 튜토리얼 파일(`tutorial_*`, `help_*`), 옷 안내(`clothing_tip_dialog.dart`)는 건드리지 않는다. 서버, 저장 형식, 대결 흐름, 안내가 뜨고 닫히는 규칙도 바꾸지 않는다.
+- **주인이 다른 파일:** 필요한 곳만 고치고, Exceptions 절에 사유와 함께 파일마다 이유를 적는다. 남의 기존 테스트가 깨지면 확인하던 뜻은 지키고 바뀐 부분만 고친다.
+- **커밋:** 커밋 메시지와 PR에 AI 표시나 Co-Authored-By를 넣지 않는다.
+- **리뷰:** Codex 리뷰는 PM이 돌린다. `@codex review`를 달지 않고, 봇 결과에 응답하지 않는다.
+- **공개 기록:** 프롬프트 기록은 공개된다. 비밀번호, 토큰, 개인 정보를 남기지 않는다.
+- **질문:** 명세에 없는 결정이 필요하면 추측하지 말고 나에게 묻는다.
+- **끝난 뒤:** 머지가 끝나고 내가 하라고 하면 worktree를 지운다. junction을 먼저 `cmd /c rmdir`로 지우고, 그다음 `git worktree remove --force`를 한다.
+</pasted_content id=\"685a\">"
+
+<!-- 79affd3f 2026-12-02T17:07:20.754Z -->
+[Woohyun Song, 12-03 02:07] "<pasted_content id=\"685a\">
+계획 확인했어. 이대로 커밋 1부터 시작해.
+
+1. 넓은 폰의 그림 칸: (가)로 해. 칸은 폭을 꽉 채우고 높이 150, 캐릭터·땀·떨림(248 장면)은 가운데, 바닥선은 칸 양끝에서 16 안쪽까지야. 반대로 안쪽 폭이 248보다 좁은 폰에서는 장면이 잘리지 않게 폭에 맞춰 줄여(높이도 같은 비율). 넓은 폭(268)과 좁은 폭(예: 320dp 폰)에서 장면이 가운데에 있고 잘리지 않는 테스트를 넣어. 이 결정은 노트와 PR에 \"사용자 결정 12/3\"으로 적어.
+2. AI·아케이드 아래 줄: '알겠어요를 누르면 자세 세팅을 시작해요'로 바꿔. SPEC 0절의 \"사용자 확인 필요\"는 \"사용자 확인 12/3\"으로 적어.
+3. 파일과 클래스 이름: 제안대로 lib/widgets/safe_warning_picture.dart에 SafeWarningPicture, SafeWarningScene, SafeWarningScenePainter로 해.
+
+online_lobby_screen_test.dart(박진영 P9·P10)를 고친 범위는 PR Exceptions에 줄 수와 함께 적어. 진영이에게는 PR 올릴 때 내가 알려 줄게.
+</pasted_content id=\"685a\">"
+
+<!-- 79affd3f 2026-12-02T18:18:55.751Z -->
+[Woohyun Song, 12-03 03:18] "보고 확인했어. 폰 확인은 A23, A24 다음 차례라 PM 승인 뒤가 될 수 있어. 그때까지 기다려.
+PM이 A25가 아닌 번호를 주면, 아직 push 전이니 노트의 번호를 바꾸고 커밋 메시지에 번호가 들어갔으면 그것도 고쳐.
+push 전에 A23·A24가 먼저 머지돼서 origin/main을 머지하게 되면, 노트 충돌을 풀고 전체 flutter test를 한 번 더 돌려. 다른 세션이 전체 테스트를 돌리는 중이면 끝난 뒤에 돌려."
+
+<!-- 79affd3f 2026-12-02T19:06:12.926Z -->
+[Woohyun Song, 12-03 04:06] "<pasted_content id=\"685a\">
+폰 확인 통과했어 (12/3 4:00경, Galaxy S26+, 케이블 뺀 채, 이 폴더 빌드). 세 항목 모두 이상 없어.
+- 온라인: 고른 캐릭터의 멈춘 그림, 땀방울은 얼굴 옆에만, 제목 '무리는 금물!', 두 줄 설명, 숫자 없는 '알겠어요', '5초 뒤 자동으로 닫혀요'가 1초씩 줄다 저절로 닫힘, 그림 칸이 폭을 꽉 채우고 캐릭터가 가운데
+- AI 대결: 아래 줄 '알겠어요를 누르면 자세 세팅을 시작해요', 누를 때까지 안 닫히고 누르면 자세 세팅 시작
+- 캐릭터를 바꾸면 안내 그림도 그 캐릭터로 바뀜
+
+두 노트의 폰 확인 칸에 적고, 설치할 때의 HEAD 해시도 같이 적어. 로컬 커밋까지만 하고, push는 지금처럼 PM 승인을 받은 뒤에 해.
+
+참고로 지금 GitHub에 장애가 있어서 Actions가 Major Outage 상태야. 나중에 push한 뒤 CI나 Codex 자동 리뷰가 늦거나 인프라 이유로 실패하면, 커밋을 더하지 말고 기다렸다가 다시 돌려.
+</pasted_content id=\"685a\">"
+
+<!-- 79affd3f 2026-12-02T19:21:19.350Z -->
+[Woohyun Song, 12-03 04:21] "팀 CLAUDE.md 규칙 확인: Claude 이름은 docs/ai-collaboration/ 안에서만 쓰고, 테스트 노트와 PR 본문에는 쓰지 마. SPEC 0절에 있는 \"Claude는 B를 추천했다\", \"claude.ai의 Claude가 캔버스에 그림\" 같은 문장은 AI 노트에만 원문 그대로 두고, 테스트 노트와 나중에 쓸 PR 본문에서는 'the AI agent recommended B; the user chose A'처럼 이름 없이 적어. 사용자 말과 결정 내용은 그대로 둬.
+지금 테스트 노트에 그런 문장이 있으면 로컬 커밋으로 고치고, push는 지금처럼 PM 승인 뒤에 해."
+
+<!-- 79affd3f 2026-12-03T02:24:22.370Z -->
+[Woohyun Song, 12-03 11:24] "<pasted_content id=\"685a\">
+PM(상우)이 12/3 4:27 카톡 보고를 읽었는데(하트 반응만 있고 따로 답은 없어), A25로 배정된 다른 작업도 없어서 승인을 기다리지 말고 지금 PR까지 올리자. 승인은 상우가 PR을 보고 정하게 돼.
+
+1. 번호는 A25 그대로 써.
+2. 예외 줄 사유는 \"PM 승인\"으로 바꾸지 말고 지금의 \"선조치 후보고 (A25 안전 안내, 12/3)\"를 그대로 둬. 아직 명시적 승인은 없어.
+3. 노트와 progress.md의 'PM 승인' TODO는 \"12/3 4:27 PM에게 카톡 보고, 명시적 승인 전에 PR을 엶\"으로 바꿔.
+4. 테스트 노트의 \"the team's design canvas\"를 \"a design canvas\"로 고쳐. 팀 공용이 아니라 내 캔버스야.
+5. origin/main은 아직 7070e24이고 #135(A23)와 #136(A24)이 열려 있어. 지금 main을 머지할 필요는 없어. PR 본문의 Merge order에는 세 PR이 개인 노트 두 파일을 같이 고치고, 나중에 머지되는 쪽이 origin/main을 머지해서 충돌을 푼다고 적어. PR은 #135, #136으로 쓰고, 하네스 단계 번호는 '#' 없이 'step N'으로 써.
+6. What it does에는 PM이 배정하지 않은 Unexpected 작업이고, 12/3 4:27 PM에게 보고한 뒤 명시적 승인 전에 PR을 열었다고 적어. Claude 이름은 쓰지 말고 'the AI agent'로 써.
+7. 전체 flutter test를 한 번 돌려. 다른 세션이 전체 테스트를 돌리는 중이면 끝난 뒤에 돌려. 그다음 세션 내보내기와 Prompt Log 정리, push, PR 순서로 진행해. GitHub 장애는 5:51에 풀렸어. CI 감시는 30분까지만 해.
+8. PR을 열면 링크와 Exceptions(주인이 다른 파일과 그 주인)를 보고해 줘.
+</pasted_content id=\"685a\">"
