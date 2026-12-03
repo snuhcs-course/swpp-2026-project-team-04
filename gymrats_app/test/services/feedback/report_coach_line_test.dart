@@ -274,4 +274,106 @@ void main() {
       }
     });
   });
+
+  // Phone check 12/3: the coach said the analyzer's '-요' fix.
+  test('the seven issues, for every character: the user\'s sentences in '
+      '반말, no "-요", the ending after each sentence', () {
+    const endings = {
+      'mouse': '찍',
+      'kangaroo': '깡',
+      'bear': '곰',
+      'penguin': '펭',
+      'seal': '범',
+    };
+    const seven = [
+      (
+        'imbalance',
+        ExerciseType.pushUp,
+        '손을 어깨 바로 아래 같은 거리에 두고, 양손에 체중을 똑같이 실어라범!',
+      ),
+      (
+        'depth_loss',
+        ExerciseType.squat,
+        '지쳐도 속도를 줄이고, 매번 허벅지가 바닥과 나란해질 때까지 앉아라범!',
+      ),
+      ('depth_loss', ExerciseType.pushUp, '지치면 속도를 줄이더라도 매번 같은 깊이까지 내려가라범!'),
+      (
+        'fast_descent',
+        ExerciseType.pushUp,
+        '떨어지듯 내려가지 말고, 팔과 몸에 힘을 유지한 채 내려가라범!',
+      ),
+      ('elbow_flare', ExerciseType.pushUp, '팔꿈치를 옆이 아니라 몸통 쪽으로 접어라범!'),
+      (
+        'hand_width',
+        ExerciseType.pushUp,
+        '어깨에 부담이 가지 않게 손을 어깨너비보다 조금만 넓게 짚어라범!',
+      ),
+      ('head_lead', ExerciseType.pushUp, '고개만 숙이지 말고, 가슴과 같이 내려가라범!'),
+    ];
+    for (final MapEntry(key: id, value: e) in endings.entries) {
+      for (final (code, exercise, sealSays) in seven) {
+        final said = _said(
+          ReportCoachLine.match(
+            findings: [
+              FormFinding(
+                kind: FindingKind.issue,
+                code: code,
+                title: '고칠 점',
+                detail: '설명이에요.',
+                fix: '분석기의 문장이에요.',
+              ),
+            ],
+            metrics: _metrics(exercise: exercise),
+            voice: CoachVoice.of(id),
+          ),
+        );
+        final reason = '$id, $code, ${exercise.name}';
+        expect(
+          said,
+          '‘고칠 점’ 하나만 고치면 된다$e! ${sealSays.replaceAll('범!', '$e!')}',
+          reason: reason,
+        );
+        for (final sentence in said.split(RegExp(r'(?<=[.!?])\s+'))) {
+          expect(sentence, isNot(endsWith('요.')), reason: reason);
+          expect(sentence, matches(RegExp('[다라]$e!\$')), reason: reason);
+        }
+      }
+    }
+  });
+
+  // The user, 12/3: kneesDown's two sentences put the ending three times in
+  // a row in 코치 한마디; joined into one, it comes twice.
+  test('knees on the floor, for every character: one fix sentence, the '
+      'ending twice in the whole line', () {
+    for (final (id, e) in const [
+      ('mouse', '찍'),
+      ('kangaroo', '깡'),
+      ('bear', '곰'),
+      ('penguin', '펭'),
+      ('seal', '범'),
+    ]) {
+      final said = _said(
+        ReportCoachLine.match(
+          findings: const [
+            FormFinding(
+              kind: FindingKind.issue,
+              code: 'reject.kneesDown',
+              title: '무릎 대고 함 2회',
+              detail: '설명이에요.',
+              fix: '무릎을 펴고 발끝으로 버텨요. 힘들면 횟수를 줄여요.',
+            ),
+          ],
+          metrics: _metrics(exercise: ExerciseType.pushUp),
+          voice: CoachVoice.of(id),
+        ),
+      );
+      expect(
+        said,
+        '‘무릎 대고 함 2회’ 하나만 고치면 된다$e! '
+        '무릎을 펴고 발끝으로 버티고, 힘들면 횟수를 줄여라$e!',
+        reason: id,
+      );
+      expect(e.allMatches(said).length, 2, reason: id);
+    }
+  });
 }

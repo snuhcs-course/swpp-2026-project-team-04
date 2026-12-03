@@ -94,6 +94,7 @@ class _CoachScreenState extends State<CoachScreen> {
                   voice: viewModel.voice,
                   summary: viewModel.summary,
                   onTap: viewModel.tap,
+                  onBack: viewModel.back,
                   onSkip: viewModel.skip,
                   onChoose: viewModel.choose,
                   onReport:

@@ -435,14 +435,19 @@ void main() {
         (f) => f.kind == FindingKind.issue,
       );
       expect(find.text('코치 한마디'), findsOneWidget);
-      // A20 spec 3.7: the issue named, then how to fix it, as it is.
+      // A20 spec 3.7: the issue named, then how to fix it, as the coach
+      // says it in 반말 (phone check 12/3).
       final said = tester
           .widget<CoachMarkedText>(find.byType(CoachMarkedText))
           .pieces
           .map((p) => p.text)
           .join();
       expect(said, contains('‘${issue.title}’'));
-      expect(said, endsWith(issue.fix ?? issue.detail));
+      expect(
+        said,
+        endsWith(CoachFix.of(issue, report.exercise, CoachVoice.of('mouse'))!),
+      );
+      expect(said, endsWith('발끝으로 버티고, 힘들면 횟수를 줄여라찍!'));
     });
 
     testWidgets("the coach is the played character's face and voice; a "
