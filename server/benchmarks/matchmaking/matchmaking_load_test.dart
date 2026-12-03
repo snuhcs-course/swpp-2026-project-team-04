@@ -11,6 +11,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../lib/battle_server.dart';
+import '../../lib/simulated_player.dart';
 import '../../lib/skill_matchmaker.dart';
 import 'load_bot.dart';
 import 'load_client.dart';
@@ -238,7 +239,7 @@ void main() {
       expect(report.queueWait(simulated: false).max, lessThan(400));
       expect(report.repAck.count, greaterThan(0));
       final simulated = report.rounds.singleWhere((r) => r.simulated == true);
-      expect(simulated.opponentName, startsWith('Rat '));
+      expect(simulated.opponentName, isNot(startsWith('Rat ')));
       expect(report.simulatedOpponents, 1);
       final json = report.toJson();
       expect(json['succeeded'], 3);
@@ -246,23 +247,34 @@ void main() {
       expect(report.summaryLines().first, startsWith('users=3 connected=3'));
     });
 
-    test(
-      'simulated opponents copy accounts near each bot\'s own estimate',
-      () async {
-        // Every bot waits alone (wait 0), so each gets a simulated opponent.
-        final server = await _server(
-          virtualAfterMs: 0,
-          skills: SyntheticSkills(accounts: 200, bots: 12),
-        );
-        addTearDown(server.close);
-        final report = await runLoad(
-          LoadPlan(bot: _bot(server), users: 12, rampMs: 600),
-        );
-        expect(report.matchedSimulated, greaterThanOrEqualTo(6));
-        // With every bot at the average, all would copy the same account.
-        expect(report.simulatedOpponents, greaterThan(2));
-      },
-    );
+    test('every bot waiting alone gets a simulated opponent', () async {
+      final server = await _server(
+        virtualAfterMs: 0,
+        skills: SyntheticSkills(accounts: 200, bots: 12),
+      );
+      addTearDown(server.close);
+      final report = await runLoad(
+        LoadPlan(bot: _bot(server), users: 12, rampMs: 600),
+      );
+      expect(report.matchedSimulated, greaterThanOrEqualTo(6));
+    });
+
+    test('the bots\' own estimates lead to different copied accounts', () {
+      final index = SkillIndex.build(
+        SyntheticSkills(accounts: 200, bots: 12).records(),
+      );
+      final copied = {
+        for (var i = 1; i <= 12; i++)
+          SimulatedPlayer.forPlayer(
+            index,
+            playerId: botId('load', i, 12),
+            exercise: 'push_up',
+            random: Random(i),
+          ).copiedId,
+      };
+      // With every bot at the average, all would copy the same account.
+      expect(copied.length, greaterThan(2));
+    });
 
     test('poses go to the real opponent during the round', () async {
       final server = await _server();

@@ -1,11 +1,12 @@
 import 'dart:math';
 
 import '../../gymrats_app/lib/models/game_score.dart';
+import 'simulated_names.dart';
 import 'skill_matchmaker.dart';
 
 /// The opponent a player gets when no real player came in time (P10): a
-/// simulated player that copies the account whose skill is closest to the
-/// player's, under that account's nickname.
+/// simulated player as strong as the account whose skill is closest to the
+/// player's, under a made-up nickname (A21).
 ///
 /// The battle server plays it as a player of the match, so the player's
 /// phone sees what a real opponent shows: its setup and ready, its reps and
@@ -19,10 +20,6 @@ class SimulatedPlayer {
     this.copiedId,
   });
 
-  /// The name shown when nobody can be copied (no other account has a
-  /// battle of the exercise yet).
-  static const fallbackName = 'RepBot';
-
   /// The fewest and most valid reps it plans in a round.
   static const minReps = 1, maxReps = 60;
 
@@ -33,7 +30,7 @@ class SimulatedPlayer {
   /// Whether [playerId] is a simulated player's.
   static bool isSimulatedId(String playerId) => playerId.startsWith(idPrefix);
 
-  /// The copied account's nickname, or [fallbackName].
+  /// A made-up nickname ([SimulatedNames]); never the copied account's.
   final String displayName;
 
   /// The valid reps it plays for in a full round: the copied account's
@@ -43,19 +40,28 @@ class SimulatedPlayer {
   /// The player's own estimate, which chose it.
   final double playerSkill;
 
-  /// The copied account; never sent to the phone.
+  /// The account whose estimate it plays at; never sent to the phone. Null
+  /// when no other account has a battle of the exercise yet.
   final String? copiedId;
 
-  /// The simulated opponent for [playerId] in [exercise], from [index].
+  /// The simulated opponent for [playerId] in [exercise], from [index]. Its
+  /// nickname comes from [random] and is no account's in [index] and none
+  /// that [isTaken] refuses.
   factory SimulatedPlayer.forPlayer(
     SkillIndex index, {
     required String playerId,
     required String exercise,
+    required Random random,
+    bool Function(String name)? isTaken,
   }) {
     final skill = index.estimateOf(playerId, exercise);
     final copied = index.nearest(exercise, skill, excludeId: playerId);
     return SimulatedPlayer(
-      displayName: copied?.name ?? fallbackName,
+      displayName: SimulatedNames.next(
+        random,
+        isTaken: (name) =>
+            index.hasName(name) || (isTaken?.call(name) ?? false),
+      ),
       expectedReps: (copied?.skill ?? skill).round().clamp(minReps, maxReps),
       playerSkill: skill,
       copiedId: copied?.id,

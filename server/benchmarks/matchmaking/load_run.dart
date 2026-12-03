@@ -141,9 +141,9 @@ class LoadReport {
   int get matchedReal => rounds.where((r) => r.simulated == false).length;
   int get matchedSimulated => rounds.where((r) => r.simulated == true).length;
 
-  /// How many different accounts the simulated opponents copied (by their
-  /// nickname): one or two when every bot falls back to the same average
-  /// estimate, many when each bot's own estimate is used.
+  /// How many different nicknames the simulated opponents had. They are made
+  /// up (A21), so this does not tell which accounts were copied, as it did in
+  /// the results of 2026-11-28.
   int get simulatedOpponents => {
     for (final r in rounds)
       if (r.simulated == true) ?r.opponentName,
@@ -201,7 +201,7 @@ class LoadReport {
     'peak connected=$peakConnected queued=$peakQueued in_match=$peakInMatch',
     'rounds=${rounds.length} succeeded=$succeeded failed=$failed '
         'real=$matchedReal simulated=$matchedSimulated '
-        '(copying $simulatedOpponents accounts)',
+        '(under $simulatedOpponents names)',
     'outcomes=$outcomes',
     'server_errors=$serverErrors unexpected_closes=$unexpectedCloses',
     'connect: ${connectMs.summary()}',
