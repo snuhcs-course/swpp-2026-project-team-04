@@ -1081,3 +1081,22 @@ The messages after this summary are the most recent messages from before compact
 
 <!-- 7b8cef9a 2026-11-30T16:59:29.677Z -->
 [Jinyoung Park, 12-01 01:59] "ㅇㅇ"
+
+## 2026-12-03 · Jinyoung Park · feat/iter5-virtual-nickname
+<!-- 7b8cef9a 2026-12-01T05:02:29.152Z -->
+[Jinyoung Park, 12-01 14:02] "어캐됨"
+
+<!-- 7b8cef9a 2026-12-01T05:05:05.887Z -->
+[Jinyoung Park, 12-01 14:05] "emulator로 테스트해봐 한번 새 계정 만들고 온라인 배틀 눌러서"
+
+<!-- 7b8cef9a 2026-12-03T06:00:49.978Z -->
+[Jinyoung Park, 12-03 15:00] "A21 가상 상대 랜덤 닉네임 이거 해볼려고 하는데 그니까 이제 가상 상대가 지금은 똑같은 닉네임(user와)인데 가상으로 나오는데 실제 가상인게 티가 안나도록 닉네임 배정 가능한지"
+
+<!-- 7b8cef9a 2026-12-03T06:09:00.009Z -->
+[Jinyoung Park, 12-03 15:09] "배정 받았음 ㄱㄱ 서버만 바꾸면 되는거지?"
+
+<!-- 7b8cef9a 2026-12-03T06:46:39.374Z -->
+[Jinyoung Park, 12-03 15:46] "PR은 왜 날려야 함?"
+
+<!-- 7b8cef9a 2026-12-03T06:46:47.771Z -->
+[Jinyoung Park, 12-03 15:46] "ㄱㄱ PR 날려"

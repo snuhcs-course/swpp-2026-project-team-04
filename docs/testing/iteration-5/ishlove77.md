@@ -5,6 +5,35 @@ notes into `docs/testing/Testing-Documentation.md`.
 
 ## Results
 
+#### 2026-12-03 · step A21 `feat/iter5-virtual-nickname`: made-up nicknames for simulated opponents
+The battle server's simulated opponent no longer shows the nickname and character of the account it plays like: each
+match gets a made-up nickname (at most 12 characters) and a random character. Its reps still follow the account nearest
+in skill. Battle server only. Commands from `gymrats_app/` on macOS. Code at commit `124fa10`, on main `53aab94`.
+
+| Component | Frameworks | Target | Actual | Date | Command / Report |
+|---|---|---|---|---|---|
+| Battle server (Dart, `server/lib`) | flutter_test, loopback WebSocket | none set for the Dart server | not measured | 12/3 | `flutter test --coverage` gives no entries for files outside the app package |
+
+- **Tests:** `flutter analyze` no issues. `flutter test` 6193 passed, 0 failed, 10 skipped (the existing opt-in live
+  server and device checks). Load tool: `flutter test ../server/benchmarks/matchmaking/matchmaking_load_test.dart` 30
+  passed. No Python file changed, so the server pytest was not run.
+- **Checked by breaking the code:** without the connected-name check, "its name is not that of someone connected
+  without a battle" fails; with every player matched at the average, "it plays at the skill of the account closest to
+  the player's own, not to the average" fails.
+- **Flaky test fixed before the commit:** the first version of the 12-match test hit the server's limit of 15 control
+  messages a second and failed in 4 of the reviewer's 10 runs. With 6 matches, `skill_matching_test.dart` passed 12
+  runs in a row.
+- **Shortfalls:** an account with no battle in the skill records that is not connected can still share a made-up
+  name by chance.
+- **Manual check:** not done on a phone or on the production server.
+
+| Test file | Layer | Cases |
+|---|---|---|
+| `test/services/online/simulated_names_test.dart` (new) | Battle server | every word pair fits 12 characters also with four digits, no word twice, names vary and only some have a number, a taken name is passed over, counts up when the usual names are taken, ends when all are refused, compared without spaces and case |
+| `test/services/online/simulated_player_test.dart` (updated) | Battle server | plays at the nearest account's skill, never an account's nickname nor a refused one, a made-up name with nobody to copy |
+| `test/services/online/skill_matching_test.dart` (updated) | Battle server | made-up name in `match.found` and in the stored result, character and name not copied over six matches, not the name of someone connected, reps follow the player's own skill and not the average |
+| `server/benchmarks/matchmaking/matchmaking_load_test.dart` (updated) | Load tool | bots waiting alone get simulated opponents, their own estimates lead to different copied accounts |
+
 #### 2026-12-01 · step TIP `feat/iter5-clothing-tip` (PM approved 2026-12-01): clothing tip before the first online battle
 An account that signed up on this phone sees, once, a dialog before its first 온라인 대결 exercise sheet: "늘어지지 않는
 옷을 입어 주세요" (loose clothes can make reps not count). Follow-up to the 11-30 production check, where new players'

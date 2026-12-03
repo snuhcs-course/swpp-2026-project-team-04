@@ -114,6 +114,12 @@ team report. Prompt log: `ishlove77-Prompt-Log.md` (filled by the course Session
 - Not used: running on the team server at all, moving the client onto it after the tunnel attempt, and dropping the
   simulated-wait rows from the tables (the user's decisions).
 
+### A21 `feat/iter5-virtual-nickname` (made-up nicknames for simulated opponents, 2026-12-03)
+- `server/lib/simulated_names.dart` (word lists and name choice), the changes in `simulated_player.dart`,
+  `skill_matchmaker.dart` and `battle_server.dart`, the load tool's wording, the protocol text and the tests: Claude
+  Code.
+- Not used: the decision that a simulated opponent should have its own nickname (user, assigned step).
+
 ## 2. Prompt History
 [Jinyoung Park, 11-23] "task 수행해. 근데 회원가입할때 구글이랑 카카오톡 둘다 지원하게 해주고, 회원가입시 … 이런식으로 키, 몸무게 추가 정보도 받게 해줘."
 [Jinyoung Park, 11-24] "카카오도, google가입도 닉네임은 필요함"
@@ -139,6 +145,8 @@ team report. Prompt log: `ishlove77-Prompt-Log.md` (filled by the course Session
 [Jinyoung Park, 11-29] "다 진행해"
 [Jinyoung Park, 11-30] "옷이 좀 늘어지면 그거 입지 말라고 말해줘"
 [Jinyoung Park, 12-01] "기능 하나 추가해볼려해 pm도 허락함. 처음 회원가입한 사람이 online배틀을 클릭하면 늘어지는 옷을 입으면 counting이 제대로 안될수도 있으니 늘어지지 않는 옷을 입으라라고 딱 한번만 배너 띄우는 기능 만들고 싶음."
+[Jinyoung Park, 12-03] "A21 가상 상대 랜덤 닉네임 이거 해볼려고 하는데 그니까 이제 가상 상대가 지금은 똑같은 닉네임(user와)인데 가상으로 나오는데 실제 가상인게 티가 안나도록 닉네임 배정 가능한지"
+[Jinyoung Park, 12-03] "배정 받았음 ㄱㄱ 서버만 바꾸면 되는거지?"
 Full list: `ishlove77-Prompt-Log.md`.
 
 ## 3. Problems and How They Were Caught
@@ -357,8 +365,17 @@ Full list: `ishlove77-Prompt-Log.md`.
   issue) and were stopped; coverage was measured one test file at a time instead. The reviewer's Minor: a very fast
   double tap could stack the exercise sheet over the tip; left as is, since the tip still shows once and the double
   tap behaves as before this change.
+- A21: Claude's new 12-match test passed in its own runs but failed in 4 of the reviewer subagent's 10: it sent more
+  than the server's 15 control messages a second. Fixed with 6 matches, then 12 clean runs in a row.
+- A21: the old tests proved skill matching through the copied nickname. Claude replaced those checks with "not an
+  account's name", and the reviewer showed that matching everyone at the average then passed. A test on the stored rep
+  count now catches it. The reviewer also caught the spelling 푸쉬업 (the app uses 푸시업) and two words that could sound
+  belittling.
 
 ## 4. Revisions and Decisions
+- A21: Claude proposed a random character as well, since the copied account's character would still show who it is,
+  and suggested telling players somewhere in the app that an opponent can be simulated. That text is not in this step;
+  it is open for the PM.
 - TIP: the user first asked to send the tip "to the app" at once; the app has no notice or push channel, so the
   options were a message outside the app or a feature → the user chose the feature (PM approved). Claude chose a
   dialog like 무리하지 마세요, the rules screen's "signed up on this phone" test for new accounts, and marking it shown as
@@ -416,7 +433,7 @@ Full list: `ishlove77-Prompt-Log.md`.
   waiting rooms read it every 2 s, and an accepted invite not paired within 30 s ends the wait.
 
 ## 5. Manual Fixes
-None observed in P7, P9, P10, P11, P20, P21 or TIP: every code change was made by Claude Code and checked by the user.
+None observed in P7, P9, P10, P11, P20, P21, TIP or A21: every code change was made by Claude Code and checked by the user.
 
 ## 6. Reflection
 TODO(Jinyoung Park): what worked and what to change, at the end of the iteration.
