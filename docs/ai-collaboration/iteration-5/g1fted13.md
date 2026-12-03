@@ -1795,7 +1795,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 - Test a figure at the ends of its input, not only at the design's numbers.
 - Check a score's rule against how the phone measures its input: tempo assumed a whole descent and got the middle half.
 
-## A25 `feat/iter5-safety-notice` – 안전 안내 '무리는 금물!' 다시 그리기 (an Unexpected task Woohyun Song proposed on 12/3, act first and report after; number A25 proposed, PM approval pending), 2026-12-03
+## A25 `feat/iter5-safety-notice` – 안전 안내 '무리는 금물!' 다시 그리기 (an Unexpected task Woohyun Song proposed on 12/3, not assigned by the PM, act first and report after; 12/3 4:27 PM에게 카톡 보고, 명시적 승인 전에 PR을 엶), 2026-12-03
 
 ### a. Where AI was used
 - **The idea, the designs and the spec:** Woohyun Song saw the old notice on the phone during an online battle (12/3 1:33–1:38) and asked Claude on claude.ai for a new one. Claude drew four sketches (A–D) on the Claude Design canvas "GymRats 메인 메뉴 시안" at 1:45, with the five characters' pictures and a lime countdown inside the button, and recommended B. Woohyun Song chose A at 1:49 and said what to change (no '끙…', the drops by the face only, the line under the button kept and no count in it, a still picture, '알겠어요'). Claude then placed each character's drops by its face, made the standing characters a little smaller, moved the colors to the app's tokens and changed the AI and arcade line, and wrote the spec from the team repo's `main` code and the chosen boards (as for A11 and A12).
@@ -1803,7 +1803,7 @@ These were made from the A5 session at the user's word; their full evidence is i
 - **Checking the designs against the app first:** before any code, Claude Code painted the app's home motion at the spec's five moments with the spec's positions and laid it beside the design's PNG; the pictures matched, and the spec's drop points sat on the design's drops.
 - **Review:** the `reviewer` subagent ran twice: CHANGES_REQUESTED on `96c2b37` (two Majors, three Minors, item d), then APPROVE on `5e4f205` with five Minors in the notes' wording, fixed.
 - **Harness and screenshots:** Claude Code added the local A25 step and the exception line for 박진영's `online_lobby_screen_test.dart`, and rendered the three screenshots from the branch's widgets with a capture test kept in the scratchpad.
-- **Not done by AI:** Woohyun Song proposed the task, chose the design and its changes, and decided the picture's width on wider and narrower phones and the AI line (12/3). Woohyun Song did the phone check on 12/3 at about 4:00 (Galaxy S26+, a release build of `12ce059`, cable out): online, AI battle and a changed character all passed. TODO(Woohyun Song): the PM's approval.
+- **Not done by AI:** Woohyun Song proposed the task, chose the design and its changes, and decided the picture's width on wider and narrower phones and the AI line (12/3). Woohyun Song did the phone check on 12/3 at about 4:00 (Galaxy S26+, a release build of `12ce059`, cable out): online, AI battle and a changed character all passed. PM approval: 12/3 4:27 PM에게 카톡 보고, 명시적 승인 전에 PR을 엶.
 
 ### b. Prompt history (representative; the input prompts are in the Prompt Log)
 - [Woohyun Song, 12-03 1:33–1:38, to Claude on claude.ai, from the spec's record] "게임 시작 전에 뜨는 안전문구의 그림이 우선 별로야. 그리고 아래 적혀있는 글씨들도 마음에 들지 않아"
