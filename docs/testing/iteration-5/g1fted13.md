@@ -292,10 +292,10 @@ synthetic pose frames (`test/support/pose_fixtures.dart`) and fake clocks (`fake
 
 | Component | Frameworks | Target | Actual | Date | Command / Report |
 |---|---|---|---|---|---|
-| Model | flutter_test | 90% | TODO(Woohyun Song): from the PR's CI comment | 11/23 | CI comment "Tests and coverage (GitHub Actions)" on the A4 PR |
-| ViewModel | flutter_test, fakes | 90% | TODO(Woohyun Song): from the PR's CI comment | 11/23 | same CI comment |
-| Service | flutter_test, fakes | 85% | TODO(Woohyun Song): from the PR's CI comment | 11/23 | same CI comment |
-| View | flutter_test (widget) | 75% | TODO(Woohyun Song): from the PR's CI comment | 11/23 | same CI comment |
+| Model | flutter_test | 90% | 99.4% (871 / 876) (PR #90 CI, final head `d56e1f5`) | 11/23 | CI comment "Tests and coverage (GitHub Actions)" on the A4 PR |
+| ViewModel | flutter_test, fakes | 90% | 98.4% (2127 / 2162) (PR #90 CI, final head `d56e1f5`) | 11/23 | same CI comment |
+| Service | flutter_test, fakes | 85% | 97.5% (4973 / 5099) (PR #90 CI, final head `d56e1f5`) | 11/23 | same CI comment |
+| View | flutter_test (widget) | 75% | 98.0% (12635 / 12898) (PR #90 CI, final head `d56e1f5`) | 11/23 | same CI comment |
 | API server | pytest, pytest-django, pytest-cov | 90% | not changed by A4 | 11/23 | same CI comment |
 
 - **Tests:** `flutter test` 4074 passed, 0 failed, 10 skipped (2026-11-23, `1dbf9ec`). `flutter analyze` found no issues. The 10 skipped
@@ -313,9 +313,9 @@ synthetic pose frames (`test/support/pose_fixtures.dart`) and fake clocks (`fake
   the warning marks, and the results sat 28 dp low. After the fixes the scenes match within a few pixels. Where the
   camera picture is, the shots show a gray figure; the app shows the camera, and the figure only while there is no
   picture.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #90's base is `codex/iter5-arcade-stages`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #90's CI comment on its final head `d56e1f5` (2026-11-25 04:55 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45473533173)): `flutter analyze` clean, `flutter test` 4240 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.5% (4973 / 5099), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Phone check (spec 9, Galaxy S26+), done 2026-11-24** by the user (the user's message of 2026-11-24 02:52, logged
   in A5's Prompt Log under `codex/iter5-hold-chair`), with `lib/demo/hold_stage_demo.dart` built from the worktree's
   HEAD then, A5's `e17e332`, which holds A4's code up to `4ef8a2f` (the one-arm fix). The USB cable was out, so no console numbers were seen. STAGE 3 · 1F: ① 30 s held: a
@@ -377,9 +377,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): the s
 | Component | Frameworks | Target | Actual | Date | Command / Report |
 |---|---|---|---|---|---|
 | Model | flutter_test | 90% | not changed by the follow-up | 11/23 | CI comment "Tests and coverage (GitHub Actions)" on the A4 PR |
-| ViewModel | flutter_test, fakes | 90% | TODO(Woohyun Song): from the PR's CI comment on `1c325ab` or later | 11/23 | same CI comment |
-| Service | flutter_test, fakes | 85% | TODO(Woohyun Song): from the PR's CI comment on `1c325ab` or later | 11/23 | same CI comment |
-| View | flutter_test (widget) | 75% | TODO(Woohyun Song): from the PR's CI comment on `1c325ab` or later | 11/23 | same CI comment |
+| ViewModel | flutter_test, fakes | 90% | 98.4% (2127 / 2162) (PR #90 CI, final head `d56e1f5`) | 11/23 | same CI comment |
+| Service | flutter_test, fakes | 85% | 97.5% (4973 / 5099) (PR #90 CI, final head `d56e1f5`) | 11/23 | same CI comment |
+| View | flutter_test (widget) | 75% | 98.0% (12635 / 12898) (PR #90 CI, final head `d56e1f5`) | 11/23 | same CI comment |
 | API server | pytest, pytest-django, pytest-cov | 90% | not changed | 11/23 | same CI comment |
 
 - **Tests:** `flutter test` 4080 passed, 0 failed, 10 skipped (2026-11-23, the content of `1c325ab`); the same 10 skips
@@ -390,9 +390,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): the s
 - **Other checks:** `ownership_guard.py --check-staged` OK on both commits; `--check-diff` OK (64 paths against
   `origin/main`); the stacked-branch intersection with A2's and A3's branches still lists 21 paths (the 18 A4 files and
   the three personal notes).
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #90's base is `codex/iter5-arcade-stages`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #90's CI comment on its final head `d56e1f5` (2026-11-25 04:55 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45473533173)): `flutter analyze` clean, `flutter test` 4240 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.5% (4973 / 5099), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 
 ### Test cases added or changed in the follow-up
 | Layer | File | What it covers |
@@ -423,9 +423,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): the s
 - **Other checks:** `ownership_guard.py --check-staged` OK; `--check-diff` OK (64 paths).
 - **Review:** local reviewer run 7, APPROVE; it also ran the new tests on the old code (they fail with the reported
   numbers). Its two Minors were fixed before the commit: the side margin above, and the font note above.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #90's base is `codex/iter5-arcade-stages`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #90's CI comment on its final head `d56e1f5` (2026-11-25 04:55 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45473533173)): `flutter analyze` clean, `flutter test` 4240 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.5% (4973 / 5099), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 
 ### Test cases added in the second follow-up
 | Layer | File | What it covers |
@@ -457,9 +457,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): the s
   are folded too), as the push-up judge also uses the mean for its top and the smaller arm only for its lockout. Its
   Minors were fixed before the commit: two comments named the review as "Codex review on A4" (now "PR #90 review"),
   and this entry lacked these two lines.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #90's base is `codex/iter5-arcade-stages`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #90's CI comment on its final head `d56e1f5` (2026-11-25 04:55 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45473533173)): `flutter analyze` clean, `flutter test` 4240 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.5% (4973 / 5099), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 
 ### Test cases added in the third follow-up
 | Layer | File | What it covers |
@@ -506,9 +506,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): the s
   screen check that could not fail (now: the frames in the moment are not read), and this entry's counts and lines.
   The clear ended by warnings (no "실패!") was the session's call: said in the PR and asked of the user, who kept it
   on 2026-11-24. Run 10: APPROVE (all fixed; no new code finding).
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #90's base is `codex/iter5-arcade-stages`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #90's CI comment on its final head `d56e1f5` (2026-11-25 04:55 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45473533173)): `flutter analyze` clean, `flutter test` 4240 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.5% (4973 / 5099), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Phone check of the effects: the last phone check, done 2026-11-24 22:21–22:25** by the user on the Galaxy
   S26+ with the build of `21fc291` (it holds A4's `d56e1f5`), the phone off the laptop, checked on a screen
   recording. Recorded on P16's branch: A2–A5 take no more commits after their Codex reviews (the user,
@@ -548,9 +548,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): the s
   here. Plan: watch it in the PR's CI run; it is not A4's file, so it is left to that file's owner if it fails again.
 - **Review:** local reviewer A4 run 11, APPROVE; its five Minors were fixed before the commit (two references a reader
   of this branch could not follow, the timing note, this failure's reason and plan, the local status row).
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #90's base is `codex/iter5-arcade-stages`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #90's CI comment on its final head `d56e1f5` (2026-11-25 04:55 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45473533173)): `flutter analyze` clean, `flutter test` 4240 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.5% (4973 / 5099), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 
 #### 2026-11-24 · code at commit `94f6416` · step A4, fourth follow-up on `codex/iter5-hold-plank` (the leave dialog at a stage's end; `main` merged in)
 The P16 session found, and the user had it fixed (local task.md, A4 Decisions, 2026-11-24): in a second warning's
@@ -584,9 +584,9 @@ then the same as A4's entry above.
   notes, by exactly the lower step's own entry. Its Minors: these AI notes lacked the follow-ups' evidence (a short
   block added to A4's section), the local status row (updated), and one left for the user: in the 1.5 s the leave
   button is still drawn and announced, though it opens nothing, while the battle hides its button once decided.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #90's base is `codex/iter5-arcade-stages`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #90's CI comment on its final head `d56e1f5` (2026-11-25 04:55 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45473533173)): `flutter analyze` clean, `flutter test` 4240 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.5% (4973 / 5099), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 
 ### Test cases added in the fourth follow-up
 | Layer | File | What it covers |
@@ -616,9 +616,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): the s
   1.5 s in both cases, the third-star path and back in the moment, and that `94f6416` stays. Its three Minors were
   fixed: "optional" in this entry (the parameter is nullable, still required), the third-star check (`f28cac6`), and
   the PR body.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #90's base is `codex/iter5-arcade-stages`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #90's CI comment on its final head `d56e1f5` (2026-11-25 04:55 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45473533173)): `flutter analyze` clean, `flutter test` 4240 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.5% (4973 / 5099), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Phone check:** done at the last phone check (the effects entry above): at the second warning the leave
   button was gone while "실패!" showed.
 
@@ -665,7 +665,7 @@ scripted `SetupViewModel` over `FakeCameraService` and `FakePoseEstimator`, `Mem
 |---|---|---|---|---|---|
 | Model | flutter_test | 90% | not changed by A5 | 11/23 | CI comment "Tests and coverage (GitHub Actions)" on the A5 PR |
 | ViewModel | flutter_test, fakes | 90% | not changed by A5 (A4's view model, run with the chair bundle) | 11/23 | same CI comment |
-| Service | flutter_test, fakes | 85% | TODO(Woohyun Song): from the PR's CI comment | 11/23 | same CI comment |
+| Service | flutter_test, fakes | 85% | 97.6% (5076 / 5199) (PR #92 CI, final head `d0d57f5`) | 11/23 | same CI comment |
 | View | flutter_test (widget) | 75% | not changed by A5 (A4's screens, run with the chair bundle) | 11/23 | same CI comment |
 | API server | pytest, pytest-django, pytest-cov | 90% | not changed by A5 | 11/23 | same CI comment |
 
@@ -687,9 +687,9 @@ scripted `SetupViewModel` over `FakeCameraService` and `FakePoseEstimator`, `Mem
   The "삐익!" bubble first looked half its size: it pops in over 0.22 s and the capture was taken in that frame; taken
   0.5 s later it matches. Where the shots draw the "엉덩이" line on the gray figure, the app draws the squat lines over
   the camera (`chair_hold_stage_test.dart` checks them with a camera controller).
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #92's base is `codex/iter5-hold-plank`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #92's CI comment on its final head `d0d57f5` (2026-11-25 05:06 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45475353662)): `flutter analyze` clean, `flutter test` 4294 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.6% (5076 / 5199), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` and `chair_hold_stage_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Phone check (spec 7, Galaxy S26+), done 2026-11-24** by the user (the user's message of 2026-11-24 02:52, in the
   Prompt Log), with `lib/demo/hold_stage_demo.dart` built from the worktree's HEAD then, `e17e332` (the chair code of
   `77e1a75`, A4's code up to `4ef8a2f`). STAGE 5 · 1F: ⑤ sitting down slowly: no warning; ① 20 s held: a clear;
@@ -703,8 +703,7 @@ scripted `SetupViewModel` over `FakeCameraService` and `FakePoseEstimator`, `Mem
   (good, knees in) in these notes; they were not seen. The user's decision (2026-11-24): they are measured at the last
   phone check, with the USB cable in, from the `flutter run` console (the lines to read are in the start bubble's
   entry below). They could not be seen there: the last phone check (2026-11-24 22:21–22:25) did not try the chair
-  pose and had to run with the phone off the laptop, so there was no console. TODO(Woohyun Song): whether and when
-  to measure them (the user's decision).
+  pose and had to run with the phone off the laptop, so there was no console. Closed: 콘솔로 재지 않음(사용자 확인 12/3).
 
 ### Test cases added or changed in this step
 | Layer | File | What it covers |
@@ -746,9 +745,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): the s
   passed (37 + 10).
 - **New tests:** 7 in `test/services/pose/chair_hold_test.dart`; 4 changed (the depth parity test now reads the frames
   as the 3·2·1 does; the 12 s test takes GO at 1 s and expects the real 0.9; the two follow tests run in the 3·2·1).
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #92's base is `codex/iter5-hold-plank`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #92's CI comment on its final head `d0d57f5` (2026-11-25 05:06 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45475353662)): `flutter analyze` clean, `flutter test` 4294 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.6% (5076 / 5199), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` and `chair_hold_stage_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Review:** local reviewer A5 run 4, APPROVE; it ran the new tests on the old reader (8 fail) and on a reader that
   never follows (the 3·2·1 tests fail), so both halves of the rule are guarded. Its Minors were fixed before the
   commit (the skips' reason here, two wording lines in the AI notes, a halfway-up step in 'after GO it never
@@ -781,16 +780,16 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): the s
 - **Other checks:** `ownership_guard.py --check-staged` OK; `--check-diff` OK (67 paths).
 - **Review:** local reviewer A5 run 5, APPROVE; its Minors fixed before the commit (stronger size checks, these
   lines, the Prompt Log's order).
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #92's base is `codex/iter5-hold-plank`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #92's CI comment on its final head `d0d57f5` (2026-11-25 05:06 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45475353662)): `flutter analyze` clean, `flutter test` 4294 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.6% (5076 / 5199), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` and `chair_hold_stage_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Phone check of the start bubble (the last phone check, with A4's effects):** not done: the chair pose was not
   tried at the last phone check (2026-11-24 22:21–22:25, the build of `21fc291`, the phone off the laptop);
   recorded on P16's branch, as A4's. The chair's judging stands on the check of 02:52 on `e17e332` (the A5 entry
   above), the two-line start bubble on the tests (the criteria below). The two console checks planned with it
   (the user's decisions, 2026-11-24) could not be seen: they need the USB cable in (`flutter run -t
   lib/demo/hold_stage_demo.dart -d <device>`, a debug build), and the check had to run with the phone off the
-  laptop. TODO(Woohyun Song): whether and when to run them (the user's decision). Left as planned:
+  laptop. Closed: 콘솔로 재지 않음(사용자 확인 12/3). Left as planned:
   1. **The numbers of spec 7.** The reader prints twice a second, on Android after `I/flutter (…):`,
      `chair_hold <3-2-1|hold> depth=<0.000> knees=<0.000> standingThigh=<0.0> <reading>`; each number is `null`
      until it exists (depth and the standing thigh until a standing thigh is taken, knees until a frame shows both
@@ -834,9 +833,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): the s
   message (now a TODO for the user's choice), the missing numbers of spec 7 named as a shortfall (TODO), one word
   added to the user's statement in the AI notes, these lines. One was left: `origin/main` is ahead of every stage
   branch; it is merged up the stack before the PRs leave draft (not a notes change).
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #92's base is `codex/iter5-hold-plank`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #92's CI comment on its final head `d0d57f5` (2026-11-25 05:06 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45475353662)): `flutter analyze` clean, `flutter test` 4294 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.6% (5076 / 5199), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` and `chair_hold_stage_test.dart` (timed out). Filled 2026-12-03 (A23).
 
 #### 2026-11-24 · code at commit `4767873` (A5 unchanged) · step A5: `main` and A4's leave dialog fix merged in
 No A5 code changed. At the user's word (2026-11-24, the Prompt Log under A4's heading), `origin/main` `69b0520`
@@ -859,9 +858,9 @@ then the same as the A5 entry above.
   the shin, the reader from 0.7); now a half squat held through the count, the two lines, what to do when a thigh
   was taken, and what to write if no bend works. Minors: the two fault ids, and `null` before a value exists. All
   fixed; run 8: APPROVE (its one Minor, run 7 missing from the AI notes, fixed before the commit).
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #92's base is `codex/iter5-hold-plank`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #92's CI comment on its final head `d0d57f5` (2026-11-25 05:06 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45475353662)): `flutter analyze` clean, `flutter test` 4294 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.6% (5076 / 5199), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` and `chair_hold_stage_test.dart` (timed out). Filled 2026-12-03 (A23).
 
 #### 2026-11-24 · code at commit `200816d` (tests only) · step A5: A4's leave button fix merged in
 No A5 app code changed. At the user's word (2026-11-24, the Prompt Log under A4's heading), A4 `d56e1f5` was merged in
@@ -887,9 +886,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): the s
   files equal A4's), A5's own lines untouched, the conflict, and that `origin/main` had not moved. Its one Minor: no
   chair-stage test checked the leave button, though the entry has no time limit and the button is its way out
   (decision 9.3); fixed in `200816d`.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #92's base is `codex/iter5-hold-plank`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #92's CI comment on its final head `d0d57f5` (2026-11-25 05:06 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45475353662)): `flutter analyze` clean, `flutter test` 4294 passed, 10 skipped, 0 failed; Model 99.4% (871 / 876), ViewModel 98.4% (2127 / 2162),
+  Service 97.6% (5076 / 5199), View 98.0% (12635 / 12898), total 97.9%, all four targets met; server pytest 157 passed, 97% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart` and `chair_hold_stage_test.dart` (timed out). Filled 2026-12-03 (A23).
 
 ### Test cases added or changed with A4's leave button fix
 | Layer | File | What it covers |
@@ -913,10 +912,10 @@ comes from the PR's CI comment, "Tests and coverage (GitHub Actions)".
 
 | Component | Frameworks | Target | Actual | Date | Command / Report |
 |---|---|---|---|---|---|
-| Model | flutter_test | 90% | TODO(Woohyun Song): from the PR's CI comment | 11/23 | CI comment "Tests and coverage (GitHub Actions)" |
-| ViewModel | flutter_test, fakes | 90% | TODO(Woohyun Song): from the PR's CI comment | 11/23 | same CI comment |
-| Service | flutter_test, fakes | 85% | TODO(Woohyun Song): from the PR's CI comment (no service changed) | 11/23 | same CI comment |
-| View | flutter_test (widget) | 75% | TODO(Woohyun Song): from the PR's CI comment | 11/23 | same CI comment |
+| Model | flutter_test | 90% | 99.4% (884 / 889) (PR #91 CI, final head `12d44d5`) | 11/23 | CI comment "Tests and coverage (GitHub Actions)" |
+| ViewModel | flutter_test, fakes | 90% | 98.5% (2503 / 2540) (PR #91 CI, final head `12d44d5`) | 11/23 | same CI comment |
+| Service | flutter_test, fakes | 85% | 95.7% (5316 / 5552) (PR #91 CI, final head `12d44d5`) (no service changed) | 11/23 | same CI comment |
+| View | flutter_test (widget) | 75% | 98.0% (14640 / 14940) (PR #91 CI, final head `12d44d5`) | 11/23 | same CI comment |
 | API server | pytest, pytest-django, pytest-cov | 90% | not run: `server/` unchanged | 11/23 | – |
 
 - **Tests:** `flutter test` 4131 passed, 0 failed, 10 skipped. `flutter analyze` found no issues. The 10 skipped tests
@@ -939,9 +938,9 @@ comes from the PR's CI comment, "Tests and coverage (GitHub Actions)".
 - **Other checks:** `ownership_guard.py --check-diff` ok (46 paths, run by the reviewer on the uncommitted tree; the
   commits passed `--check-staged` in the hook). The design-token rules of `test/design_tokens_test.dart` now also
   check the 9 new arcade screen and widget files. Server `pytest` was not run because `server/` did not change.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #91's base is `codex/iter5-hold-chair`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #91's CI comment on its final head `12d44d5` (2026-11-25 16:05 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45563577016)): `flutter analyze` clean, `flutter test` 4773 passed, 10 skipped, 0 failed; Model 99.4% (884 / 889), ViewModel 98.5% (2503 / 2540),
+  Service 95.7% (5316 / 5552), View 98.0% (14640 / 14940), total 97.5%, all four targets met; server pytest 278 passed, 98% (target 90%). Not in
+  the coverage numbers: `chair_hold_stage_test.dart`, `online_battle_session_test.dart`, `chair_hold_test.dart` and `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Shortfalls:** section 8 (hold stages) is not done: `codex/iter5-hold-chair` is not on origin yet. Until then the
   map's hold stages do nothing, so a player stops at STAGE 3 in the app.
 - **Manual check:** on the Galaxy S26+ (spec 12), checked on 2026-11-24 on `9b59537` (the `b03ca98` entry below; the boss match through R2 and the 2F fever seen at the last phone check, the `7362fb4` entry's Manual check): 1F from the start to the boss once (with the
@@ -997,10 +996,10 @@ the PR's CI comment, "Tests and coverage (GitHub Actions)".
 
 | Component | Frameworks | Target | Actual | Date | Command / Report |
 |---|---|---|---|---|---|
-| Model | flutter_test | 90% | TODO(Woohyun Song): from the PR's CI comment | 11/23 | CI comment "Tests and coverage (GitHub Actions)" |
-| ViewModel | flutter_test, fakes | 90% | TODO(Woohyun Song): from the PR's CI comment | 11/23 | same CI comment |
-| Service | flutter_test, fakes | 85% | TODO(Woohyun Song): from the PR's CI comment (no P16 service) | 11/23 | same CI comment |
-| View | flutter_test (widget) | 75% | TODO(Woohyun Song): from the PR's CI comment | 11/23 | same CI comment |
+| Model | flutter_test | 90% | 99.4% (884 / 889) (PR #91 CI, final head `12d44d5`) | 11/23 | CI comment "Tests and coverage (GitHub Actions)" |
+| ViewModel | flutter_test, fakes | 90% | 98.5% (2503 / 2540) (PR #91 CI, final head `12d44d5`) | 11/23 | same CI comment |
+| Service | flutter_test, fakes | 85% | 95.7% (5316 / 5552) (PR #91 CI, final head `12d44d5`) (no P16 service) | 11/23 | same CI comment |
+| View | flutter_test (widget) | 75% | 98.0% (14640 / 14940) (PR #91 CI, final head `12d44d5`) | 11/23 | same CI comment |
 | API server | pytest, pytest-django, pytest-cov | 90% | not run: `server/` unchanged | 11/23 | – |
 
 - **Tests:** `flutter test` 4250 passed, 0 failed, 10 skipped (the same 10 as on `main`). `flutter analyze` found
@@ -1021,9 +1020,9 @@ the PR's CI comment, "Tests and coverage (GitHub Actions)".
   reported for A4's branch; once it is fixed there, a P16 test at these sizes on `ArcadeResultScreen` can guard it.
 - **Other checks:** `ownership_guard.py --check-diff` ok (105 paths, after `6074bf4`). Server `pytest` was not run
   because `server/` did not change.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #91's base is `codex/iter5-hold-chair`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #91's CI comment on its final head `12d44d5` (2026-11-25 16:05 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45563577016)): `flutter analyze` clean, `flutter test` 4773 passed, 10 skipped, 0 failed; Model 99.4% (884 / 889), ViewModel 98.5% (2503 / 2540),
+  Service 95.7% (5316 / 5552), View 98.0% (14640 / 14940), total 97.5%, all four targets met; server pytest 278 passed, 98% (target 90%). Not in
+  the coverage numbers: `chair_hold_stage_test.dart`, `online_battle_session_test.dart`, `chair_hold_test.dart` and `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Manual check:** on the Galaxy S26+ (spec 12), checked on 2026-11-24 on `9b59537` (the `b03ca98` entry below; the boss match through R2 and the 2F fever seen at the last phone check, the `7362fb4` entry's Manual check): 1F from STAGE 1 to the boss with STAGE 3 on
   A4's screen and its stars on the map, a chair stage opening as high plank (the briefing says "의자 자세"), the 2F
   first stage's fever from 15 s, the map's stars and locks, and the boss screens with large text.
@@ -1066,10 +1065,10 @@ comment, "Tests and coverage (GitHub Actions)".
 
 | Component | Frameworks | Target | Actual | Date | Command / Report |
 |---|---|---|---|---|---|
-| Model | flutter_test | 90% | TODO(Woohyun Song): from the PR's CI comment | 11/24 | CI comment "Tests and coverage (GitHub Actions)" |
-| ViewModel | flutter_test, fakes | 90% | TODO(Woohyun Song): from the PR's CI comment | 11/24 | same CI comment |
-| Service | flutter_test, fakes | 85% | TODO(Woohyun Song): from the PR's CI comment (no P16 service) | 11/24 | same CI comment |
-| View | flutter_test (widget) | 75% | TODO(Woohyun Song): from the PR's CI comment | 11/24 | same CI comment |
+| Model | flutter_test | 90% | 99.4% (884 / 889) (PR #91 CI, final head `12d44d5`) | 11/24 | CI comment "Tests and coverage (GitHub Actions)" |
+| ViewModel | flutter_test, fakes | 90% | 98.5% (2503 / 2540) (PR #91 CI, final head `12d44d5`) | 11/24 | same CI comment |
+| Service | flutter_test, fakes | 85% | 95.7% (5316 / 5552) (PR #91 CI, final head `12d44d5`) (no P16 service) | 11/24 | same CI comment |
+| View | flutter_test (widget) | 75% | 98.0% (14640 / 14940) (PR #91 CI, final head `12d44d5`) | 11/24 | same CI comment |
 | API server | pytest, pytest-django, pytest-cov | 90% | not run: `server/` unchanged | 11/24 | – |
 
 - **Tests:** `flutter test` 4312 passed, 0 failed, 10 skipped (the same 10 as on `main`). `flutter analyze` found
@@ -1083,9 +1082,9 @@ comment, "Tests and coverage (GitHub Actions)".
 - **Reviewer:** run 5 APPROVE with one Minor (progress.md still described the stand-in; updated). It checked that no A2–A5 file is changed and that the merge kept every line of both sides of the three notes.
 - **Other checks:** `ownership_guard.py --check-diff` ok (109 paths). Server `pytest` was not run because `server/`
   did not change.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #91's base is `codex/iter5-hold-chair`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #91's CI comment on its final head `12d44d5` (2026-11-25 16:05 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45563577016)): `flutter analyze` clean, `flutter test` 4773 passed, 10 skipped, 0 failed; Model 99.4% (884 / 889), ViewModel 98.5% (2503 / 2540),
+  Service 95.7% (5316 / 5552), View 98.0% (14640 / 14940), total 97.5%, all four targets met; server pytest 278 passed, 98% (target 90%). Not in
+  the coverage numbers: `chair_hold_stage_test.dart`, `online_battle_session_test.dart`, `chair_hold_test.dart` and `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Manual check (2026-11-24, Galaxy S26+ SM-S947N, One UI 9.0, Android 17; the build of `9b59537`, an account new
   to the arcade):**
   - Worked: 게임 시작's two cards; the arcade home; a fight stage's flow (the stage info, the opponent's intro, the
@@ -1131,10 +1130,10 @@ comment, "Tests and coverage (GitHub Actions)".
 
 | Component | Frameworks | Target | Actual | Date | Command / Report |
 |---|---|---|---|---|---|
-| Model | flutter_test | 90% | TODO(Woohyun Song): from the PR's CI comment | 11/24 | CI comment "Tests and coverage (GitHub Actions)" |
-| ViewModel | flutter_test, fakes | 90% | TODO(Woohyun Song): from the PR's CI comment | 11/24 | same CI comment |
-| Service | flutter_test, fakes | 85% | TODO(Woohyun Song): from the PR's CI comment (no P16 service) | 11/24 | same CI comment |
-| View | flutter_test (widget) | 75% | TODO(Woohyun Song): from the PR's CI comment | 11/24 | same CI comment |
+| Model | flutter_test | 90% | 99.4% (884 / 889) (PR #91 CI, final head `12d44d5`) | 11/24 | CI comment "Tests and coverage (GitHub Actions)" |
+| ViewModel | flutter_test, fakes | 90% | 98.5% (2503 / 2540) (PR #91 CI, final head `12d44d5`) | 11/24 | same CI comment |
+| Service | flutter_test, fakes | 85% | 95.7% (5316 / 5552) (PR #91 CI, final head `12d44d5`) (no P16 service) | 11/24 | same CI comment |
+| View | flutter_test (widget) | 75% | 98.0% (14640 / 14940) (PR #91 CI, final head `12d44d5`) | 11/24 | same CI comment |
 | API server | pytest, pytest-django, pytest-cov | 90% | not run: `server/` unchanged | 11/24 | – |
 
 - **Tests:** `flutter test` 4319 passed, 0 failed, 10 skipped (the same 10 as on `main`). `flutter analyze` found
@@ -1149,9 +1148,9 @@ comment, "Tests and coverage (GitHub Actions)".
 - **Reviewer:** run 6 APPROVE with one Minor: a new test checked only the words' top corners, which lean away from the edge; it now checks all four against the button's round shape and fails when the room for the slant is taken out. It checked that no A2–A5 file is changed, that the map's and the sheet's ink buttons are unaffected, and that A4's buttons on the floor cleared pass unchanged.
 - **Other checks:** `ownership_guard.py --check-diff` ok (109 paths). Server `pytest` was not run because `server/`
   did not change.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #91's base is `codex/iter5-hold-chair`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #91's CI comment on its final head `12d44d5` (2026-11-25 16:05 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45563577016)): `flutter analyze` clean, `flutter test` 4773 passed, 10 skipped, 0 failed; Model 99.4% (884 / 889), ViewModel 98.5% (2503 / 2540),
+  Service 95.7% (5316 / 5552), View 98.0% (14640 / 14940), total 97.5%, all four targets met; server pytest 278 passed, 98% (target 90%). Not in
+  the coverage numbers: `chair_hold_stage_test.dart`, `online_battle_session_test.dart`, `chair_hold_test.dart` and `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Manual check:** at the last phone check (the `7362fb4` entry's Manual check), the break "1라운드 승리!" had its
   자세 잡기 words inside the button. A large text size is not in the results (the tests at four sizes cover it).
 
@@ -1222,9 +1221,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): `flut
   were corrected and the difference fixed; run 8 APPROVE (3 Minor: wording in the local progress file, fixed; the
   new file added to `design_tokens_test.dart`'s list in `5553521`; origin/main's #93 not yet in the A2–P16 stack,
   left to the user).
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #91's base is `codex/iter5-hold-chair`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #91's CI comment on its final head `12d44d5` (2026-11-25 16:05 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45563577016)): `flutter analyze` clean, `flutter test` 4773 passed, 10 skipped, 0 failed; Model 99.4% (884 / 889), ViewModel 98.5% (2503 / 2540),
+  Service 95.7% (5316 / 5552), View 98.0% (14640 / 14940), total 97.5%, all four targets met; server pytest 278 passed, 98% (target 90%). Not in
+  the coverage numbers: `chair_hold_stage_test.dart`, `online_battle_session_test.dart`, `chair_hold_test.dart` and `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Shortfalls:** coverage is not measured on this PC (the CI comment is pending). The whole way from the map through
   a hold's result back to the map is tested in parts (the wrapper's order, the briefing closed on the map, A4's
   tests of the hold screen's cues), not in one widget test, because the hold's camera setup is A4's and the arcade's
@@ -1294,9 +1293,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): `flut
   same as at run 8, the 48-file list unchanged; analyze clean, 231 targeted tests passed. Its 4 Minors were fixed
   before the commit: #93's tests named by their file (`auth_flow_test.dart`); the dialog sentence said more than the
   code; PR #91's body (updated after the push); the AI notes' P16 evidence and this line.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #91's base is `codex/iter5-hold-chair`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #91's CI comment on its final head `12d44d5` (2026-11-25 16:05 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45563577016)): `flutter analyze` clean, `flutter test` 4773 passed, 10 skipped, 0 failed; Model 99.4% (884 / 889), ViewModel 98.5% (2503 / 2540),
+  Service 95.7% (5316 / 5552), View 98.0% (14640 / 14940), total 97.5%, all four targets met; server pytest 278 passed, 98% (target 90%). Not in
+  the coverage numbers: `chair_hold_stage_test.dart`, `online_battle_session_test.dart`, `chair_hold_test.dart` and `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Shortfalls:** coverage is not measured on this PC (the CI comment is pending). The merged `main.dart` is checked
   here only by tests (#93's `test/auth_flow_test.dart` and P16's app-flow tests in `main_test.dart`, both on the
   merged file), and the app's start with the arcade was seen at the last phone check (below; Google sign-in was not).
@@ -1359,9 +1358,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): `flut
   item confirmed from the code; full suite 4645 / 0 / 10 in its own run. Its Major (this entry had no test-case
   table and no acceptance criteria → tests) and Minor (A5's test called one of A4's) were fixed; run 11 APPROVE (2 Minors, fixed: a test named without its group, the local progress file's review
   rows).
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #91's base is `codex/iter5-hold-chair`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #91's CI comment on its final head `12d44d5` (2026-11-25 16:05 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45563577016)): `flutter analyze` clean, `flutter test` 4773 passed, 10 skipped, 0 failed; Model 99.4% (884 / 889), ViewModel 98.5% (2503 / 2540),
+  Service 95.7% (5316 / 5552), View 98.0% (14640 / 14940), total 97.5%, all four targets met; server pytest 278 passed, 98% (target 90%). Not in
+  the coverage numbers: `chair_hold_stage_test.dart`, `online_battle_session_test.dart`, `chair_hold_test.dart` and `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Shortfalls:** coverage is not measured on this PC (the CI comment is pending). 게임 시작 with 친구와의 대전 under
   the arcade cards is checked by widget tests at 412x915, 360x640 and 360x780 at 2.0x text, and was seen on the phone
   at the last phone check (below); the invite alert over the arcade's unnamed routes was open then (fixed in the next
@@ -1445,9 +1444,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): `flut
   (Exceptions, the fixed item, the file count line) and the local Exceptions list; the new names in the design doc
   changes; `main.dart`'s comment named only `ArcadeFlow` as the opener (`d3159cf`); the report opened from an arcade
   result (above); two counts in this entry.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #91's base is `codex/iter5-hold-chair`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #91's CI comment on its final head `12d44d5` (2026-11-25 16:05 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45563577016)): `flutter analyze` clean, `flutter test` 4773 passed, 10 skipped, 0 failed; Model 99.4% (884 / 889), ViewModel 98.5% (2503 / 2540),
+  Service 95.7% (5316 / 5552), View 98.0% (14640 / 14940), total 97.5%, all four targets met; server pytest 278 passed, 98% (target 90%). Not in
+  the coverage numbers: `chair_hold_stage_test.dart`, `online_battle_session_test.dart`, `chair_hold_test.dart` and `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Shortfalls:** coverage is not measured on this PC. The fix is checked by widget tests, not on a phone: the last
   phone check used `21fc291`, from before it (Manual check below).
 - **Manual check:** not on the phone. The fix is not in the last phone check's build (`21fc291`), and an invite
@@ -1511,12 +1510,12 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): `flut
   three lines that still said "not yet on a phone"; the AI notes' wording (where the CI numbers went, the
   placeholder body's 38 s, the review count); TODOs for the user's decision on A5's two shortfalls; and PR #91's
   body, updated after the push.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #91's base is `codex/iter5-hold-chair`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
-- **Shortfalls:** coverage for A4, A5 and P16 waits for CI on `main`. Not seen on the phone: Google sign-in (the
+- **Coverage:** from PR #91's CI comment on its final head `12d44d5` (2026-11-25 16:05 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45563577016)): `flutter analyze` clean, `flutter test` 4773 passed, 10 skipped, 0 failed; Model 99.4% (884 / 889), ViewModel 98.5% (2503 / 2540),
+  Service 95.7% (5316 / 5552), View 98.0% (14640 / 14940), total 97.5%, all four targets met; server pytest 278 passed, 98% (target 90%). Not in
+  the coverage numbers: `chair_hold_stage_test.dart`, `online_battle_session_test.dart`, `chair_hold_test.dart` and `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
+- **Shortfalls:** coverage for A4, A5 and P16 came later from CI on `main` (filled 2026-12-03 above). Not seen on the phone: Google sign-in (the
   environment; again with P8's login screen), the invite fix (the tests instead), the chair pose and the console
-  numbers (A5; TODO(Woohyun Song): whether and when to check them, the user's decision).
+  numbers (A5; closed: 콘솔로 재지 않음(사용자 확인 12/3)).
 
 #### 2026-11-25 · code at commit `fbfef4c` · step P16 `codex/iter5-ai-opponents`: the stage asked for opens once its stars are kept (PR #91's Codex review)
 PR #91's Codex review on `f27a7e8` (P2, `lib/screens/arcade_screen.dart` L78–79): a cleared fight or boss match
@@ -1557,9 +1556,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): `flut
   still being read drops it too' fails.
 - **Other checks:** `ownership_guard.py --check-diff` OK (113 paths).
 - **Review:** local reviewer runs 14 and 15. Run 14, CHANGES_REQUESTED: (Major) a request still waiting when the map was left (popped during the save) stayed asked for, and a later visit opened STAGE 8's sheet by itself on a lost stage's 아케이드로; now dropped in `dispose`, with the test 'leaving the map while the save goes on drops it: the next visit opens nothing on its own'. Its Minors: the drops were not pinned one by one (two tests added) and a comment named `_playHold` as the safe pattern (reworded). Run 15, APPROVE, with 3 Minors: the hold stage's window (above, for the user); a page opened and closed during the read right after coming back was not dropped (the wait now starts before the read, with the test 'a page opened and closed while the progress is still being read drops it too'); the doc comments of `request` and `takeRequest` (fixed).
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #91's base is `codex/iter5-hold-chair`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #91's CI comment on its final head `12d44d5` (2026-11-25 16:05 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45563577016)): `flutter analyze` clean, `flutter test` 4773 passed, 10 skipped, 0 failed; Model 99.4% (884 / 889), ViewModel 98.5% (2503 / 2540),
+  Service 95.7% (5316 / 5552), View 98.0% (14640 / 14940), total 97.5%, all four targets met; server pytest 278 passed, 98% (target 90%). Not in
+  the coverage numbers: `chair_hold_stage_test.dart`, `online_battle_session_test.dart`, `chair_hold_test.dart` and `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Shortfalls:** the race needs a save slower than the tap, which the tests force with a fake store; it was not tried
   on a phone. The hold stage's window above is open.
 - **Manual check:** none for this fix (a slow save cannot be made on demand on the phone).
@@ -1617,9 +1616,9 @@ Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule): `flut
   page of its own, so the map's two runs back (the page's close and `_playHold`) were not exercised (test added; it
   fails on the old `_playHold`); another account's save bumped this account's reads and `saving` (guarded, with a
   test); the `_saving` doc; the local progress file.
-- **Coverage:** TODO(Woohyun Song): no CI comment yet: PR #91's base is `codex/iter5-hold-chair`, not `main`, and the
-  CI (`tests.yml`) runs only on pull requests to `main`; not run by hand (user, 2026-11-24). Copy it once the
-  PR targets `main`.
+- **Coverage:** from PR #91's CI comment on its final head `12d44d5` (2026-11-25 16:05 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45563577016)): `flutter analyze` clean, `flutter test` 4773 passed, 10 skipped, 0 failed; Model 99.4% (884 / 889), ViewModel 98.5% (2503 / 2540),
+  Service 95.7% (5316 / 5552), View 98.0% (14640 / 14940), total 97.5%, all four targets met; server pytest 278 passed, 98% (target 90%). Not in
+  the coverage numbers: `chair_hold_stage_test.dart`, `online_battle_session_test.dart`, `chair_hold_test.dart` and `settings_screen_test.dart` (timed out). Filled 2026-12-03 (A23).
 - **Shortfalls:** a slow save is forced by fakes only; A4's real screen is not driven to 다음 스테이지 in a test (its
   wiring test checks that it gets `holdStore` and that a save through it is seen).
 - **Manual check:** none for this fix (a slow save cannot be made on demand on the phone).
@@ -1679,10 +1678,10 @@ No server, Google account, camera or secure storage is needed:
 
 | Component | Frameworks | Target | Actual | Date | Command / Report |
 |---|---|---|---|---|---|
-| Model | flutter_test | 90% | TODO(Woohyun Song): from the PR's CI comment (`character_rig.dart` only) | 11/25 | CI comment "Tests and coverage (GitHub Actions)" on the P8 PR |
-| ViewModel | flutter_test, fakes | 90% | TODO(Woohyun Song): from the PR's CI comment (`login_viewmodel.dart`) | 11/25 | same CI comment |
+| Model | flutter_test | 90% | 99.4% (886 / 891) (PR #97 CI, final head `c7e72d2`) (per layer; the comment has no per-file numbers) | 11/25 | CI comment "Tests and coverage (GitHub Actions)" on the P8 PR |
+| ViewModel | flutter_test, fakes | 90% | 98.5% (2506 / 2543) (PR #97 CI, final head `c7e72d2`) (per layer; the comment has no per-file numbers) | 11/25 | same CI comment |
 | Service | flutter_test, fakes | 85% | not changed by P8 | 11/25 | same CI comment |
-| View | flutter_test (widget) | 75% | TODO(Woohyun Song): from the PR's CI comment | 11/25 | same CI comment |
+| View | flutter_test (widget) | 75% | 98.0% (15419 / 15727) (PR #97 CI, final head `c7e72d2`) | 11/25 | same CI comment |
 | API server | pytest, pytest-django, pytest-cov | 90% | not changed by P8 | 11/25 | same CI comment |
 
 - **Tests:** `flutter test` passed 4340, failed 0 and skipped 10 (2026-11-25, `def1c5e`), and `flutter analyze`
@@ -1714,7 +1713,9 @@ No server, Google account, camera or secure storage is needed:
   - `lib/models/character_rig.dart`: a rig color may be `#RRGGBBAA`, for ChL's half-clear blush.
   - `test/auth_flow_test.dart` (P7) and `test/demo/auth_history_demo_test.dart`: they now open the id sheet first
     and use the new words; the flows and their expectations are the same.
-- **Coverage:** TODO(Woohyun Song): copy the P8 PR's CI comment (commit, run link, per-layer numbers, P8's files).
+- **Coverage:** from PR #97's CI comment on its final head `c7e72d2` (2026-11-25 16:44 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/45568840453)): `flutter analyze` clean, `flutter test` 4849 passed, 10 skipped, 0 failed; Model 99.4% (886 / 891), ViewModel 98.5% (2506 / 2543),
+  Service 95.7% (5316 / 5552), View 98.0% (15419 / 15727), total 97.6%, all four targets met; server pytest 278 passed, 98% (target 90%). Not in
+  the coverage numbers: `settings_screen_test.dart`, `chair_hold_stage_test.dart`, `online_battle_session_test.dart` and `chair_hold_test.dart` (timed out). Filled 2026-12-03 (A23). The comment gives layers only, not P8's files.
 - **Phone check, done 2026-11-25** by the user (Galaxy S26+, a release build of the pushed branch, the cable out, two
   screen recordings of 31 s and 59 s; the user's message is in the Prompt Log):
   - **First screen:** the logo right under the status bar, the group photo, the Google button and the link sit as
@@ -2622,7 +2623,7 @@ No server, camera or device is needed:
   - `test/theme/app_theme_test.dart` and `test/design_tokens_test.dart` got rows added only; existing rows unchanged.
   - My A7 demo test got new tests. Its three old tests are untouched; the new picker chips sit below 리포트 열기, so the old layout stays.
   - The existing victory, defeat, result screen, online battle and preparation tests pass unchanged.
-- **Phone check:** after the merge (SPEC 9). TODO(g1fted13): the demo cases on the Galaxy S26+ (`flutter run -d <device-id> --release -t lib/demo/result_scene_demo.dart`), a real two-phone online battle, and a large system text size.
+- **Phone check:** after the merge (SPEC 9). The demo cases on the Galaxy S26+ (`flutter run -d <device-id> --release -t lib/demo/result_scene_demo.dart`), a real two-phone online battle, and a large system text size: 확인하지 않음(사용자 확인 12/3).
 
 ![A15 score ladder scenes](../../images/testing/a15-score-ladder-sheet.png)
 
@@ -3026,7 +3027,9 @@ flutter test test/services/feedback/rep_bottom_angles_test.dart test/widgets/rep
   - The full `flutter test`: 6090 passed, 0 failed, 10 skipped (the suite's usual skips; none in this change).
   - Each commit was run in full before it was made: `ec67316` 6066, `088c14f` 6065, `d26992e` 6076, `93e4e60` 6080, `8d7efe4` 6082, `0696a67` 6082, `eec2806` 6083, `06431eb` 6085, `3e6fcde` 6086, `7d3fb3a` 6086, `f3720c9` 6086 (the merge of `main`, no file changed), `c0fa3b2` 6090, `0ae8a4d` 6090 passed (0 failed, 10 skipped each). `4339e02`'s run had 6070 passed and 1 failed: the online battle timer test, which passed 3 of 3 when run alone; no online file is in this change.
   - No fake was added. The tests use the existing `InMemoryHoldRecordStore`, `MemoryCharacterStore` and the report fixtures in `test/widgets/feedback_test_reports.dart`; no network, server, camera or ML Kit.
-- **Coverage:** not measured on this PC. TODO(Woohyun Song): copy PR 2's CI comment "Tests and coverage (GitHub Actions)" on the pushed HEAD (Model, ViewModel, Service, View, server; date, run link). The reviewers' per-file runs on the changed files: `rep_bottom_angles.dart` 100%, `report_coach_line.dart` 100%, `feedback_viewmodel.dart` 100%, `hold_metrics.dart` 98.9%, `hold_report_screen.dart` 100% (99.7% before `8d7efe4`), `feedback_screen.dart` 99.8%, `report_parts.dart` 99.6%, `report_charts.dart` 97.0%, `report_figures.dart` 94.6% (its misses are `shouldRepaint` bodies).
+- **Coverage:** not measured on this PC. From PR #133's CI comment on its final head `8fb4709` (2026-12-02 15:40 KST, [run](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/46823801914)): `flutter analyze` clean, `flutter test` 6090 passed, 10 skipped, 0 failed; Model 99.6% (1124 / 1129), ViewModel 98.8% (3225 / 3263),
+  Service 97.7% (5920 / 6060), View 98.3% (21745 / 22130), total 98.2%, all four targets met; server pytest 430 passed, 98% (target 90%). Not in
+  the coverage numbers: `simulated_player_test.dart`, `iter5_pose_evaluation_test.dart`, `social_signup_screen_test.dart`, `arcade_progress_store_test.dart` and `online_battle_session_test.dart` (timed out). Filled 2026-12-03 (A23). The reviewers' per-file runs on the changed files: `rep_bottom_angles.dart` 100%, `report_coach_line.dart` 100%, `feedback_viewmodel.dart` 100%, `hold_metrics.dart` 98.9%, `hold_report_screen.dart` 100% (99.7% before `8d7efe4`), `feedback_screen.dart` 99.8%, `report_parts.dart` 99.6%, `report_charts.dart` 97.0%, `report_figures.dart` 94.6% (its misses are `shouldRepaint` bodies).
 - **Review:** the `reviewer` subagent reviewed the four phases in two runs and a re-review, then the notes and images, the 12/2 follow-ups with a re-review, and the branch before the push (each listed below).
   - Phases 5–6 (`ec67316`, `088c14f`, the bottom angles and the form analysis screen): CHANGES_REQUESTED. Major: no PR 2 Design doc changes entry; the left-arm sentence and the elbow's uneven sentence had no test (SPEC 6.11). Minor: the elbow figure's head rose above its box from about 125°; three radii repeated tokens; the note changed a line height; small differences from the boards (fill ends, gaps, baseline); two places ordered the reps. Fixed in `93e4e60`, except Oxanium 400, which the app does not bundle (700 and 800 only), so it would draw the same.
   - Phases 7–8 (`4339e02`, `d26992e`, the hold coach line and the hold report) with the 5–6 fixes: CHANGES_REQUESTED. Major: the first record's words and the rising and trophy badges had no test; no hold test at 320 × 1.3 (SPEC 6.12, 6.14). Minor: the score checked against the code instead of its formula, a check that could not fail, the star pill count, three differences from `RpH`, Design doc credits. All fixed in `8d7efe4`; `RpH`'s gaps, round held spans and the four-point chart's positions now match the board.
@@ -3075,6 +3078,102 @@ flutter test test/services/feedback/rep_bottom_angles_test.dart test/widgets/rep
 - 6.15 → design_tokens_test '$path uses only design tokens' for `lib/widgets/report_figures.dart`; `flutter analyze` and `flutter test` above
 - 12/2 decision, no row for a part an exercise never measures → feedback_screen_test "each part's pill says 우수 · 표준 · 부족; a squat has no 좌우 균형 row and no part is 템포 (12/2, the user)", 'a push-up whose arms were not seen: 좌우 균형 stays, 측정 안 됨 on a hatched bar', 'a part not measured is a hatched bar with no fill, not a bar at 0'; report_metrics_test 'which axes an exercise has: a squat no 좌우 균형 (12/2)'
 - 12/2 decision, tempo out of the report and the form score → report_metrics_test "no tempo (taken out 12/2): a rep's descent makes no axis and does not move the score", 'is the weighted mean of the axes, out of 100', "the weights stay 0.30, 0.25, 0.20 and 0.15 (tempo's 0.10 taken out 12/2); the score divides by the measured ones", 'a battle kept from before 12/2 is scored by the same rule when shown again: …'; report_coach_line_test "24 counted, none turned down, depth 부족 (the design's example had tempo, taken out 12/2)", 'the largest weight wins: depth, then late hold, then balance (tempo taken out 12/2)'
+
+#### 2026-12-03 · code at commits `cfe1dd4` to `1937245` (four code commits, on `origin/main` `7070e24`) · step A23 `feat/iter5-coach-previous` (이야기 듣기 '이전'; assigned by the PM 12/2, scope corrected 12/3)
+The coach talk ('이야기 듣기') only went forward. The PM's first wording was a back button to the game report; the PM corrected it on 12/3 at 0:59: '이전' shows the character's line just before, '다음' keeps its behaviour, and '이전' cannot be pressed on the first line. Spec: the local `a23-a24/SPEC.md` v1.1, sections 0–3 and 8–11, with the designs `A23R3f`, `A23R3`, `A23R3q`, `A23R3qa`, `A23R3e`. The server, the API, the storage format, the score rules and the goal saving rules are unchanged.
+
+- **View model** (`cfe1dd4`): `CoachViewModel.back()` goes to the page before, shown whole (a typing line stops); from the question to the last line of the talk, also when the talk opened at the question; from the end to the page it ended on. A goal already picked (or 사양할래) stays, so its question keeps the choices shut, shows the next mark, goes on to its answer and saves nothing again. After 건너뛰기 from the question, the end goes back to the question with its choices open. `CoachState.canGoBack` and `canGoNext` tell the screen which buttons can be pressed.
+- **Screen** (`24b724e`, `db93ca5`, `1937245`): ‹ and › beside the dots (40 circles; grey `border` edge and `inactive` arrow when off), 14 under the box, 18 from the dots, the hint 4 under them; a 52 × 52 ‹ at the left of the end row, 8 apart. The end buttons have 8 at their sides so 상세 리포트로 fits whole at 360 wide (found in the screenshots, `db93ca5`).
+- **The user's decision 12/3:** ‹ and › are drawn at 40 but tap in 48 squares, which do not reach the dialog box; 건너뛰기 keeps its 44 pill but taps in 48. The coach screen tests check `meetsGuideline(androidTapTargetGuideline)` on every kind of page (사용자 결정 12/3).
+- **Own choice:** `CoachStage.onBack` is optional (null leaves both ‹ off), so `test/widgets/coach_parts_test.dart`, which builds a stage and is outside A23's files, needs no change.
+
+Commands, in `gymrats_app/` on Windows, without coverage (this PC's rule):
+
+```sh
+cd gymrats_app
+flutter pub get
+flutter analyze
+flutter test
+flutter test test/viewmodels/coach_viewmodel_test.dart test/screens/coach_screen_test.dart \
+  test/widgets/coach_parts_test.dart test/screens/result_screen_test.dart test/design_tokens_test.dart
+```
+
+- **Tests on `1937245`** (`2007fde` adds one assertion; `coach_screen_test` 32 / 0 on it):
+  - `flutter analyze` found no issues.
+  - The full `flutter test`: 6114 passed, 0 failed, 10 skipped (the suite's usual skips; none in this change). This PC also has an ignored local capture tool from A12 (`test/widgets/tutorial_zzdebug_test.dart`, never committed) that adds one more skip to a local run; it is not counted here.
+  - Before the first two commits (both changes in the tree) the full suite was 6113 / 0 / 10, and the five files above 293 / 0. Before `db93ca5`, `coach_screen_test` (31 passed); before `1937245`, `coach_screen_test`, `coach_parts_test` and `design_tokens_test` (156 passed).
+  - No fake was added. The view model test counts goal writes with its existing `_Store` (a `MemoryGoalStore`, one counter added); no network, server, camera or ML Kit.
+- **Coverage:** not measured on this PC. From PR #135's CI comment "Tests and coverage (GitHub Actions)" on `bde8050` (2026-12-03 03:56 KST, [run 46942150104](https://github.com/snuhcs-course/swpp-2026-project-team-04/actions/runs/46942150104), [comment](https://github.com/snuhcs-course/swpp-2026-project-team-04/pull/135#issuecomment-7355377408)): `flutter analyze` clean, `flutter test` 6139 passed, 10 skipped, 0 failed; Model 99.6% (1124 / 1129), ViewModel 98.8% (3234 / 3272), Service 97.7% (5931 / 6071), View 98.3% (21815 / 22198), total 98.2%, all four targets met; server pytest 430 passed, 98% (target 90%; server unchanged). Not in the coverage numbers: `simulated_player_test.dart`, `iter5_pose_evaluation_test.dart`, `social_signup_screen_test.dart`, `arcade_progress_store_test.dart` and `online_battle_session_test.dart` (timed out; none is this PR's). `bde8050` holds all of this step's code, the phone-check fixes included; the commit after it changes only these notes. The automatic Codex review on `bde8050` finished with no findings.
+- **Review:** the `reviewer` subagent reviewed the code (`cfe1dd4`, `24b724e`): APPROVE, two Minors, both fixed in `1937245`: the end row's ‹ kept an ink edge when it could not be pressed (now `border` and `inactive`, with a test), and a test comment claimed more than its tap showed. A second review of `db93ca5` to `64e93de` (the fixes, the TODOs, these notes and the images): CHANGES_REQUESTED. Major: this entry named the spec by a folder path that the post-push word check flags (now `a23-a24/SPEC.md`); Minor: the stage-without-`onBack` test did not assert that it reached the end (`2007fde`). It checked every copied CI value against the five PRs' comments and every cited test name. Its full run had three online timing tests fail (`battle_telemetry_test`, `online_battle_session_test`, `online_battle_integration_test`, none in this change); alone they passed 114 / 114.
+- **Found in the screenshots:** the icons drew as squares (the capture had not loaded the icon font; a capture fix only), and 상세 리포트로 had 84 of the 113 it needs beside the new ‹ and shrank to 74 % (`db93ca5`, with a test that it fits whole at 360).
+- **Changed existing tests:** one assertion in my own `coach_screen_test`: '다음' is now the name of the dialog box and of ›, so the test checks the box's '다음' inside the box. The dialog box, 건너뛰기, choosing, end button and reduced motion tests pass unchanged.
+- **Phone check:** 사용자 폰 확인 통과 (Woohyun Song, 2026-12-03 about 2:34, Galaxy S26+, a release build, the cable out): SPEC 8 items 1–6 all as described. The minor problems the user found during the check were fixed after it (the entry below).
+- **Screenshots:** rendered from the branch's widgets at `1937245`'s code by a temporary capture test kept outside the repo (the real `CoachScreen` and `CoachViewModel` at 360 × 780, pixel ratio 3, shrunk to 540 wide; the app's fonts and the Material icon font, light theme; the design's squat battle with 18 counted, 물렁범; all opaque, each checked against its design).
+
+![첫 대사](../../images/testing/a23-coach-previous/1-first-line.png) ![가운데 대사](../../images/testing/a23-coach-previous/2-middle-line.png) ![미션 질문](../../images/testing/a23-coach-previous/3-question.png) ![고른 뒤 돌아온 질문](../../images/testing/a23-coach-previous/4-question-after-choice.png) ![이야기가 끝난 뒤](../../images/testing/a23-coach-previous/5-end.png)
+
+*From the left, as `A23R3f`, `A23R3`, `A23R3q`, `A23R3qa`, `A23R3e`: the first line (‹ off), a middle line (both on), the question before a choice (› off), the question after a choice reached with ‹ (choices shut, the next mark, 대화창을 누르면 다음으로), and the end with ‹ at the left.*
+
+| Layer | File | What it covers |
+|---|---|---|
+| ViewModel | `test/viewmodels/coach_viewmodel_test.dart` (updated) | the first line (이전 does nothing); back to the first line shown whole, going on types again; back while typing; from the question to the last line, also when opened at the question; the open question's 다음 only while it types; back to an answered question (choices shut, the choice kept, 다음 to its answer, no second write or clear), also for 사양할래; after the end to the answer, or after 건너뛰기 to the open question where a goal can still be picked; 다음 while the end types; `canGoBack` and `canGoNext` on every page forward and back; before loading; reduced motion |
+| View | `test/screens/coach_screen_test.dart` (updated) | ‹ off and › on at the first line, both on in the middle, names 이전 and 다음 with their enabled state and colours; 40 circles in 48 squares, 18, 14 and 4, no square on the box; ‹ shows the line before; › off on the open question once it is out; the answered question's next mark, hint and › to the answer; the end row's ‹ (52, 8 apart, 상세 리포트로 whole) bringing back the dots and 건너뛰기; a stage without `onBack`; the tap target guideline on every kind of page; 건너뛰기's 44 pill in a 48 tap area; every page going back fits at 360 × 780 at 1x and 1.5x text; the box's '다음' (one assertion updated) |
+
+### Acceptance criteria → tests (SPEC 1–3; the step is in the local SPEC)
+- 1.1 First line → coach_viewmodel_test 'the first line: 이전 does nothing; 다음 shows the line, then goes on'; coach_screen_test 'the first line: ‹ off, › on; the middle: both on; their names 이전 and 다음'
+- 1.1 Second line to the end of the talk, shown whole; forward types again → coach_viewmodel_test 'the second line: back to the first, shown whole; going on types the next line again'; coach_screen_test '‹ shows the line before, whole'
+- 1.1 While typing → coach_viewmodel_test 'while a line types, 이전 stops it and goes back'
+- 1.1 At the question (also opened with 건너뛰기 on the result) → coach_viewmodel_test 'at the question: back to the last line of the talk, also when the talk opened at the question'
+- 1.1 Back to the question after a choice (choices shut, ▼, › to the answer, no second save) → coach_viewmodel_test 'back to the question after a choice: …', '사양할래 stays too'; coach_screen_test 'back to the question after a choice: its choices shut, the next mark, 대화창을 누르면 다음으로; › goes to the answer'
+- 1.1 After the end (the answer, or the open question after 건너뛰기) → coach_viewmodel_test 'after the end: back to the answer, not ended, shown whole', 'after 건너뛰기 from the question: back to the question, its choices open, a goal can still be picked'; coach_screen_test 'the end: ‹ at the left of the buttons, 52 square, 8 apart; it brings back the dots and 건너뛰기'
+- 1.1 Reduced motion → coach_viewmodel_test 'reduced motion: the same, every page whole'
+- 1.2 다음 unchanged; the open question's › off once out → coach_viewmodel_test 'the question before a choice: 다음 only while it types', 'while the end types, 다음 shows it whole; 이전 goes back'; coach_screen_test 'the question before a choice: › on while it types, off once it is out'; the existing typing, 건너뛰기 and ending tests
+- 1.3 `canGoBack`, `canGoNext` → coach_viewmodel_test 'every page, forward and back: …', 'before loading neither does anything'
+- 2 Sizes, colours, names, hint, end row → coach_screen_test 'the row: 40 circles in 48 squares, 18 from the dots, 14 under the box, the hint 4 under them; no square on the box', 'the first line: …', 'the end: …', 'a stage without onBack: both ‹ off and grey, also at the end'
+- 2 / 3.2 360 × 780 and 1.5x text → coach_screen_test '360x780 at 1x text: every page going back fits, the hint on the screen', '360x780 at 1.5x text: …'; the existing 'every page fits …' tests
+- The user's decision 12/3 (48 tap areas) → coach_screen_test 'every page meets the Android tap target guideline: ‹ ›, 건너뛰기 and the end row (the user's decision 12/3)', "건너뛰기: still a 44 pill, but 48 to tap (the user's decision 12/3)"
+- 3.4–3.5 → no new file (`design_tokens_test` passes for the changed files); `flutter analyze` and `flutter test` above
+
+#### 2026-12-03 · phone-check fixes at commits `a9d2398` to `dd688e1` (five fixes and one test commit, after `8b558ae`) · step A23 `feat/iter5-coach-previous` (the same PR; the user's three fixes after the phone check, 선조치 후보고 12/3)
+The user found three minor problems during the phone check and asked for them in the A23 PR, each in its own commit. The server, the API, the storage format, the score rules and the goal saving rules are unchanged; `form_analyzer.dart` (박진영, 송현우) and the report screen's '-요' sentences are unchanged.
+
+- **Pace card zeros** (`a9d2398`, `coach_graphics.dart`): a slice's count sat on the foot when it had no rep, and the '평소' dashes crossed it. Each count now sits on the higher of its bar and 3 over the dashes; a slice with no rep keeps a 3 high grey (`chartBar`) floor, never marked; the rep height shrinks until every count fits.
+- **The coach's fixes in 반말** (`61d99df`, `coach_script.dart`, `report_coach_line.dart`): the coach talked in 반말 but read the analyzer's '-요' fix. `CoachFix` holds the coach's sentences per issue code (the user's seven; depth loss per exercise; the eleven turned-down reasons as 반말 versions of the analyzer's, proposed in the plan report), used by the talk's fix page and the detailed report's 코치 한마디. `CoachVoice.command` puts the ending after an order in '-라' as `exclaim` does after '-다': 끝말 규칙을 '-라' 명령형까지 넓힘(사용자 결정 12/3). A code missing from the table keeps the analyzer's fix.
+  - kneesDown and hand_width differ from the analyzer's beyond their ending (the user's decisions 12/3): two sentences put the ending twice and, after '하나만 고치면 된다범!' in 코치 한마디, three times in a row, so each is one sentence: '무릎을 펴고 발끝으로 버티고, 힘들면 횟수를 줄여라범!' (`f60a863`) and '어깨에 부담이 가지 않게 손을 어깨너비보다 조금만 넓게 짚어라범!' (`dd688e1`, in place of the user's first two sentences). Every fix is now one order with the ending once, and the table holds one sentence per code.
+- **변화 table names** (`0475155`, `report_charts.dart`): with six battles '자세 점수' and '경기 시간' broke mid-word. The name column grows to the widest name, up to 30 % of the table, and a name wider still shrinks a little on one line; the cells keep one shared width, so the columns line up. The table is `ReportTrendTable` in my A20 file, not `feedback_screen.dart`.
+- **Changed existing tests:**
+  - `coach_script_test`: three expectations of the '-요' fix now expect the coach's sentence.
+  - The A9 ending rule test now allows '-라' and, in a fix of two sentences, one ending a sentence.
+  - `test/screens/feedback_screen_test.dart` (P14 송현우's file; exception line): 'the coach line is how to fix the first issue' now ends with the coach's sentence, plus one line that pins it. The test still checks that the line names the issue and ends with how to fix it.
+- **Tests on `0475155`:**
+  - `flutter analyze` found no issues.
+  - The full `flutter test`: 6138 passed, 0 failed, 10 skipped (plus the ignored local capture file's one).
+  - The new table tests fail on the code before the fix (12 of 12).
+  - `ddad0b3` adds the reviewer's Minor: a zero slice in the marked part stays grey. It fails with the guard taken out; `coach_graphics_test` 25 passed.
+  - `f60a863` (kneesDown): `flutter analyze` clean; the feedback service tests, `feedback_screen_test`, `coach_screen_test` and `coach_viewmodel_test` 384 passed. Its three new or changed checks fail with the two sentences back.
+  - On `dd688e1` (hand_width; the final code): `flutter analyze` found no issues; the full `flutter test`: 6139 passed, 0 failed, 10 skipped (plus the ignored local capture file's one).
+- **Review:** the `reviewer` subagent: APPROVE, one Minor (no test kept the floor grey in the marked part), fixed in `ddad0b3`.
+- **Phone re-check:** 사용자 폰 재확인 통과 (Woohyun Song, 2026-12-03 about 3:20, Galaxy S26+, the cable out, a build of `e72e552`): the pace card's 0 slice, the talk's fix line, 코치 한마디 (자세 분석 자세히 보기's '-요' sentences unchanged) and 변화 on one line. kneesDown's and hand_width's joined sentences came after that build (`f60a863`, `dd688e1`) and are checked by the tests only.
+- **Screenshots:** rendered from the branch's widgets as before (360 wide, pixel ratio 3, shrunk to 540 wide, the app's fonts with the headline font, opaque). The pace page and the fix page come from a 10.8 s squat with nothing counted in the first 1.8 s and two too shallow; the report parts come from a push-up with depth loss and five earlier battles, 물렁범.
+
+![0회인 칸](../../images/testing/a23-coach-previous/6-pace-zero.png) ![고칠 점 대사](../../images/testing/a23-coach-previous/7-coach-fix.png) ![변화 표](../../images/testing/a23-coach-previous/8-trend.png) ![코치 한마디](../../images/testing/a23-coach-previous/9-coach-line.png)
+
+*From the left: the pace page with a 0 over the dashes and its grey floor; the fix page ('…앉아라범!'); 변화 with six battles, the names on one line; 코치 한마디 ('…내려가라범!').*
+
+| Layer | File | What it covers |
+|---|---|---|
+| View | `test/widgets/coach_graphics_test.dart` (updated) | a zero slice: a 3 high grey floor, its 0 over the dashes; dashes a little over a bar lift its count, a bar over the dashes keeps it; at 1x, 1.3x and 1.5x text every count clear of the dashes and inside, zero floors grey also in the marked part; the placement rule |
+| Service | `test/services/feedback/coach_script_test.dart` (updated) | `command` and its assertion; every analyzer code (read from its source) and every turned-down reason in the table, one order in '-라' per code without '요' or a second sentence; a code missing from the table keeps the fix, no fix says nothing; 5 characters × the seven issues on the talk's fix page; every turned-down reason in every voice as one sentence with the ending once, kneesDown word for word; the ending rule over every branch |
+| Service | `test/services/feedback/report_coach_line_test.dart` (updated) | 5 characters × the seven issues in 코치 한마디: the user's sentences, no '-요', the ending after each sentence; kneesDown in every voice: one fix sentence, the ending twice in the whole line |
+| View | `test/widgets/report_charts_test.dart` (updated) | 360 and 380 wide, 1x and 1.3x text, 2, 6 and 7 battles: each name on one line before the first cell, not shrunk at 1x, the columns centred alike |
+| View | `test/screens/feedback_screen_test.dart` (updated, P14's file) | the coach line ends with the coach's sentence for the issue (kneesDown's joined sentence) |
+
+### Acceptance criteria → tests (the user's phone-check fixes, 12/3)
+- 1 The count never meets the dashes; a 0 keeps a 3 high grey floor → coach_graphics_test 'a slice with no rep: a 3 high grey floor, its 0 over the dashes', 'dashes a little over a bar lift its count; a bar over the dashes keeps its count on it', 'at ${scale}x text, high dashes and many reps: every count clear and inside', 'the rule: …'
+- 2 The coach's sentences in 반말 with the ending, the talk and 코치 한마디 → coach_script_test "the seven issues on the talk's fix page, for every character: …", 'every turned-down reason, for every character: …'; report_coach_line_test 'the seven issues, for every character: …', 'knees on the floor, for every character: one fix sentence, the ending twice in the whole line'; feedback_screen_test 'the coach line is how to fix the first issue'
+- 2 The ending after '-라' → coach_script_test `command puts each character's ending and "!" after an order in "~라", and fails on anything else`, 'every line of every branch, for every character: …'
+- 2 Every existing code in the table; a missing code keeps the fix → coach_script_test "every issue code the analyzer gives has the coach's sentences, …", "a code not in the table keeps the analyzer's fix; no fix says nothing"
+- 3 The names on one line, the columns aligned, at 360 × 780, 380 wide and 1.3x → report_charts_test "the trend table's names on one line (phone check 12/3)"
 
 #### 2026-12-03 · code at commits `9271eb7`, `dce895b` and `fa4993f` (on `origin/main` `7070e24`) · step A24 `feat/iter5-tutorial-archive` (튜토리얼 운동일지 장, assigned by the PM 2026-12-02, due 12/4)
 The tutorial gets a last page, after the squat report, about where the past battles are kept: '지난 판은 운동일지에서' / '홈에서 운동일지를 누르면 다시 볼 수 있어요.', over a picture of home with its 운동일지 row marked and the journal's 전체 and 경기 tabs (design `A24S`). The PM's card asked to put it in an existing page if possible; the user chose a new page after comparing drafts, so the report page keeps its picture and words. The server, the storage and the game's rules are unchanged.

@@ -197,7 +197,15 @@ void main() {
       final line = viewModel.state.line!.text;
       expect(find.bySemanticsLabel('물렁범, $line'), findsNothing);
       await showAll(tester);
-      expect(find.bySemanticsLabel('다음'), findsOneWidget);
+      // The box and, since A23, › beside the dots.
+      expect(find.bySemanticsLabel('다음'), findsNWidgets(2));
+      expect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('coach-dialog')),
+          matching: find.bySemanticsLabel('다음'),
+        ),
+        findsOneWidget,
+      );
       expect(
         tester.getSemantics(find.bySemanticsLabel('물렁범, $line')),
         isSemantics(isLiveRegion: true),
@@ -419,6 +427,318 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(viewModel.state.ended, isTrue);
     });
+  });
+
+  group("'이전' and '다음' (A23 spec 2)", () {
+    final back = find.byKey(const ValueKey('coach-back'));
+    final forward = find.byKey(const ValueKey('coach-next'));
+    final endBack = find.byKey(const ValueKey('coach-end-back'));
+    final box = find.byKey(const ValueKey('coach-dialog'));
+
+    /// The circle drawn inside a tap square.
+    Finder circleOf(Finder button) =>
+        find.descendant(of: button, matching: find.byType(Container));
+
+    BoxDecoration decorationOf(WidgetTester tester, Finder button) =>
+        tester.widget<Container>(circleOf(button)).decoration! as BoxDecoration;
+
+    Color iconColorOf(WidgetTester tester, Finder button) => tester
+        .widget<Icon>(find.descendant(of: button, matching: find.byType(Icon)))
+        .color!;
+
+    void expectOn(WidgetTester tester, Finder button, bool on) {
+      expect(
+        tester.getSemantics(button),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: on,
+          hasTapAction: on,
+        ),
+      );
+      expect(
+        (decorationOf(tester, button).border! as Border).top.color,
+        on ? AppColors.ink : AppColors.border,
+      );
+      expect(
+        iconColorOf(tester, button),
+        on ? AppColors.ink : AppColors.inactive,
+      );
+    }
+
+    Future<void> press(WidgetTester tester, Finder button) async {
+      await tester.tap(button);
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('the first line: ‹ off, › on; the middle: both on; their '
+        'names 이전 and 다음', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, reduced: true);
+      expectOn(tester, back, false);
+      expectOn(tester, forward, true);
+      expect(
+        tester.getSemantics(back),
+        isSemantics(label: '이전', isButton: true),
+      );
+      expect(
+        tester.getSemantics(forward),
+        isSemantics(label: '다음', isButton: true),
+      );
+      await tester.tap(back, warnIfMissed: false);
+      await tester.pump();
+      expect(viewModel.state.index, 0);
+      await press(tester, forward);
+      expect(viewModel.state.index, 1);
+      expectOn(tester, back, true);
+      expectOn(tester, forward, true);
+      semantics.dispose();
+    });
+
+    testWidgets('the row: 40 circles in 48 squares, 18 from the dots, 14 '
+        'under the box, the hint 4 under them; no square on the box', (
+      tester,
+    ) async {
+      await open(tester, reduced: true);
+      final boxRect = tester.getRect(box);
+      for (final button in [back, forward]) {
+        expect(tester.getSize(button), const Size(48, 48));
+        final circle = tester.getRect(circleOf(button));
+        expect(circle.size, const Size(40, 40));
+        expect(circle.top, boxRect.bottom + CoachStage.belowBox);
+        expect(tester.getRect(button).top, greaterThan(boxRect.bottom));
+      }
+      final dots = tester.getRect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('coach-dot-0')),
+          matching: find.byType(CoachPageDots),
+        ),
+      );
+      expect(dots.left - tester.getRect(circleOf(back)).right, 18);
+      expect(tester.getRect(circleOf(forward)).left - dots.right, 18);
+      expect(dots.center.dy, tester.getRect(circleOf(back)).center.dy);
+      expect(
+        tester.getRect(find.text('대화창을 누르면 다음으로')).top,
+        tester.getRect(circleOf(back)).bottom + 4,
+      );
+      // A tap in the square's top edge, outside the circle, still presses
+      // the button.
+      await tester.tapAt(
+        tester.getRect(forward).topCenter + const Offset(0, 1),
+      );
+      await tester.pump();
+      expect(viewModel.state.index, 1);
+    });
+
+    testWidgets('‹ shows the line before, whole', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester);
+      final first = viewModel.state.line!.text;
+      await next(tester);
+      expect(viewModel.state.index, 1);
+      await tester.pump(CoachScreen.letterTime * 3);
+      await press(tester, back);
+      expect(viewModel.state.index, 0);
+      expect(find.bySemanticsLabel('물렁범, $first'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('the question before a choice: › on while it types, off '
+        'once it is out', (tester) async {
+      await open(tester, atGoal: true);
+      expectOn(tester, forward, true);
+      expectOn(tester, back, true);
+      await showAll(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('위에서 미션을 골라 줘'), findsOneWidget);
+      expectOn(tester, forward, false);
+      await press(tester, back);
+      expect(viewModel.state.index, viewModel.state.questionIndex - 1);
+    });
+
+    testWidgets('back to the question after a choice: its choices shut, the '
+        'next mark, 대화창을 누르면 다음으로; › goes to the answer', (tester) async {
+      await open(tester, atGoal: true, reduced: true);
+      final goal = viewModel.state.script!.suggestions.first;
+      await tester.tap(find.text(goal.title));
+      await tester.pump(const Duration(milliseconds: 400));
+      await press(tester, back);
+      expect(viewModel.state.onQuestion, isTrue);
+      expect(find.text('사양할래'), findsNothing);
+      expect(find.text(goal.title), findsNothing);
+      expect(find.byKey(const ValueKey('coach-next-mark')), findsOneWidget);
+      expect(find.text('대화창을 누르면 다음으로'), findsOneWidget);
+      expectOn(tester, forward, true);
+      await press(tester, forward);
+      expect(viewModel.state.index, viewModel.state.questionIndex + 1);
+      expect(store.goals, hasLength(1));
+    });
+
+    testWidgets('the end: ‹ at the left of the buttons, 52 square, 8 apart; '
+        'it brings back the dots and 건너뛰기', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, atGoal: true, reduced: true);
+      await tester.tap(find.text('사양할래'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await next(tester);
+      expect(viewModel.state.ended, isTrue);
+      expect(back, findsNothing);
+      expect(tester.getSize(endBack), const Size(52, 52));
+      final leave = tester.getRect(
+        find.ancestor(
+          of: find.text('돌아가기'),
+          matching: find.byType(OutlinedButton),
+        ),
+      );
+      expect(leave.left - tester.getRect(endBack).right, 8);
+      expect(tester.getRect(endBack).left, 14);
+      // At 360 wide 상세 리포트로 and its arrow fit whole, as in A23R3e.
+      final fit = find
+          .ancestor(of: find.text('상세 리포트로'), matching: find.byType(FittedBox))
+          .first;
+      expect(
+        tester.getSize(fit).width,
+        tester
+            .renderObject<RenderBox>(
+              find.descendant(of: fit, matching: find.byType(Row)).first,
+            )
+            .size
+            .width,
+      );
+      expect(
+        tester.getSemantics(endBack),
+        isSemantics(label: '이전', isButton: true, isEnabled: true),
+      );
+      await press(tester, endBack);
+      expect(viewModel.state.ended, isFalse);
+      expect(find.text('돌아가기'), findsNothing);
+      expect(endBack, findsNothing);
+      expect(find.byKey(const ValueKey('coach-dot-0')), findsOneWidget);
+      expect(find.text('건너뛰기'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('a stage without onBack: both ‹ off and grey, also at the '
+        'end', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, reduced: true);
+      await press(tester, forward);
+      final middle = viewModel.state;
+      viewModel
+        ..skip()
+        ..skip();
+      final end = viewModel.state;
+      expect(end.ended, isTrue);
+      for (final state in [middle, end]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: Scaffold(
+              body: CoachStage(
+                state: state,
+                voice: viewModel.voice,
+                summary: viewModel.summary,
+                onTap: () {},
+                onSkip: () {},
+                onChoose: (_) {},
+                onReport: () {},
+                onLeave: () {},
+              ),
+            ),
+          ),
+        );
+        if (state.ended) {
+          expect(
+            tester.getSemantics(endBack),
+            isSemantics(label: '이전', isButton: true, isEnabled: false),
+          );
+          final button = tester.widget<OutlinedButton>(endBack);
+          expect(
+            button.style!.side!.resolve({WidgetState.disabled})!.color,
+            AppColors.border,
+          );
+          expect(
+            button.style!.foregroundColor!.resolve({WidgetState.disabled}),
+            AppColors.inactive,
+          );
+        } else {
+          expectOn(tester, back, false);
+        }
+      }
+      semantics.dispose();
+    });
+
+    testWidgets('every page meets the Android tap target guideline: ‹ ›, '
+        "건너뛰기 and the end row (the user's decision 12/3)", (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, reduced: true);
+      Future<void> check(String page) async {
+        await expectLater(
+          tester,
+          meetsGuideline(androidTapTargetGuideline),
+          reason: page,
+        );
+      }
+
+      await check('the first line');
+      await press(tester, forward);
+      await check('the middle');
+      viewModel.skip();
+      await tester.pump(const Duration(milliseconds: 400));
+      await check('the question');
+      await tester.tap(find.text('사양할래'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await check('the answer');
+      await press(tester, back);
+      await check('the answered question');
+      viewModel
+        ..skip()
+        ..skip();
+      await tester.pump(const Duration(milliseconds: 400));
+      await check('the end');
+      semantics.dispose();
+    });
+
+    testWidgets("건너뛰기: still a 44 pill, but 48 to tap (the user's decision "
+        '12/3)', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, reduced: true);
+      final skip = find.widgetWithText(OutlinedButton, '건너뛰기');
+      final pill = find.descendant(of: skip, matching: find.byType(Material));
+      expect(tester.getSize(pill.first).height, CoachStage.topBarHeight);
+      expect(tester.getSize(skip).height, 48);
+      expect(
+        tester.getRect(pill.first).center.dy,
+        CoachStage.topBarTop + CoachStage.topBarHeight / 2,
+      );
+      expect(
+        tester.getRect(find.text('스쿼트 · RepBot 중수 · 승리')).center.dy,
+        closeTo(CoachStage.topBarTop + CoachStage.topBarHeight / 2, 0.5),
+      );
+      semantics.dispose();
+    });
+
+    for (final (name, scale) in const [('1x text', 1.0), ('1.5x text', 1.5)]) {
+      testWidgets('360x780 at $name: every page going back fits, the hint '
+          'on the screen', (tester) async {
+        await open(tester, reduced: true, textScale: scale);
+        viewModel.skip();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.text('사양할래'));
+        await tester.pump(const Duration(milliseconds: 400));
+        await next(tester);
+        expect(viewModel.state.ended, isTrue);
+        while (viewModel.state.canGoBack) {
+          await press(tester, viewModel.state.ended ? endBack : back);
+          expect(tester.takeException(), isNull);
+          final hint = tester.getRect(
+            find.text(CoachStage.hintOf(viewModel.state)),
+          );
+          expect(hint.bottom, lessThanOrEqualTo(780), reason: name);
+        }
+        expect(viewModel.state.index, 0);
+      });
+    }
   });
 
   group('reduced motion', () {

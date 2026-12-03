@@ -11,7 +11,8 @@ import 'report_metrics.dart';
 ///
 /// - **First sentence**, the battle's biggest fact:
 ///   - with a thing to fix: "‘{its title}’ 하나만 고치면 된다범!", the title
-///     marked, then that issue's fix (or its detail) as it is;
+///     marked, then that issue's fix as the character says it
+///     ([CoachFix]; its detail without one);
 ///   - else with no rep turned down and at least [allCountedFrom] counted:
 ///     "{n}번 모두 인정받았다범!", "{n}번 모두" marked;
 ///   - else "수고했다범!".
@@ -38,7 +39,8 @@ abstract final class ReportCoachLine {
         const CoachPiece('‘'),
         CoachPiece(issue.title, marked: true),
         CoachPiece(
-          '’ ${voice.exclaim('하나만 고치면 된다')} ${issue.fix ?? issue.detail}',
+          '’ ${voice.exclaim('하나만 고치면 된다')} '
+          '${CoachFix.of(issue, metrics.exercise, voice) ?? issue.detail}',
         ),
       ];
     }
