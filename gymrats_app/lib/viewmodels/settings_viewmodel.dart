@@ -9,22 +9,13 @@ import '../services/user/settings_store.dart';
 /// Immutable state of the app's settings.
 @immutable
 class SettingsState {
-  const SettingsState({
-    this.soundEffectsOn = true,
-    this.voiceGuidanceOn = false,
-  });
+  const SettingsState({this.soundEffectsOn = true});
 
   /// Whether battles play sound effects.
   final bool soundEffectsOn;
 
-  /// Whether the countdown, matching and judgments are spoken.
-  final bool voiceGuidanceOn;
-
-  SettingsState copyWith({bool? soundEffectsOn, bool? voiceGuidanceOn}) =>
-      SettingsState(
-        soundEffectsOn: soundEffectsOn ?? this.soundEffectsOn,
-        voiceGuidanceOn: voiceGuidanceOn ?? this.voiceGuidanceOn,
-      );
+  SettingsState copyWith({bool? soundEffectsOn}) =>
+      SettingsState(soundEffectsOn: soundEffectsOn ?? this.soundEffectsOn);
 }
 
 /// The '매 경기 안전 안내' switch of 환경설정 and whether the safety notice
@@ -57,25 +48,20 @@ class SettingsViewModel extends ChangeNotifier {
   SettingsViewModel({
     SettingsStore? store,
     bool soundEffectsOn = true,
-    bool voiceGuidanceOn = false,
     this._sound,
   }) : _store = store ?? MemorySettingsStore(),
-       _state = SettingsState(
-         soundEffectsOn: soundEffectsOn,
-         voiceGuidanceOn: voiceGuidanceOn,
-       );
+       _state = SettingsState(soundEffectsOn: soundEffectsOn);
 
   final SettingsStore _store;
 
-  /// The app's sound switches the 효과음 and 음성 안내 switches feed; the
-  /// shared sound set's when null.
+  /// The app's sound switch the 효과음 switch feeds; the shared sound
+  /// set's when null.
   final SoundSettings? _sound;
   SettingsState _state;
   bool _disposed = false;
 
-  /// Switches the user turned while [load] was reading; theirs win.
+  /// Whether the user turned 효과음 while [load] was reading; theirs wins.
   bool _soundEffectsTurned = false;
-  bool _voiceGuidanceTurned = false;
 
   SettingsState get state => _state;
 
@@ -112,9 +98,6 @@ class SettingsViewModel extends ChangeNotifier {
         soundEffectsOn: _soundEffectsTurned
             ? _state.soundEffectsOn
             : saved.soundEffectsOn ?? _state.soundEffectsOn,
-        voiceGuidanceOn: _voiceGuidanceTurned
-            ? _state.voiceGuidanceOn
-            : saved.voiceGuidanceOn ?? _state.voiceGuidanceOn,
       ),
     );
     _passToSound();
@@ -126,14 +109,6 @@ class SettingsViewModel extends ChangeNotifier {
     _setState(_state.copyWith(soundEffectsOn: on));
     _passToSound();
     _save(_store.writeSoundEffects(on));
-  }
-
-  void setVoiceGuidance(bool on) {
-    if (_disposed) return;
-    _voiceGuidanceTurned = true;
-    _setState(_state.copyWith(voiceGuidanceOn: on));
-    _passToSound();
-    _save(_store.writeVoiceGuidance(on));
   }
 
   /// Turns '매 경기 안전 안내' on (the notice before every match) or off
@@ -180,13 +155,12 @@ class SettingsViewModel extends ChangeNotifier {
     return true;
   }
 
-  /// The app's sound follows the switches: 효과음 turns the BGM and the
-  /// effects on or off, 음성 안내 the voice guidance. The sound starts
-  /// silent and waits for [load] to pass the saved switches on.
+  /// The app's sound follows the switch: 효과음 turns the BGM and the
+  /// effects on or off. The sound starts silent and waits for [load] to
+  /// pass the saved switch on.
   void _passToSound() {
     final sound = _sound ?? SoundServices.shared.settings;
     unawaited(sound.setEnabled(_state.soundEffectsOn));
-    sound.setVoiceEnabled(_state.voiceGuidanceOn);
   }
 
   /// A save that fails keeps the switch as it is for this run; the next

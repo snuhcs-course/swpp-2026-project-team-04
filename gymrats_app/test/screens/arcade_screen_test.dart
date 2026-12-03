@@ -612,7 +612,6 @@ void main() {
     final shared = SoundServices.shared;
     expect(screen.sounds!.music, isA<ArcadeHoldMusic>());
     expect(screen.sounds!.effects, same(shared.effects));
-    expect(screen.sounds!.voice, same(shared.voice));
     expect(screen.sounds!.settings, same(shared.settings));
     expect(holds, isEmpty);
   });
@@ -624,7 +623,6 @@ void main() {
       music = FakeBackgroundMusic();
       SoundServices.shared = SoundServices(
         settings: SoundSettings(store: MemorySoundSettingsStore()),
-        voice: FakeVoiceGuidance(),
         music: music,
         effects: FakeSoundEffects(),
       );

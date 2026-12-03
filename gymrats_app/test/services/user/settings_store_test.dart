@@ -6,11 +6,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('SecureSettingsStore', () {
-    test('reads nothing saved as null for both switches', () async {
+    test('reads nothing saved as null for the sound switch', () async {
       FlutterSecureStorage.setMockInitialValues({});
       final saved = await SecureSettingsStore().read();
       expect(saved.soundEffectsOn, isNull);
-      expect(saved.voiceGuidanceOn, isNull);
     });
 
     test(
@@ -18,38 +17,33 @@ void main() {
       () async {
         FlutterSecureStorage.setMockInitialValues({});
         await SecureSettingsStore().writeSoundEffects(false);
-        await SecureSettingsStore().writeVoiceGuidance(true);
         final saved = await SecureSettingsStore().read();
         expect(saved.soundEffectsOn, isFalse);
-        expect(saved.voiceGuidanceOn, isTrue);
       },
     );
 
-    test('each switch has its own key and leaves the others alone', () async {
+    test('the sound switch has its own key and leaves the login and a 음성 '
+        '안내 value an older app saved alone (A22)', () async {
       FlutterSecureStorage.setMockInitialValues({
         'gymrats.session': 'existing-login-session',
+        'gymrats.settings.voice_guidance': 'true',
       });
-      await SecureSettingsStore().writeVoiceGuidance(true);
+      await SecureSettingsStore().writeSoundEffects(false);
       const storage = FlutterSecureStorage();
-      expect(
-        await storage.read(key: 'gymrats.settings.voice_guidance'),
-        'true',
-      );
-      expect(await storage.read(key: 'gymrats.settings.sound_effects'), isNull);
-      expect(
-        await storage.read(key: 'gymrats.session'),
-        'existing-login-session',
-      );
+      expect(await storage.readAll(), {
+        'gymrats.session': 'existing-login-session',
+        'gymrats.settings.voice_guidance': 'true',
+        'gymrats.settings.sound_effects': 'false',
+      });
+      expect((await SecureSettingsStore().read()).soundEffectsOn, isFalse);
     });
 
     test('anything but true or false reads as never saved', () async {
       FlutterSecureStorage.setMockInitialValues({
         'gymrats.settings.sound_effects': 'yes',
-        'gymrats.settings.voice_guidance': '',
       });
       final saved = await SecureSettingsStore().read();
       expect(saved.soundEffectsOn, isNull);
-      expect(saved.voiceGuidanceOn, isNull);
     });
 
     group('the safety notice', () {
@@ -95,7 +89,6 @@ void main() {
         });
         final sound = await SecureSettingsStore().read();
         expect(sound.soundEffectsOn, isFalse);
-        expect(sound.voiceGuidanceOn, isNull);
       });
 
       test('anything but true or false reads as never saved', () async {
@@ -114,13 +107,9 @@ void main() {
     'MemorySettingsStore keeps what was written while the app runs',
     () async {
       final store = MemorySettingsStore();
-      expect(await store.read(), (soundEffectsOn: null, voiceGuidanceOn: null));
+      expect(await store.read(), (soundEffectsOn: null));
       await store.writeSoundEffects(false);
-      await store.writeVoiceGuidance(true);
-      expect(await store.read(), (
-        soundEffectsOn: false,
-        voiceGuidanceOn: true,
-      ));
+      expect(await store.read(), (soundEffectsOn: false));
     },
   );
 
@@ -132,8 +121,8 @@ void main() {
       await store.writeSafetyNoticeEveryMatch(false);
       await store.writeSafetyNoticeSeen();
       expect(await store.readSafetyNotice(), (everyMatch: false, seen: true));
-      // The sound switches are left as they were.
-      expect(await store.read(), (soundEffectsOn: null, voiceGuidanceOn: null));
+      // The sound switch is left as it was.
+      expect(await store.read(), (soundEffectsOn: null));
     },
   );
 }

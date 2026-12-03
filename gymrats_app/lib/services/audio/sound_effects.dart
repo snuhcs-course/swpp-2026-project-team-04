@@ -6,9 +6,8 @@ import '../../models/game_score.dart';
 import 'music_player.dart';
 import 'sound_settings.dart';
 
-/// A short battle sound. In the battle the effects take the voice's place:
-/// each of the user's reps sounds by its result. Sources and the team's pick
-/// in `docs/iteration-4/sound-battle-bgm.md`.
+/// A short battle sound: each of the user's reps sounds by its result.
+/// Sources and the team's pick in `docs/iteration-4/sound-battle-bgm.md`.
 enum SoundEffect {
   /// A Good rep: one punch.
   good('assets/audio/sfx_hit_good.wav'),

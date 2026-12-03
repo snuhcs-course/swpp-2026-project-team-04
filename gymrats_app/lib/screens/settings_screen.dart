@@ -12,7 +12,7 @@ import '../widgets/lobby_parts.dart';
 import 'body_settings_screen.dart';
 
 /// 환경설정, from home's menu and its profile chip: the nickname, the safety
-/// notice switch and the rules again, the sound switches and logout, in
+/// notice switch and the rules again, the sound switch and logout, in
 /// groups. The switches are the app's [SettingsViewModel], provided above
 /// every screen.
 class SettingsScreen extends StatelessWidget {
@@ -134,12 +134,6 @@ class SettingsScreen extends StatelessWidget {
               title: '효과음',
               value: vm.state.soundEffectsOn,
               onChanged: vm.setSoundEffects,
-            ),
-            _SwitchRow(
-              title: '음성 안내',
-              line: '카운트다운 · 매칭 · 판정을 소리로',
-              value: vm.state.voiceGuidanceOn,
-              onChanged: vm.setVoiceGuidance,
             ),
           ],
         ),

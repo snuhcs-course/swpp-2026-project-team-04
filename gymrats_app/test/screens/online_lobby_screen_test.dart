@@ -24,7 +24,6 @@ import 'package:gymrats_app/services/auth/in_memory_auth_repository.dart';
 import 'package:gymrats_app/services/friends/friend_repository.dart';
 import 'package:gymrats_app/viewmodels/friends_viewmodel.dart';
 import 'package:gymrats_app/services/online/online_battle_session.dart';
-import 'package:gymrats_app/services/pose/setup_checker.dart';
 import 'package:gymrats_app/services/telemetry/telemetry_service.dart';
 import 'package:gymrats_app/widgets/battle_stage_model.dart';
 import 'package:gymrats_app/widgets/character_figure.dart';
@@ -778,7 +777,7 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('the sound hooks given to the lobby reach the battle it '
+  testWidgets('the sound hook given to the lobby reaches the battle it '
       'opens', (tester) async {
     holdStill(tester);
     tester.view.physicalSize = const Size(360, 640);
@@ -786,7 +785,6 @@ void main() {
     addTearDown(tester.view.reset);
     final auth = await loggedIn();
     void onCue(BattleStageCue cue) {}
-    void onSetup(SetupStatus status, Duration? startIn) {}
     late _Session session;
     await tester.pumpWidget(
       MaterialApp(
@@ -801,7 +799,6 @@ void main() {
             roundLength: const Duration(days: 1),
           ),
           onCue: onCue,
-          onSetup: onSetup,
         ),
       ),
     );
@@ -822,7 +819,6 @@ void main() {
       find.byType(OnlineBattleScreen),
     );
     expect(battle.onCue, onCue);
-    expect(battle.onSetup, onSetup);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });

@@ -94,7 +94,7 @@ void main() {
       .value;
 
   testWidgets('shows the nickname, the safety switch, the rules, the sound '
-      'switches and logout', (tester) async {
+      'switch and logout', (tester) async {
     await open(tester);
     expect(find.text('04 / SETTINGS'), findsOneWidget);
     expect(find.text('환경설정'), findsOneWidget);
@@ -110,13 +110,24 @@ void main() {
       '게임 규칙 다시 보기',
       '소리',
       '효과음',
-      '음성 안내',
-      '카운트다운 · 매칭 · 판정을 소리로',
       '로그아웃',
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
-    expect(find.byType(Switch), findsNWidgets(3));
+    expect(find.byType(Switch), findsNWidgets(2));
+  });
+
+  testWidgets('소리 has only 효과음: no 음성 안내 switch (A22)', (tester) async {
+    await open(tester);
+    expect(find.text('음성 안내'), findsNothing);
+    expect(find.text('카운트다운 · 매칭 · 판정을 소리로'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.ancestor(of: find.text('효과음'), matching: find.byType(InkWell)),
+        matching: find.byType(Switch),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('only what works in this step: no editing', (tester) async {
@@ -154,7 +165,6 @@ void main() {
       expect(vm.safetyNotice.everyMatch, isFalse);
       expect(switchOf(tester, '매 경기 안전 안내'), isFalse);
       expect(vm.state.soundEffectsOn, isTrue);
-      expect(vm.state.voiceGuidanceOn, isFalse);
 
       await tester.tap(find.text('끄면 처음 한 번만 보여요'));
       await tester.pump();
@@ -236,12 +246,11 @@ void main() {
     expect(find.text('character page'), findsOneWidget);
   });
 
-  testWidgets('the switches show the view model, as designed at first', (
+  testWidgets('the sound switch shows the view model, as designed at first', (
     tester,
   ) async {
     await open(tester);
     expect(switchOf(tester, '효과음'), isTrue);
-    expect(switchOf(tester, '음성 안내'), isFalse);
   });
 
   testWidgets('tapping a switch or its row turns it, and only it', (
@@ -258,13 +267,12 @@ void main() {
     await tester.pump();
     expect(vm.state.soundEffectsOn, isFalse);
     expect(switchOf(tester, '효과음'), isFalse);
-    expect(vm.state.voiceGuidanceOn, isFalse);
+    expect(vm.safetyNotice.everyMatch, isTrue);
 
-    await tester.tap(find.text('음성 안내'));
+    await tester.tap(find.text('효과음'));
     await tester.pump();
-    expect(vm.state.voiceGuidanceOn, isTrue);
-    expect(switchOf(tester, '음성 안내'), isTrue);
-    expect(vm.state.soundEffectsOn, isFalse);
+    expect(vm.state.soundEffectsOn, isTrue);
+    expect(switchOf(tester, '효과음'), isTrue);
   });
 
   testWidgets('a switch keeps its value when settings opens again', (
@@ -272,14 +280,12 @@ void main() {
   ) async {
     await open(tester);
     await tester.tap(find.text('효과음'));
-    await tester.tap(find.text('음성 안내'));
     await tester.pump();
     await tapAndSettle(tester, find.byTooltip('뒤로'));
     expect(find.byType(SettingsScreen), findsNothing);
 
     await openSettings(tester);
     expect(switchOf(tester, '효과음'), isFalse);
-    expect(switchOf(tester, '음성 안내'), isTrue);
     expect(vm.state.soundEffectsOn, isFalse);
   });
 
@@ -288,10 +294,10 @@ void main() {
   ) async {
     await open(tester);
     final heard = <bool>[];
-    vm.addListener(() => heard.add(vm.state.voiceGuidanceOn));
-    await tester.tap(find.text('음성 안내'));
+    vm.addListener(() => heard.add(vm.state.soundEffectsOn));
+    await tester.tap(find.text('효과음'));
     await tester.pump();
-    expect(heard, [true]);
+    expect(heard, [false]);
   });
 
   testWidgets('게임 규칙 다시 보기 opens the rules', (tester) async {

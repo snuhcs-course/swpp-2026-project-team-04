@@ -1,5 +1,9 @@
 # Sound 1/2: voice guidance (J1, `feat/voice_guidance`)
 
+> **Removed in Iteration 5 (A22, 2026-12-02).** No screen passed a line to the voice after the 2026-11-14 phone
+> check, so the 음성 안내 switch did nothing. The files below, their tests, `flutter_tts` and the battle screens'
+> `onSetup` hook were deleted. This page stays as the Iteration 4 record.
+
 Iteration 4, task P9 "Add voice guidance for setup and battle". Owner: Jinyoung Park (`ishlove77`).
 Part 2 (BGM by round phase and the screen wiring) is J2 `feat/battle_bgm`, written up in `sound-battle-bgm.md`.
 

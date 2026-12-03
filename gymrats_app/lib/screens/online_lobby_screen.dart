@@ -23,7 +23,6 @@ import '../widgets/friend_wait_view.dart';
 import '../widgets/grid_background.dart';
 import '../viewmodels/friends_viewmodel.dart';
 import '../viewmodels/rep_counter_viewmodel.dart';
-import 'battle_screen.dart' show BattleSetupListener;
 import 'matching_screen.dart';
 import 'online_battle_screen.dart';
 import 'online_synthetic_battle_screen.dart';
@@ -48,7 +47,6 @@ class OnlineLobbyScreen extends StatefulWidget {
     this.autoJoin = true,
     this.userRepository,
     this.onCue,
-    this.onSetup,
     this.friendBattle,
     this.friends,
     this.invitePollEvery = const Duration(seconds: 2),
@@ -121,11 +119,9 @@ class OnlineLobbyScreen extends StatefulWidget {
   /// phone only.
   final UserRepository? userRepository;
 
-  /// Passed on to the battle it opens ([OnlineBattleScreen.onCue] and
-  /// [OnlineBattleScreen.onSetup]), so sound hooks in where the app builds
-  /// this lobby, without changing it.
+  /// Passed on to the battle it opens ([OnlineBattleScreen.onCue]), so
+  /// sound hooks in where the app builds this lobby, without changing it.
   final ValueChanged<BattleStageCue>? onCue;
-  final BattleSetupListener? onSetup;
 
   @override
   State<OnlineLobbyScreen> createState() => _OnlineLobbyScreenState();
@@ -344,7 +340,6 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen>
                 userRepository: widget.userRepository,
                 playerName: widget.auth.session?.account.nickname ?? '나',
                 onCue: widget.onCue,
-                onSetup: widget.onSetup,
                 // A friend battle needs a new invite instead (P9).
                 offerRematch: widget.friendBattle == null,
               ),

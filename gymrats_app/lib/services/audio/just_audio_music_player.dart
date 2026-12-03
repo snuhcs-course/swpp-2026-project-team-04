@@ -4,10 +4,8 @@ import 'package:just_audio/just_audio.dart';
 
 import 'music_player.dart';
 
-/// [MusicPlayer] on `just_audio` (ExoPlayer on Android).
-///
-/// `just_audio` handles audio focus itself: while the voice guidance speaks
-/// (it asks for transient focus that may duck), the music is ducked.
+/// [MusicPlayer] on `just_audio` (ExoPlayer on Android), which handles
+/// audio focus itself.
 class JustAudioMusicPlayer implements MusicPlayer {
   JustAudioMusicPlayer({AudioPlayer? player})
     : _player = player ?? AudioPlayer();

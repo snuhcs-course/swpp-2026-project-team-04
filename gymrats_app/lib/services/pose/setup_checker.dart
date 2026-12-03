@@ -129,10 +129,8 @@ class SetupStatus {
   /// Parts that are not visible when [reason] is [SetupReason.missingParts].
   final List<BodyPart> missingParts;
 
-  /// Message telling the user what to do next, in the same words as the
-  /// setup's voice cues (`VoiceCue`), so the screen and the voice agree. One
-  /// or two missing parts are named (UAT-1 AC1), where the voice says only
-  /// to show the whole body; three or more read as the voice's line too.
+  /// Message telling the user what to do next. One or two missing parts
+  /// are named (UAT-1 AC1); three or more ask for the whole body.
   String get message {
     if (isReady) return '준비 완료!';
     switch (reason) {
@@ -165,7 +163,7 @@ class SetupStatus {
 
   /// "손이 화면에 안 보여요.", "손, 발목이 화면에 안 보여요.": one or two parts
   /// in order, the subject marker fitted to the last one. With none, or with
-  /// more than [_namedPartsAtMost], the voice cue's line for the whole body.
+  /// more than [_namedPartsAtMost], the line for the whole body.
   static String _notVisible(List<BodyPart> parts) {
     if (parts.isEmpty || parts.length > _namedPartsAtMost) {
       return '몸 전체가 화면에 보이게 해 주세요.';

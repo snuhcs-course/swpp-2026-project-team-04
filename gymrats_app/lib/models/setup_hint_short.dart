@@ -40,7 +40,7 @@ enum SetupCueState {
 /// The setup's short cue, drawn large enough to read from where the user
 /// exercises (A9 spec 2, design UxSq variant A2): two short lines, an icon,
 /// and whether the setup is right. The long sentence it stands for
-/// ([message], the same words as the voice) is what a screen reader hears.
+/// ([message]) is what a screen reader hears.
 ///
 /// It only says what the setup check already found ([SetupStatus]); it
 /// decides nothing itself.

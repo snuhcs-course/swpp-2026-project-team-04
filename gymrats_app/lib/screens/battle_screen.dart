@@ -53,7 +53,7 @@ import 'arcade_flow.dart';
 /// once and never changes it (task.md W11 decision 6).
 ///
 /// Sounds hook in from outside, without changing this screen: [onCue] for
-/// the stage's moments and [onSetup] for the setup's hints.
+/// the stage's moments.
 class BattleScreen extends StatefulWidget {
   const BattleScreen({
     super.key,
@@ -61,7 +61,6 @@ class BattleScreen extends StatefulWidget {
     this.myCharacter = CharacterRig.defaultId,
     this.createViewModel,
     this.onCue,
-    this.onSetup,
   });
 
   final Matchup matchup;
@@ -77,24 +76,9 @@ class BattleScreen extends StatefulWidget {
   /// ([BattleArena.onCue]). The battle's sound effects come in here.
   final ValueChanged<BattleStageCue>? onCue;
 
-  /// Called before the round on every change while the pose is checked,
-  /// with the setup's latest status and the time left before the round
-  /// starts by itself (null while not counting down). The setup's voice
-  /// lines come in here (J1's `VoiceCueTable.forSetup` and `forCountdown`
-  /// take these two as they are).
-  final BattleSetupListener? onSetup;
-
   @override
   State<BattleScreen> createState() => _BattleScreenState();
 }
-
-/// Hears the setup before the round: the pose check's latest [status], and
-/// the time left before the round starts by itself, null while not counting
-/// down. See [BattleScreen.onSetup].
-typedef BattleSetupListener = void Function(
-  SetupStatus status,
-  Duration? startIn,
-);
 
 class _BattleScreenState extends State<BattleScreen>
     with WidgetsBindingObserver {
@@ -270,9 +254,6 @@ class _BattleScreenState extends State<BattleScreen>
       _endSetupTelemetry(ready: true);
     }
     _shown = state;
-    if (!state.started && state.phase == BattlePhase.setup) {
-      widget.onSetup?.call(state.setup, state.startIn);
-    }
     // The battle is over, so the question no longer applies.
     if (_askingToLeave && state.phase == BattlePhase.timeUp) {
       _askingToLeave = false;
