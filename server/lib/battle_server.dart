@@ -10,6 +10,7 @@ import '../../gymrats_app/lib/models/game_score.dart';
 import '../../gymrats_app/lib/services/game/player_game_score.dart';
 import '../../gymrats_app/lib/shared/battle_protocol.dart';
 import 'result_store.dart';
+import 'simulated_names.dart';
 import 'simulated_player.dart';
 import 'skill_matchmaker.dart';
 
@@ -214,9 +215,6 @@ class BattleServer {
   final (int, int) simulatedSetupMs, simulatedReadyMs;
   final Random _simulationRandom;
 
-  /// P10: the character each player last joined with, when it is one a
-  /// person may pick; a simulated player copying them shows it.
-  final _characters = <String, String>{};
   int _between((int, int) range) =>
       range.$1 + _simulationRandom.nextInt(range.$2 - range.$1 + 1);
   final int durationMs,
@@ -515,10 +513,6 @@ class BattleServer {
             .clear(); // Prior match is terminal; retain all IDs of the new one.
         p.match = null;
         p.avatar = payload['avatar_id'] as String?;
-        if (p.avatar case final id?
-            when CharacterRig.standard.selectableOrDefault(id) == id) {
-          _characters[p.identity.id] = id;
-        }
         p.exercise = payload['exercise'] as String;
         p.friend = payload['friend_id'] as String?;
         p.acceptVirtual = payload['accept_virtual'] == true;
@@ -1072,6 +1066,8 @@ class BattleServer {
       _skills,
       playerId: p.identity.id,
       exercise: p.exercise,
+      random: _simulationRandom,
+      isTaken: _isConnectedName,
     );
     final player =
         _Player(
@@ -1082,7 +1078,7 @@ class BattleServer {
             ),
           )
           ..exercise = p.exercise
-          ..avatar = _characterFor(copy.copiedId);
+          ..avatar = _randomCharacter();
     final setupAt = now + _between(simulatedSetupMs);
     _open(
       [p, player],
@@ -1095,12 +1091,20 @@ class BattleServer {
     );
   }
 
-  /// The character a simulated player copying [copiedId] shows: the one that
-  /// account last joined with, or else one a person may pick, at random.
-  String _characterFor(String? copiedId) {
-    if (_characters[copiedId] case final known?) return known;
+  /// A character a person may pick, at random (A21): the copied account's own
+  /// would still show who it is.
+  String _randomCharacter() {
     final choices = CharacterRig.standard.selectable;
     return choices[_simulationRandom.nextInt(choices.length)].id;
+  }
+
+  /// Whether someone connected now is called [name]: an account without a
+  /// battle yet is not in [_skills].
+  bool _isConnectedName(String name) {
+    final key = SimulatedNames.key(name);
+    return _players.values.any(
+      (p) => SimulatedNames.key(p.identity.name) == key,
+    );
   }
 
   /// Plays [m]'s simulated player for now: its setup and ready before the

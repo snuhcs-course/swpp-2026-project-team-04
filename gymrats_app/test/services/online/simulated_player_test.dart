@@ -8,7 +8,7 @@ import '../../../../server/lib/simulated_player.dart';
 import '../../../../server/lib/skill_matchmaker.dart';
 
 /// P10: the simulated opponent copies the account closest to the player's
-/// own estimate, under its nickname.
+/// own estimate, under a made-up nickname (A21).
 void main() {
   SkillRecord record(String id, String name, List<int> pushUps) =>
       SkillRecord(id, name, {'push_up': pushUps});
@@ -19,14 +19,14 @@ void main() {
     record('3', '근손실', [3, 4, 5]),
   ]);
 
-  test('copies the account closest to the player, by nickname', () {
+  test('plays at the skill of the account closest to the player', () {
     final opponent = SimulatedPlayer.forPlayer(
       index,
       playerId: '3',
       exercise: 'push_up',
+      random: Random(1),
     );
     expect(opponent.playerSkill, 4);
-    expect(opponent.displayName, '쥐돌이');
     expect(opponent.copiedId, '1');
     expect(opponent.expectedReps, 11);
   });
@@ -36,9 +36,9 @@ void main() {
       index,
       playerId: '2',
       exercise: 'push_up',
+      random: Random(1),
     );
-    expect(opponent.copiedId, isNot('2'));
-    expect(opponent.displayName, '쥐돌이');
+    expect(opponent.copiedId, '1');
   });
 
   test('a new player is matched from the average estimate', () {
@@ -47,22 +47,46 @@ void main() {
       index,
       playerId: '99',
       exercise: 'push_up',
+      random: Random(1),
     );
     expect(opponent.playerSkill, 12);
-    expect(opponent.displayName, '쥐돌이');
+    expect(opponent.copiedId, '1');
   });
 
-  test('with nobody to copy it is RepBot at the player\'s own skill', () {
+  test('with nobody to copy it plays at the player\'s own skill, under a '
+      'made-up name too', () {
     final opponent = SimulatedPlayer.forPlayer(
       SkillIndex.build([
         record('1', '혼자', [7]),
       ]),
       playerId: '1',
       exercise: 'push_up',
+      random: Random(1),
     );
-    expect(opponent.displayName, SimulatedPlayer.fallbackName);
+    expect(opponent.displayName, isNot(anyOf('RepBot', '혼자', isEmpty)));
     expect(opponent.copiedId, isNull);
     expect(opponent.expectedReps, 7);
+  });
+
+  test('its nickname is never an account\'s, nor one refused', () {
+    // What this seed gives first, and then second.
+    String name(SkillIndex index, {bool Function(String)? isTaken}) =>
+        SimulatedPlayer.forPlayer(
+          index,
+          playerId: '3',
+          exercise: 'push_up',
+          random: Random(5),
+          isTaken: isTaken,
+        ).displayName;
+    final first = name(index);
+    expect(['쥐돌이', '헬창', '근손실'], isNot(contains(first)));
+    // The same name on an account, even one without a push-up battle.
+    final withAccount = SkillIndex.build([
+      record('1', '쥐돌이', [10]),
+      SkillRecord('4', ' $first ', const {}),
+    ]);
+    expect(name(withAccount), isNot(first));
+    expect(name(index, isTaken: (n) => n == first), isNot(first));
   });
 
   test('plays at least one rep and at most the limit', () {
@@ -72,6 +96,7 @@ void main() {
       ]),
       playerId: '2',
       exercise: 'push_up',
+      random: Random(1),
     );
     final high = SimulatedPlayer.forPlayer(
       SkillIndex.build([
@@ -79,6 +104,7 @@ void main() {
       ]),
       playerId: '2',
       exercise: 'push_up',
+      random: Random(1),
     );
     expect(low.expectedReps, SimulatedPlayer.minReps);
     expect(high.expectedReps, SimulatedPlayer.maxReps);

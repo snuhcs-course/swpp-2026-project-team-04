@@ -67,7 +67,7 @@ class RoundRecord {
   int? queueWaitMs;
 
   /// Whether the opponent was a simulated player (`sim-` id), and the name
-  /// it showed (a simulated one shows the copied account's nickname).
+  /// it showed (a simulated one shows a made-up nickname).
   bool? simulated;
   String? opponentName;
 

@@ -144,6 +144,11 @@ void main() {
         'b' => const BattleIdentity('2', '헬창'),
         'c' => const BattleIdentity('3', '근육'),
         'g' => const BattleIdentity('7', '근손실'),
+        // Someone new, called what follows.
+        _ when token.startsWith('new:') => BattleIdentity(
+          '50',
+          Uri.decodeComponent(token.substring(4)),
+        ),
         _ => null,
       },
       tickMs: 20,
@@ -183,6 +188,8 @@ void main() {
     _record('8', '고수', [14, 15, 15]),
   ];
 
+  final accountNames = [for (final r in skills) r.name];
+
   bool simulated(Map<String, dynamic> player) =>
       SimulatedPlayer.isSimulatedId(player['player_id'] as String);
 
@@ -219,7 +226,9 @@ void main() {
     expect(joined.elapsedMilliseconds, greaterThanOrEqualTo(wait - 20));
     // 쥐돌이's estimate is 5: 근손실 (7) is closest, not 쥐돌이 themself.
     final opponent = a.roster.singleWhere(simulated);
-    expect(opponent['display_name'], '근손실');
+    // It plays like that account, under a made-up name (A21).
+    expect(accountNames, isNot(contains(opponent['display_name'])));
+    expect(opponent['display_name'], isNotEmpty);
     // The copied account's id never reaches the phone.
     expect(a.events.toString(), isNot(contains("'7'")));
     expect(a.last('match.found')['payload']['duration_ms'], 3000);
@@ -237,36 +246,50 @@ void main() {
     );
   });
 
-  test('it shows the character the copied account last joined with', () async {
-    final s = await server(_Skills(skills));
-    // 근손실 (7) joins as the seal, then leaves the queue.
+  test('it does not take the character of the account it plays like', () async {
+    // 근손실 (7) is connected as the seal. Over several matches the opponents
+    // show other characters and names, so neither is copied. Six matches stay
+    // under the server's 15 control messages a second.
+    final s = await server(_Skills(skills), virtualAfterMs: 0);
     final copied = await open(s, 'g');
     copied.join(avatar: 'seal', virtual: false);
     await _until(() => copied.has('queue.joined'));
     copied.send('queue.cancel', {'queue_id': '7'});
     await _until(() => copied.has('queue.cancelled'));
-    final a = await open(s, 'a');
-    a.join();
-    await _until(() => a.has('match.found'));
-    final opponent = a.roster.singleWhere(simulated);
-    expect(opponent['display_name'], '근손실');
-    expect(opponent['avatar_id'], 'seal');
+    final characters = <Object?>{}, names = <Object?>{};
+    for (var i = 1; i <= 6; i++) {
+      final a = await open(s, 'a');
+      a.join();
+      await _until(() => a.count('match.found') == 1);
+      final opponent = a.roster.singleWhere(simulated);
+      characters.add(opponent['avatar_id']);
+      names.add(opponent['display_name']);
+      a.match = a.last('match.found')['match_id'] as String;
+      a.send('match.leave', {'reason': 'user_exit'});
+      await _until(() => a.has('match.cancelled'));
+      await a.socket.close();
+    }
+    expect(characters.length, greaterThan(1));
+    expect(names.length, greaterThan(3));
+    expect(names, isNot(contains('근손실')));
   });
 
-  test('a character no person may pick is not copied', () async {
-    final s = await server(_Skills(skills));
-    final copied = await open(s, 'g');
-    copied.join(avatar: CharacterRig.botId, virtual: false);
-    await _until(() => copied.has('queue.joined'));
-    copied.send('queue.cancel', {'queue_id': '7'});
-    await _until(() => copied.has('queue.cancelled'));
-    final a = await open(s, 'a');
-    a.join();
-    await _until(() => a.has('match.found'));
-    expect(
-      a.roster.singleWhere(simulated)['avatar_id'],
-      isNot(CharacterRig.botId),
-    );
+  test('its name is not that of someone connected without a battle', () async {
+    // Both servers draw the same names: the second has a person called so.
+    Future<String> opponentName({String? connected}) async {
+      final s = await server(_Skills(skills));
+      if (connected != null) {
+        await open(s, 'new:${Uri.encodeComponent(connected)}');
+      }
+      final a = await open(s, 'a');
+      a.join();
+      await _until(() => a.has('match.found'));
+      return a.roster.singleWhere(simulated)['display_name'] as String;
+    }
+
+    final name = await opponentName();
+    expect(await opponentName(), name);
+    expect(await opponentName(connected: name), isNot(name));
   });
 
   test(
@@ -362,9 +385,29 @@ void main() {
     ], unorderedEquals([('1', false), (id, true)]));
     expect(
       players.singleWhere((p) => p['simulated'] == true)['display_name'],
-      '근손실',
+      a.roster.singleWhere(simulated)['display_name'],
     );
     expect(store.startedIds.single, containsAll(['1', id]));
+  });
+
+  test("it plays at the skill of the account closest to the player's own, not "
+      'to the average', () async {
+    // 쥐돌이 (5) is closest to 근손실 (7); the average (12) to 고수 (15).
+    final store = _Store();
+    final s = await server(_Skills(skills), store: store);
+    final a = await open(s, 'a');
+    a.join();
+    await _until(() => a.has('match.found'));
+    a.match = a.last('match.found')['match_id'] as String;
+    a.send('match.setup', {});
+    a.send('match.ready', {'ready': true});
+    await _until(() => store.finishedResults.isNotEmpty);
+    final result = store.finishedResults.single;
+    expect(result['reason'], 'time_up');
+    final opponent = (result['players'] as List).singleWhere(
+      (p) => p['simulated'] == true,
+    );
+    expect(opponent['valid_reps'], inInclusiveRange(6, 8));
   });
 
   /// [a] in its simulated match's round: set up, ready, started.
@@ -515,8 +558,10 @@ void main() {
     b.join();
     await _until(() => b.has('match.found'));
     expect(b.roster.any((p) => p['player_id'] == '1'), isFalse);
-    // 헬창 (21) is closest to 고수 (15).
-    expect(b.roster.singleWhere(simulated)['display_name'], '고수');
+    expect(
+      b.roster.singleWhere(simulated)['player_id'],
+      isNot(a.roster.singleWhere(simulated)['player_id']),
+    );
     expect(
       a.last('match.found')['match_id'],
       isNot(b.last('match.found')['match_id']),
@@ -536,7 +581,8 @@ void main() {
     addTearDown(session.dispose);
     await session.connect();
     await _until(() => session.phase == OnlinePhase.preparing);
-    expect(session.opponent!.name, '근손실');
+    expect(session.opponent!.name, isNotEmpty);
+    expect(accountNames, isNot(contains(session.opponent!.name)));
     session.setupOpened();
     session.ready(true);
     await _until(() => session.opponentReps > 0);
@@ -646,13 +692,14 @@ void main() {
     await _until(() => s.skills.count('push_up') == 1);
   });
 
-  test('without any estimate it is RepBot', () async {
+  test('without any estimate it still gets a made-up name', () async {
     final source = _Skills([])..fail = true;
     final s = await server(source);
     final a = await open(s, 'a');
     a.join(exercise: 'squat');
     await _until(() => a.has('match.found'));
-    expect(a.roster.singleWhere(simulated)['display_name'], 'RepBot');
+    final name = a.roster.singleWhere(simulated)['display_name'];
+    expect(name, isNot(anyOf('RepBot', '쥐돌이', isEmpty)));
   });
 
   group('HttpResultStore.loadSkills', () {

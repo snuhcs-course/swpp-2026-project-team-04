@@ -6,6 +6,8 @@
 /// opponent copies when no real player came in time.
 library;
 
+import 'simulated_names.dart';
+
 /// The battles an estimate is taken over.
 const recentMatches = 5;
 
@@ -76,10 +78,10 @@ class SkillEntry {
 /// [SkillIndex.build] pays for the sort once; [nearest] and [estimateOf]
 /// are then O(log n) and O(1).
 class SkillIndex {
-  SkillIndex._(this._sorted, this._byId, this._average);
+  SkillIndex._(this._sorted, this._byId, this._average, this._names);
 
   /// An index of no one: every estimate is [defaultSkill].
-  SkillIndex.empty() : this._(const {}, const {}, const {});
+  SkillIndex.empty() : this._(const {}, const {}, const {}, const {});
 
   /// The estimate of someone with no battle at all when nobody has one
   /// either: about the AI 1v1 middle level's reps in 30 seconds.
@@ -111,12 +113,19 @@ class SkillIndex {
         if (value.isNotEmpty)
           key: value.fold<double>(0, (sum, e) => sum + e.skill) / value.length,
     };
-    return SkillIndex._(sorted, byId, average);
+    return SkillIndex._(sorted, byId, average, {
+      for (final record in records) SimulatedNames.key(record.name),
+    });
   }
 
   final Map<String, List<SkillEntry>> _sorted;
   final Map<String, Map<String, SkillEntry>> _byId;
   final Map<String, double> _average;
+  final Set<String> _names;
+
+  /// Whether an account in the records is called [name], spaces and case
+  /// aside.
+  bool hasName(String name) => _names.contains(SimulatedNames.key(name));
 
   /// The index of the first entry of [list] with an estimate of at least
   /// [skill], or its length.
