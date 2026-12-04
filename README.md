@@ -10,7 +10,7 @@ GymMouse is an Android exercise game built by **SNU SWPP 2026 Team 4**. Prop up 
 
 ## See GymMouse in action
 
-[Watch or download the Iteration 5 demo (2 min 28 s, 332 × 720 portrait)](demo-videos/iteration-5-demo-video.mp4)
+[Watch or download the Iteration 5 demo (2 min 28 s, 334 × 720 portrait)](demo-videos/iteration-5-demo-video.mp4)
 
 <table>
   <tr>
