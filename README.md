@@ -8,6 +8,8 @@
 
 GymMouse is an Android exercise game built by **SNU SWPP 2026 Team 4**. Prop up your phone, follow the pose guide, and start moving. Your phone tracks your form and turns scored reps into hits. Challenge a friend, play an online match, or take on the arcade at your own pace.
 
+This branch, `iteration-5-demo`, holds the **Iteration 5 demo** video and the Iteration 5 code (`main` at `320f578`, pull requests up to #143 merged). The video was recorded on 2026-11-25, so features merged after that day are in the code but not in the video.
+
 ## See GymMouse in action
 
 [Watch or download the Iteration 5 demo (2 min 28 s, 332 × 720 portrait)](demo-videos/iteration-5-demo-video.mp4)
@@ -42,7 +44,9 @@ Use an Android phone with a front camera for gameplay. To build from source, ins
 
 ```sh
 git clone https://github.com/snuhcs-course/swpp-2026-project-team-04.git
-cd swpp-2026-project-team-04/gymrats_app
+cd swpp-2026-project-team-04
+git checkout iteration-5-demo
+cd gymrats_app
 flutter pub get
 flutter run
 ```
