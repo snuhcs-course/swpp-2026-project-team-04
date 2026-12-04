@@ -36,4 +36,19 @@ The debug APK built from the same SHA installed and displayed MainActivity on an
 | Setup timeout or disconnect, and recovery to a usable screen | Let preparation expire on the S22. The cancellation screen identified the local player as unready and offered rematch and return-home actions. A successful rematch and a disconnect during play are still pending. |
 | Confirm the expected P17 events from the physical-device flows | Pending |
 
-P19 still requires the device results, PR review and CI before completion.
+## Dummy-input acceptance run
+
+On 2026-12-04 KST the PM accepted dummy inputs in place of a new camera-driven match. The serial Flutter run below passed 348 tests on the same main runtime code.
+
+- Account flows used the fake authentication repository and Google provider. Existing real authentication was also observed on the phone; a fresh attempt against Google OAuth was outside this run.
+- Pose setup used fixed landmarks and readiness messages. The loopback battle server exercised both player setup timers, timeout and disconnect, and an online match through final scores and outcome with synthetic poses and submitted repetition events.
+- Friend invitation and battle tests used test accounts and a loopback server. Arcade, result and archive widgets used fixture results or repositories. On the S22 the existing AI result reopened through the exercise archive and displayed the detailed form-analysis screen.
+- Battle telemetry was exercised against synthetic games in the integration tests. The deployed aggregate above was independently verified read-only. No production match was scored with dummy reps.
+
+Reproduce from the Flutter project directory:
+
+```text
+flutter test --no-pub --concurrency=1 --reporter expanded test/auth_flow_test.dart test/services/pose/setup_checker_test.dart test/services/online/online_battle_integration_test.dart test/services/online/friend_battle_test.dart test/services/online/battle_telemetry_test.dart test/screens/arcade_flow_test.dart test/screens/history_screen_test.dart test/screens/result_screen_test.dart
+```
+
+This verifies the core flows with dummy input alongside the recorded S22 checks. A new camera-driven scored match, fresh production Google sign-in and a two-phone friend invitation were outside this run.
