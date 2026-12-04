@@ -31,9 +31,9 @@ The debug APK built from the same SHA installed and displayed MainActivity on an
 | Physical-device scenario | Result |
 | --- | --- |
 | Sign in and return to the signed-in home screen | Existing authenticated session opened. Fresh and Google sign-in pending. |
-| Main online match and a friend invite, pose setup, outcome and weekly ranking | Main push-up matchmaking reached the pre-match safety notice and camera permission. The ranking showed overall and friends tabs and switched exercises. The friend screen loaded its empty state and invite form. Two-player match and friend invitation acceptance pending. |
+| Main online match and a friend invite, pose setup, outcome and weekly ranking | Main push-up matchmaking reached the pre-match safety notice and camera permission, then entered the setup window. The ranking showed overall and friends tabs and switched exercises. The friend screen loaded its empty state and invite form. Two-player match and friend invitation acceptance pending. |
 | Arcade or AI match, exercise archive and detailed report | Opened a prior AI push-up match in the exercise archive, then its game report and detailed form analysis. New physical-camera round pending. |
-| Setup timeout or disconnect, and recovery to a usable screen | Pending |
+| Setup timeout or disconnect, and recovery to a usable screen | Let preparation expire on the S22. The cancellation screen identified the local player as unready and offered rematch and return-home actions. A successful rematch and a disconnect during play are still pending. |
 | Confirm the expected P17 events from the physical-device flows | Pending |
 
 P19 still requires the device results, PR review and CI before completion.
