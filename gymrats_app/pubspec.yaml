@@ -126,3 +126,8 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+dependency_overrides:
+  # iOS: the camera code was checked on this version; 0.10.3+1 already turns
+  # the preview upright, so pose_camera_view would turn it sideways.
+  camera_avfoundation: 0.11.1
