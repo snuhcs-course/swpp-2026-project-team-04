@@ -382,3 +382,36 @@ No assistant transcript, credentials or unrelated chat was exported.
 ```text
 깊이와 완전 기립을 충족하면 인정
 ```
+
+
+## Additive MLP knee comparison and publication — 2026-11-21 to 2026-11-22
+
+Selected visible user inputs for this follow-up; this is not a complete iteration transcript. Wording is preserved; no assistant responses or raw tool logs are included.
+
+2026-11-21:
+
+```text
+그럼 기존 무릎 판정기는 유지하고 최신 무릎 판정기도 추가해서, 같은 평가 세트로 다시 비교해줘. 커밋이나 푸시는 아직 하지 마.
+```
+
+```text
+정상 / 무릎댐기각 / 깊이부족기각 / 나머지 의 정확도를 확인해줘.
+```
+
+2026-11-22:
+
+```text
+"MLP + 기존·최신 무릎 모두 적용"으로 PR 올리고 문제 없으면 머지까지 해줘.
+```
+
+## S3 follow-up, 2026-11-21 to 2026-11-22 — selected visible user inputs
+
+```text
+다음 포즈 셋업 문제를 개선한 버전 제작하고 PR 직전까지 작업해줘.
+
+실루엣에 맞추기 전 시작되는 문제, 거리·폰 각도에 따른 보정 중 이번에 해결할 범위. 푸시업은 엄격하게, 스쿼트는 발 위치에 여유를 주는 방향을 검증할 기준 결정.
+```
+
+```text
+송우현 님 동의 받았어. AI·온라인 푸시업 대결에도 같은 실루엣 판정과 3초 유지 조건 적용하고, 검증해서 PR 올리고 마무리해줘.
+```

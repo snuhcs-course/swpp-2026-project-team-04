@@ -25,9 +25,10 @@ class CoachStage extends StatelessWidget {
     required this.voice,
     required this.summary,
     required this.onTap,
+    this.onBack,
     required this.onSkip,
     required this.onChoose,
-    required this.onRestart,
+    required this.onReport,
     required this.onLeave,
     this.arrowOn = true,
     this.reducedMotion = false,
@@ -39,8 +40,12 @@ class CoachStage extends StatelessWidget {
   /// The pill, e.g. "스쿼트 · RepBot 중수 · 승리".
   final String summary;
 
-  /// The dialog box.
+  /// The dialog box, and › ('다음') beside the dots.
   final VoidCallback onTap;
+
+  /// ‹ ('이전') beside the dots and at the left of the end buttons (A23);
+  /// null leaves both off.
+  final VoidCallback? onBack;
 
   /// 건너뛰기.
   final VoidCallback onSkip;
@@ -48,10 +53,10 @@ class CoachStage extends StatelessWidget {
   /// A goal, or null for '사양할래'.
   final ValueChanged<GoalSuggestion?> onChoose;
 
-  /// 처음부터 다시.
-  final VoidCallback onRestart;
+  /// 상세 리포트로: this battle's report (P15).
+  final VoidCallback onReport;
 
-  /// 리포트로.
+  /// 돌아가기: back to the battle's result (P15).
   final VoidCallback onLeave;
 
   /// The blinking "next" mark's phase (the screen toggles it).
@@ -77,7 +82,17 @@ class CoachStage extends StatelessWidget {
   static const boxSide = 14.0;
   static const boxHeight = 196.0;
   static const boxBottom = 86.0;
-  static const belowBox = 20.0;
+
+  /// The row of ‹, the dots and › under the box (A23R3): its circles'
+  /// top this far under the box, the hint [hintGap] under them.
+  static const belowBox = 14.0;
+  static const hintGap = AppSpacing.s4;
+
+  /// ‹ and ›: [pageButtonSize] circles in a [pageButtonTarget] square to
+  /// tap (the user's decision 12/3), [pageButtonGap] from the dots.
+  static const pageButtonSize = 40.0;
+  static const pageButtonTarget = 48.0;
+  static const pageButtonGap = 18.0;
   static const buttonsBottom = AppSpacing.s16;
   static const buttonsHeight = 52.0;
 
@@ -117,9 +132,10 @@ class CoachStage extends StatelessWidget {
     return boxHeight + 4 * lineHeight * math.max(0, grown - 1);
   }
 
-  /// The hint under the dots.
+  /// The hint under the dots; a question already answered goes on as any
+  /// line (A23 spec 2).
   static String hintOf(CoachState state) {
-    if (state.onQuestion) {
+    if (state.onQuestion && !state.answered) {
       return state.fullyShown ? '위에서 미션을 골라 줘' : '대화창을 누르면 바로 다 보여요';
     }
     return '대화창을 누르면 다음으로';
@@ -237,8 +253,7 @@ class CoachStage extends StatelessWidget {
                 fullyShown: state.fullyShown,
                 arrow:
                     state.fullyShown &&
-                    !state.onQuestion &&
-                    !state.ended &&
+                    state.canGoNext &&
                     (reducedMotion || arrowOn),
                 onTap: _boxTap(),
               ),
@@ -247,16 +262,37 @@ class CoachStage extends StatelessWidget {
               Positioned(
                 left: 0,
                 right: 0,
-                top: boxTop + boxH + belowBox,
+                // The tap squares stick out of the circles by the same on
+                // every side; the circles keep the design's place.
+                top: boxTop + boxH + belowBox - _pageButtonPad,
                 child: Column(
                   children: [
-                    ExcludeSemantics(
-                      child: CoachPageDots(
-                        count: state.pageCount,
-                        current: state.index,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _PageButton(
+                          key: const ValueKey('coach-back'),
+                          label: '이전',
+                          icon: Icons.chevron_left_rounded,
+                          onPressed: state.canGoBack ? onBack : null,
+                        ),
+                        const SizedBox(width: pageButtonGap - _pageButtonPad),
+                        ExcludeSemantics(
+                          child: CoachPageDots(
+                            count: state.pageCount,
+                            current: state.index,
+                          ),
+                        ),
+                        const SizedBox(width: pageButtonGap - _pageButtonPad),
+                        _PageButton(
+                          key: const ValueKey('coach-next'),
+                          label: '다음',
+                          icon: Icons.chevron_right_rounded,
+                          onPressed: state.canGoNext ? onTap : null,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: AppSpacing.s8),
+                    const SizedBox(height: hintGap - _pageButtonPad),
                     Text(
                       hintOf(state),
                       style: text.coachSmall.copyWith(
@@ -273,13 +309,20 @@ class CoachStage extends StatelessWidget {
                 right: boxSide,
                 bottom: buttonsBottom,
                 height: buttonsHeight,
-                child: _EndButtons(onRestart: onRestart, onLeave: onLeave),
+                child: _EndButtons(
+                  onBack: onBack,
+                  onReport: onReport,
+                  onLeave: onLeave,
+                ),
               ),
             Positioned(
               left: sideMargin,
               right: sideMargin,
-              top: topBarTop,
-              height: topBarHeight,
+              // 48 high so 건너뛰기 has a 48 tap area around its 44 pill
+              // (the user's decision 12/3); the pill and the button keep
+              // their place, centred in it.
+              top: topBarTop - _topBarPad,
+              height: topBarHeight + 2 * _topBarPad,
               child: _TopBar(
                 summary: summary,
                 onSkip: state.ended ? null : onSkip,
@@ -291,13 +334,75 @@ class CoachStage extends StatelessWidget {
     );
   }
 
+  /// How far 건너뛰기's tap area sticks out above and below it.
+  static const _topBarPad = (kMinInteractiveDimension - topBarHeight) / 2;
+
+  /// How far a tap square sticks out of its circle on each side.
+  static const _pageButtonPad = (pageButtonTarget - pageButtonSize) / 2;
+
   /// The box is a button only when a tap does something: while a line
-  /// types, or to go on from a line that is out (not the question, not
-  /// the end).
-  VoidCallback? _boxTap() {
-    if (!state.fullyShown) return onTap;
-    if (state.onQuestion || state.ended) return null;
-    return onTap;
+  /// types, or to go on from a line that is out (not the question before
+  /// a choice, not the end).
+  VoidCallback? _boxTap() => state.canGoNext ? onTap : null;
+}
+
+/// ‹ or › beside the dots (A23R3): a white circle with an ink edge and an
+/// ink chevron, both grey when it cannot be pressed; a 48 square to tap.
+class _PageButton extends StatelessWidget {
+  const _PageButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  static const _edge = 1.5;
+  static const _icon = 20.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = onPressed != null;
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: on,
+      label: label,
+      onTap: onPressed,
+      child: SizedBox.square(
+        dimension: CoachStage.pageButtonTarget,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkResponse(
+            onTap: onPressed,
+            excludeFromSemantics: true,
+            radius: CoachStage.pageButtonSize / 2,
+            child: Center(
+              child: Container(
+                width: CoachStage.pageButtonSize,
+                height: CoachStage.pageButtonSize,
+                decoration: BoxDecoration(
+                  color: AppColors.card,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: on ? AppColors.ink : AppColors.border,
+                    width: _edge,
+                  ),
+                ),
+                child: Icon(
+                  icon,
+                  size: _icon,
+                  color: on ? AppColors.ink : AppColors.inactive,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -375,6 +480,7 @@ class _TopBar extends StatelessWidget {
             onPressed: onSkip,
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(0, CoachStage.topBarHeight),
+              tapTargetSize: MaterialTapTargetSize.padded,
               padding: _skipPadding,
               backgroundColor: AppColors.card,
               foregroundColor: AppColors.ink,
@@ -617,17 +723,31 @@ class _NextMarkPainter extends CustomPainter {
   bool shouldRepaint(_NextMarkPainter oldDelegate) => false;
 }
 
-/// 처음부터 다시 (white) and 리포트로 (ink, a lime arrow).
+/// ‹ ('이전', A23R3e), 돌아가기 (white) and 상세 리포트로 (ink, a lime
+/// arrow): the next step is the battle's report (P15, PM 2026-11-27).
 class _EndButtons extends StatelessWidget {
-  const _EndButtons({required this.onRestart, required this.onLeave});
+  const _EndButtons({
+    this.onBack,
+    required this.onReport,
+    required this.onLeave,
+  });
 
-  final VoidCallback onRestart;
+  static const back = '돌아가기';
+  static const report = '상세 리포트로';
+
+  final VoidCallback? onBack;
+  final VoidCallback onReport;
   final VoidCallback onLeave;
 
   static const _edge = 1.5;
   static const _radius = 16.0;
   static const _arrowSize = 18.0;
-  static const _gap = 10.0;
+  static const _chevronSize = 22.0;
+  static const _gap = AppSpacing.s8;
+
+  /// Narrow sides (the design's have none), so with ‹ in the row 상세
+  /// 리포트로 still fits whole at 360 wide (A23R3e); narrower, it shrinks.
+  static const _padding = EdgeInsets.symmetric(horizontal: AppSpacing.s8);
   static const _shape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(_radius)),
   );
@@ -638,10 +758,37 @@ class _EndButtons extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        SizedBox(
+          width: CoachStage.buttonsHeight,
+          child: OutlinedButton(
+            key: const ValueKey('coach-end-back'),
+            onPressed: onBack,
+            style: OutlinedButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: Size.zero,
+              backgroundColor: AppColors.card,
+              foregroundColor: AppColors.ink,
+              disabledBackgroundColor: AppColors.card,
+              disabledForegroundColor: AppColors.inactive,
+              side: BorderSide(
+                color: onBack == null ? AppColors.border : AppColors.ink,
+                width: _edge,
+              ),
+              shape: _shape,
+            ),
+            child: const Icon(
+              Icons.chevron_left_rounded,
+              size: _chevronSize,
+              semanticLabel: '이전',
+            ),
+          ),
+        ),
+        const SizedBox(width: _gap),
         Expanded(
           child: OutlinedButton(
-            onPressed: onRestart,
+            onPressed: onLeave,
             style: OutlinedButton.styleFrom(
+              padding: _padding,
               backgroundColor: AppColors.card,
               foregroundColor: AppColors.ink,
               side: const BorderSide(color: AppColors.ink, width: _edge),
@@ -649,15 +796,16 @@ class _EndButtons extends StatelessWidget {
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text('처음부터 다시', maxLines: 1, style: style),
+              child: Text(back, maxLines: 1, style: style),
             ),
           ),
         ),
         const SizedBox(width: _gap),
         Expanded(
           child: FilledButton(
-            onPressed: onLeave,
+            onPressed: onReport,
             style: FilledButton.styleFrom(
+              padding: _padding,
               backgroundColor: AppColors.ink,
               foregroundColor: AppColors.onInk,
               shape: _shape,
@@ -668,7 +816,7 @@ class _EndButtons extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '리포트로',
+                    report,
                     maxLines: 1,
                     style: style.copyWith(color: AppColors.onInk),
                   ),

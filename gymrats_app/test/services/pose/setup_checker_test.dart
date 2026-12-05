@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymrats_app/models/exercise_type.dart';
 import 'package:gymrats_app/models/pose_frame.dart';
-import 'package:gymrats_app/models/voice_cue.dart';
-import 'package:gymrats_app/services/audio/voice_cue_table.dart';
 import 'package:gymrats_app/services/pose/setup_checker.dart';
 
 import '../../support/pose_fixtures.dart';
@@ -555,7 +553,7 @@ void main() {
     });
   });
 
-  group('the words, in Korean, as the setup voice says them', () {
+  group('the words, in Korean', () {
     SetupStatus status(
       SetupReason reason, {
       bool ready = false,
@@ -585,21 +583,6 @@ void main() {
       // Ready, whatever the latest frame showed.
       for (final reason in SetupReason.values) {
         expect(status(reason, ready: true).message, '준비 완료!');
-      }
-    });
-
-    test('the screen says what the voice says, but for one or two missing '
-        'parts', () {
-      for (final ready in [false, true]) {
-        for (final reason in SetupReason.values) {
-          if (reason == SetupReason.missingParts && !ready) continue;
-          final s = status(reason, ready: ready);
-          expect(
-            s.message,
-            VoiceCueTable.forSetup(s).text,
-            reason: '$reason, ready $ready',
-          );
-        }
       }
     });
 
@@ -633,8 +616,8 @@ void main() {
       expect(words([BodyPart.knees, BodyPart.hips]), '무릎, 엉덩이가 화면에 안 보여요.');
     });
 
-    test('three or more missing parts are not listed: the voice line for '
-        'the whole body', () {
+    test('three or more missing parts are not listed: the line for the '
+        'whole body', () {
       String words(List<BodyPart> parts) =>
           status(SetupReason.missingParts, parts: parts).message;
       for (final parts in const [
@@ -649,7 +632,7 @@ void main() {
           BodyPart.ankles,
         ],
       ]) {
-        expect(words(parts), VoiceCue.missingParts.text, reason: '$parts');
+        expect(words(parts), '몸 전체가 화면에 보이게 해 주세요.', reason: '$parts');
       }
     });
 
@@ -673,12 +656,8 @@ void main() {
       expect(status.message, '몸 전체가 화면에 보이게 해 주세요.');
     });
 
-    test('with no part named, the voice line for the whole body', () {
-      expect(
-        status(SetupReason.missingParts).message,
-        VoiceCue.missingParts.text,
-      );
-      expect(VoiceCue.missingParts.text, '몸 전체가 화면에 보이게 해 주세요.');
+    test('with no part named, the line for the whole body', () {
+      expect(status(SetupReason.missingParts).message, '몸 전체가 화면에 보이게 해 주세요.');
     });
 
     test('a squat with the feet and knees out of the picture names them', () {

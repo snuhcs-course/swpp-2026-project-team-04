@@ -164,6 +164,32 @@ void main() {
       expect(perform(counter, 400).event!.reason, RejectReason.kneesDown);
     });
 
+    test(
+      'battle contact takes priority over shallow depth on a completed rep',
+      () {
+        counter = RepJudge(
+          config: fast,
+          clock: () => now,
+          useFrameKnee: true,
+          retainLegacyKnee: true,
+          requireBattleDepth: true,
+          kneeClassifier: classifier,
+        );
+        ready(KneeFrameState.touching);
+        for (final ms in [400, 500, 600]) {
+          expect(
+            at(
+              counter,
+              ms,
+              pose(depth: .33, shoulderDrop: .20, elbow: 130),
+            ).event,
+            isNull,
+          );
+        }
+        expect(at(counter, 850, pose()).event!.reason, RejectReason.kneesDown);
+      },
+    );
+
     test('partial-cycle knee feedback also uses the shared support mode', () {
       ready(KneeFrameState.touching);
       for (final ms in [400, 500, 600]) {
@@ -2277,6 +2303,7 @@ void _kneeSpecialistIntegrationTests() {
   List<({RepEvent event, double baseProbability, double kneeProbability})> run(
     String fileName, {
     bool frameKnee = false,
+    bool retainLegacyKnee = false,
     KneeFrameClassifier? classifier,
   }) {
     final recording = PushUpRecording.decode(
@@ -2289,6 +2316,7 @@ void _kneeSpecialistIntegrationTests() {
     final judge = RepJudge(
       useMlp: true,
       useFrameKnee: frameKnee,
+      retainLegacyKnee: retainLegacyKnee,
       kneeClassifier: classifier,
       clock: () => now,
     );
@@ -2371,6 +2399,54 @@ void _kneeSpecialistIntegrationTests() {
       expect(result.event.valid, isFalse);
       expect(result.event.reason, RejectReason.kneesDown);
     }
+  });
+
+  test('additive knee mode retains legacy rejection with lifted evidence', () {
+    const clip = '20261101-204453_SM-S901N_knees';
+    final baseline = run(clip);
+    final additive = run(
+      clip,
+      frameKnee: true,
+      retainLegacyKnee: true,
+      classifier: _FrameKneeFake()..state = KneeFrameState.lifted,
+    );
+    expect(baseline.where((r) => r.baseProbability > .5).length, 5);
+    expect(additive.map((r) => r.event.at), baseline.map((r) => r.event.at));
+    expect(
+      additive.map((r) => (r.event.valid, r.event.reason)),
+      baseline.map((r) => (r.event.valid, r.event.reason)),
+    );
+  });
+
+  test(
+    'additive knee mode vetoes normal acceptance with touching evidence',
+    () {
+      const clip = '20261101-204311_SM-S901N_normal';
+      final baseline = run(clip);
+      final additive = run(
+        clip,
+        frameKnee: true,
+        retainLegacyKnee: true,
+        classifier: _FrameKneeFake()..state = KneeFrameState.touching,
+      );
+      expect(baseline.where((r) => r.event.valid).length, 4);
+      expect(additive.map((r) => r.event.at), baseline.map((r) => r.event.at));
+      expect(additive.every((r) => !r.event.valid), isTrue);
+      for (final result in additive.where((r) => r.baseProbability > .5)) {
+        expect(result.event.reason, RejectReason.kneesDown);
+      }
+    },
+  );
+
+  test('additive knee option leaves frame-disabled MLP unchanged', () {
+    const clip = '20261101-204311_SM-S901N_normal';
+    final baseline = run(clip);
+    final additive = run(clip, retainLegacyKnee: true);
+    expect(additive.map((r) => r.event.at), baseline.map((r) => r.event.at));
+    expect(
+      additive.map((r) => (r.event.valid, r.event.reason)),
+      baseline.map((r) => (r.event.valid, r.event.reason)),
+    );
   });
 }
 

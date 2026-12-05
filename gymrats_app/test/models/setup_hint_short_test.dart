@@ -41,7 +41,7 @@ void main() {
         final cue = SetupHintShort.of(status);
         expect(_look(cue), look);
         expect(cue.holding, isFalse);
-        // A screen reader hears the setup's own sentence, as the voice says.
+        // A screen reader hears the setup's own sentence.
         expect(cue.message, status.message);
       });
     }

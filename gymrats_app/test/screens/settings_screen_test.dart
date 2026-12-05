@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymrats_app/main.dart';
+import 'package:gymrats_app/models/user_profile.dart';
+import 'package:gymrats_app/screens/body_settings_screen.dart';
 import 'package:gymrats_app/screens/help_screen.dart';
 import 'package:gymrats_app/screens/settings_screen.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
+import 'package:gymrats_app/viewmodels/auth_viewmodel.dart';
+import 'package:gymrats_app/services/user/user_repository.dart';
 import 'package:gymrats_app/viewmodels/settings_viewmodel.dart';
 import 'package:gymrats_app/widgets/exit_dialog.dart';
 import 'package:provider/provider.dart';
+
+import '../support/fakes.dart';
 
 void main() {
   // A tap that misses its target must fail here, not pass with nothing done.
@@ -87,7 +94,7 @@ void main() {
       .value;
 
   testWidgets('shows the nickname, the safety switch, the rules, the sound '
-      'switches and logout', (tester) async {
+      'switch and logout', (tester) async {
     await open(tester);
     expect(find.text('04 / SETTINGS'), findsOneWidget);
     expect(find.text('환경설정'), findsOneWidget);
@@ -95,6 +102,7 @@ void main() {
       '프로필',
       '닉네임',
       '우현',
+      '키·몸무게',
       '캐릭터',
       '게임',
       '매 경기 안전 안내',
@@ -102,13 +110,24 @@ void main() {
       '게임 규칙 다시 보기',
       '소리',
       '효과음',
-      '음성 안내',
-      '카운트다운 · 매칭 · 판정을 소리로',
       '로그아웃',
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
-    expect(find.byType(Switch), findsNWidgets(3));
+    expect(find.byType(Switch), findsNWidgets(2));
+  });
+
+  testWidgets('소리 has only 효과음: no 음성 안내 switch (A22)', (tester) async {
+    await open(tester);
+    expect(find.text('음성 안내'), findsNothing);
+    expect(find.text('카운트다운 · 매칭 · 판정을 소리로'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.ancestor(of: find.text('효과음'), matching: find.byType(InkWell)),
+        matching: find.byType(Switch),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('only what works in this step: no editing', (tester) async {
@@ -146,7 +165,6 @@ void main() {
       expect(vm.safetyNotice.everyMatch, isFalse);
       expect(switchOf(tester, '매 경기 안전 안내'), isFalse);
       expect(vm.state.soundEffectsOn, isTrue);
-      expect(vm.state.voiceGuidanceOn, isFalse);
 
       await tester.tap(find.text('끄면 처음 한 번만 보여요'));
       await tester.pump();
@@ -189,18 +207,50 @@ void main() {
     });
   });
 
+  testWidgets('키·몸무게 opens its page with the saved values, from the '
+      "app's account and profile (2026-11-29)", (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final settings = SettingsViewModel();
+    addTearDown(settings.dispose);
+    final auth = AuthViewModel(repository: signedInAuth());
+    await auth.restore();
+    addTearDown(auth.dispose);
+    final profiles = FakeUserRepository()
+      ..profile = const UserProfile(name: '우현', heightCm: 175, weightKg: 70);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SettingsViewModel>.value(value: settings),
+          ChangeNotifierProvider<AuthViewModel>.value(value: auth),
+          Provider<UserRepository>.value(value: profiles),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark,
+          home: const SettingsScreen(nickname: '우현'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('리포트의 칼로리·무게 계산에 써요'), findsOneWidget);
+    await tapAndSettle(tester, find.text('키·몸무게'));
+    expect(find.byType(BodySettingsScreen), findsOneWidget);
+    expect(find.text('175'), findsOneWidget);
+    expect(profiles.fetchCount, 1);
+  });
+
   testWidgets('캐릭터 opens the character selection', (tester) async {
     await open(tester);
     await tapAndSettle(tester, find.text('캐릭터'));
     expect(find.text('character page'), findsOneWidget);
   });
 
-  testWidgets('the switches show the view model, as designed at first', (
+  testWidgets('the sound switch shows the view model, as designed at first', (
     tester,
   ) async {
     await open(tester);
     expect(switchOf(tester, '효과음'), isTrue);
-    expect(switchOf(tester, '음성 안내'), isFalse);
   });
 
   testWidgets('tapping a switch or its row turns it, and only it', (
@@ -217,13 +267,12 @@ void main() {
     await tester.pump();
     expect(vm.state.soundEffectsOn, isFalse);
     expect(switchOf(tester, '효과음'), isFalse);
-    expect(vm.state.voiceGuidanceOn, isFalse);
+    expect(vm.safetyNotice.everyMatch, isTrue);
 
-    await tester.tap(find.text('음성 안내'));
+    await tester.tap(find.text('효과음'));
     await tester.pump();
-    expect(vm.state.voiceGuidanceOn, isTrue);
-    expect(switchOf(tester, '음성 안내'), isTrue);
-    expect(vm.state.soundEffectsOn, isFalse);
+    expect(vm.state.soundEffectsOn, isTrue);
+    expect(switchOf(tester, '효과음'), isTrue);
   });
 
   testWidgets('a switch keeps its value when settings opens again', (
@@ -231,14 +280,12 @@ void main() {
   ) async {
     await open(tester);
     await tester.tap(find.text('효과음'));
-    await tester.tap(find.text('음성 안내'));
     await tester.pump();
     await tapAndSettle(tester, find.byTooltip('뒤로'));
     expect(find.byType(SettingsScreen), findsNothing);
 
     await openSettings(tester);
     expect(switchOf(tester, '효과음'), isFalse);
-    expect(switchOf(tester, '음성 안내'), isTrue);
     expect(vm.state.soundEffectsOn, isFalse);
   });
 
@@ -247,13 +294,18 @@ void main() {
   ) async {
     await open(tester);
     final heard = <bool>[];
-    vm.addListener(() => heard.add(vm.state.voiceGuidanceOn));
-    await tester.tap(find.text('음성 안내'));
+    vm.addListener(() => heard.add(vm.state.soundEffectsOn));
+    await tester.tap(find.text('효과음'));
     await tester.pump();
-    expect(heard, [true]);
+    expect(heard, [false]);
   });
 
   testWidgets('게임 규칙 다시 보기 opens the rules', (tester) async {
+    // The rules' first page plays a clip until the device asks for reduced
+    // motion (A12); held still, pumpAndSettle returns.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await open(tester);
     await tapAndSettle(tester, find.text('게임 규칙 다시 보기'));
     expect(find.byType(HelpScreen), findsOneWidget);
@@ -264,6 +316,9 @@ void main() {
     await tapAndSettle(tester, find.text('로그아웃'));
     expect(find.byType(ExitDialog), findsOneWidget);
     expect(find.text('로그아웃할까요?'), findsOneWidget);
+    // Google accounts have no password: the message fits every account (P7).
+    expect(find.text('다시 들어오려면\n로그인이 필요해요.'), findsOneWidget);
+    expect(find.textContaining('비밀번호'), findsNothing);
     await tapAndSettle(tester, find.text('계속하기'));
     expect(find.byType(ExitDialog), findsNothing);
     expect(loggedOut, 0);
@@ -412,6 +467,73 @@ void main() {
         tester.getRect(find.text('우현')).right,
         moreOrLessEquals(rowEnd(tester), epsilon: 1),
       );
+    });
+  });
+
+  group('friend code (P9)', () {
+    Future<void> openSignedIn(
+      WidgetTester tester, {
+      String nickname = '우현',
+    }) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final settings = SettingsViewModel();
+      addTearDown(settings.dispose);
+      final auth = AuthViewModel(repository: signedInAuth());
+      await auth.restore();
+      addTearDown(auth.dispose);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<SettingsViewModel>.value(value: settings),
+            ChangeNotifierProvider<AuthViewModel>.value(value: auth),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.dark,
+            home: SettingsScreen(nickname: nickname),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows my friend code under the nickname', (tester) async {
+      await openSignedIn(tester);
+      expect(find.text('친구 코드'), findsOneWidget);
+      expect(find.text('우현#0001'), findsOneWidget);
+      expect(find.text('친구가 이 코드로 나를 추가해요'), findsOneWidget);
+      final nickname = tester.getTopLeft(find.text('닉네임')).dy;
+      expect(tester.getTopLeft(find.text('친구 코드')).dy, greaterThan(nickname));
+    });
+
+    testWidgets('tapping it copies the code', (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await openSignedIn(tester);
+      await tester.tap(find.text('친구 코드'));
+      await tester.pump();
+      expect(copied, '우현#0001');
+      expect(find.text('친구 코드를 복사했어요'), findsOneWidget);
+    });
+
+    testWidgets('no row without a signed-in account above', (tester) async {
+      await open(tester);
+      expect(find.text('친구 코드'), findsNothing);
     });
   });
 }

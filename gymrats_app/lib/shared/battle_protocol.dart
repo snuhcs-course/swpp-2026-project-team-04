@@ -9,6 +9,35 @@ bool isBattleAvatarId(Object? value) =>
 
 final _battleAvatarId = RegExp(r'^[a-z0-9_]{1,32}$');
 
+/// Whether [value] may travel in `queue.join`'s `friend_id` (P9): the
+/// player id of the friend to battle, as the server names players (the
+/// account id, in digits). A join with it is paired only with that friend,
+/// and only when they named this player back; one without it is a main
+/// match join, as before.
+bool isBattleFriendId(Object? value) =>
+    value is String && _battleFriendId.hasMatch(value);
+
+final _battleFriendId = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
+
+/// How long each player has to finish the pose setup, counted from the
+/// moment both phones have said (`match.setup`) that their setup camera is
+/// on. A player's time stops while that player is ready (the pose seen
+/// right, green) and runs again when they are not (PM, 2026-11-29). When
+/// either player's time runs out before both are ready, the server cancels
+/// the match with [battleSetupTimeoutReason]; nobody wins or loses. The
+/// Iteration 5 trial (P12) started at 10 s; 20 s since A6 (2026-11-25);
+/// 30 s, with the stop while ready, since 2026-11-29. The server may be given
+/// another.
+const battleSetupTimeout = Duration(seconds: 30);
+
+/// `match.cancelled` reason when the setup time above ran out.
+const battleSetupTimeoutReason = 'setup_timeout';
+
+/// P10: how long a player who sent `accept_virtual` waits in the main queue
+/// for a real player. Real players are paired at once; after this the
+/// server finds them a match with a simulated opponent instead.
+const battleVirtualWait = Duration(seconds: 10);
+
 const battleReasons = {
   'insufficient_depth',
   'incomplete_extension',

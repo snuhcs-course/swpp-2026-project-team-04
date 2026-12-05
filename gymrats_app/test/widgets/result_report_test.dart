@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymrats_app/models/arcade_ai_level.dart';
 import 'package:gymrats_app/models/battle_result.dart';
 import 'package:gymrats_app/models/bot_difficulty.dart';
 import 'package:gymrats_app/models/exercise_type.dart';
@@ -37,6 +38,7 @@ ResultReportData _data({
   ResultNewBest? best,
   ResultRecent? recent,
   ResultCoachEntry? coach,
+  ResultDetailPreview? detail,
 }) => ResultReportData(
   outcome: outcome,
   byKo: byKo,
@@ -55,6 +57,7 @@ ResultReportData _data({
   best: best,
   recent: recent,
   coach: coach,
+  detail: detail,
 );
 
 const _best = ResultNewBest(previous: 185, current: 240, gain: 55);
@@ -72,9 +75,24 @@ const _coach = ResultCoachEntry(
   lineCount: 4,
 );
 
+/// The detailed report's preview of the design's battle (A20 spec 2).
+const _detail = ResultDetailPreview(
+  score: 87,
+  scoreChange: 12,
+  validReps: 12,
+  repsChange: 5,
+  accuracy: 100,
+  accuracyChange: 22,
+);
+
 /// The design's whole report, every card on.
-ResultReportData _full() =>
-    _data(hasFeedback: true, best: _best, recent: _recent, coach: _coach);
+ResultReportData _full() => _data(
+  hasFeedback: true,
+  best: _best,
+  recent: _recent,
+  coach: _coach,
+  detail: _detail,
+);
 
 var _fontsLoaded = false;
 
@@ -144,46 +162,37 @@ void main() {
     );
   }
 
-  /// Where [finder]'s first line sits on the screen: its alphabetic
-  /// baseline.
-  double baselineOf(WidgetTester tester, Finder finder) {
-    final rich = find
-        .descendant(of: finder, matching: find.byType(RichText))
-        .first;
-    final paragraph = tester.renderObject<RenderParagraph>(rich);
-    // A painter set up as the paragraph is: only its parent may ask the
-    // paragraph itself for its baseline.
-    final text = tester.widget<RichText>(rich);
-    final painter = TextPainter(
-      text: text.text,
-      textDirection: TextDirection.ltr,
-      textScaler: text.textScaler,
-      strutStyle: text.strutStyle,
-    )..layout(maxWidth: paragraph.size.width);
-    addTearDown(painter.dispose);
-    return paragraph.localToGlobal(Offset.zero).dy +
-        painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-  }
-
   /// Every color text is painted in; icons left out.
   Set<Color> textColors(WidgetTester tester) {
     final colors = <Color>{};
-    void walk(InlineSpan span, Color? around) {
+    void walk(InlineSpan span, Color? around, Set<Color> into) {
       if (span is! TextSpan) return;
       final color = span.style?.color ?? around;
       final isIcon = span.style?.fontFamily == Icons.home.fontFamily;
       if (!isIcon && (span.text ?? '').trim().isNotEmpty && color != null) {
-        colors.add(color);
+        into.add(color);
       }
       for (final child in span.children ?? const <InlineSpan>[]) {
-        walk(child, color);
+        walk(child, color, into);
       }
     }
 
-    for (final paragraph in tester.renderObjectList<RenderParagraph>(
-      find.byType(RichText),
-    )) {
-      walk(paragraph.text, null);
+    for (final element in find.byType(RichText).evaluate()) {
+      // A20 spec 1: a tag on an ink band may be lime, as the arcade's are;
+      // no other fill color, there or anywhere.
+      var onInk = false;
+      element.visitAncestorElements((above) {
+        final widget = above.widget;
+        onInk =
+            (widget is ColoredBox && widget.color == AppColors.ink) ||
+            (widget is DecoratedBox &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration as BoxDecoration).color == AppColors.ink);
+        return !onInk;
+      });
+      final own = <Color>{};
+      walk((element.renderObject! as RenderParagraph).text, null, own);
+      colors.addAll(onInk ? own.difference({AppColors.accent}) : own);
     }
     return colors;
   }
@@ -280,10 +289,10 @@ void main() {
       tester,
     ) async {
       await show(tester, _data());
-      expect(find.text('푸쉬업 · vs '), findsOneWidget);
+      expect(find.text('푸시업 · vs '), findsOneWidget);
       expect(find.text('RepBot 고수'), findsOneWidget);
       expect(find.text(' · 25초'), findsOneWidget);
-      expect(find.bySemanticsLabel('푸쉬업, RepBot 고수 상대, 25초'), findsOneWidget);
+      expect(find.bySemanticsLabel('푸시업, RepBot 고수 상대, 25초'), findsOneWidget);
     });
 
     test('each level by its name; a bot without one plays as 고수', () {
@@ -302,6 +311,30 @@ void main() {
       expect(
         ResultSubLine.opponentText(const Opponent(name: '민아', isBot: false)),
         '민아',
+      );
+    });
+
+    test('an arcade bot by the name its record keeps (P16 spec 13.3)', () {
+      expect(
+        ResultSubLine.opponentText(
+          Opponent.arcade(
+            stage: 8,
+            characterId: 'seal',
+            pace: ArcadeAiLevel.lv6,
+          ),
+        ),
+        'STAGE 8 · 물렁범',
+      );
+      expect(
+        ResultSubLine.opponentText(
+          Opponent.arcade(
+            stage: 6,
+            round: 1,
+            characterId: 'seal',
+            pace: ArcadeAiLevel.lv4,
+          ),
+        ),
+        'STAGE 6 R1 · 물렁범',
       );
     });
 
@@ -342,7 +375,7 @@ void main() {
           lessThanOrEqualTo(320 - 20),
         );
         expect(
-          tester.getRect(find.text('푸쉬업 · vs ')).left,
+          tester.getRect(find.text('푸시업 · vs ')).left,
           greaterThanOrEqualTo(20),
         );
       });
@@ -432,7 +465,7 @@ void main() {
     testWidgets('the reason goes on its own line under the sub line, which '
         'keeps its seconds', (tester) async {
       await show(tester, tied(MatchOutcome.win, 11, 10));
-      final line = tester.getRect(find.text('푸쉬업 · vs '));
+      final line = tester.getRect(find.text('푸시업 · vs '));
       expect(find.text(' · 60초'), findsOneWidget);
       final reason = tester.getRect(find.text('점수 같음 · 횟수로 승리'));
       expect(reason.left, line.left);
@@ -442,9 +475,9 @@ void main() {
         lessThan(tester.getRect(find.text('150').first).top),
       );
       final style = tester.widget<Text>(find.text('점수 같음 · 횟수로 승리')).style;
-      expect(style, tester.widget<Text>(find.text('푸쉬업 · vs ')).style);
+      expect(style, tester.widget<Text>(find.text('푸시업 · vs ')).style);
       expect(
-        find.bySemanticsLabel('푸쉬업, RepBot 고수 상대, 60초, 점수 같음, 횟수로 승리'),
+        find.bySemanticsLabel('푸시업, RepBot 고수 상대, 60초, 점수 같음, 횟수로 승리'),
         findsOneWidget,
       );
     });
@@ -463,7 +496,7 @@ void main() {
       );
       expect(find.text('상대가 나갔어요'), findsOneWidget);
       expect(find.textContaining('초'), findsNothing);
-      expect(find.bySemanticsLabel('푸쉬업, 진영 상대, 상대가 나갔어요'), findsOneWidget);
+      expect(find.bySemanticsLabel('푸시업, 진영 상대, 상대가 나갔어요'), findsOneWidget);
     });
 
     testWidgets('no second line without a reason', (tester) async {
@@ -475,7 +508,7 @@ void main() {
       );
       expect(
         tester.getRect(sub).height,
-        tester.getRect(find.text('푸쉬업 · vs ')).height,
+        tester.getRect(find.text('푸시업 · vs ')).height,
       );
     });
 
@@ -516,80 +549,81 @@ void main() {
     });
   });
 
-  group('the score row', () {
-    testWidgets('my score big, ":", theirs smaller, a lime swatch before and '
-        'a pink one after, all ink', (tester) async {
+  group('the score row (A20 spec 2)', () {
+    testWidgets('my score at 60, ":" at 26 in grey, theirs at 36, an 11 '
+        'lime square before and a pink one after, edged in ink', (
+      tester,
+    ) async {
       await show(tester, _data());
       final mine = tester.widget<Text>(find.text('240'));
       final theirs = tester.widget<Text>(find.text('125'));
-      expect(mine.style?.fontSize, 40);
+      expect(mine.style?.fontSize, 60);
       expect(mine.style?.fontWeight, FontWeight.w800);
       expect(mine.style?.color, AppColors.ink);
-      expect(theirs.style?.fontSize, 24);
+      expect(theirs.style?.fontSize, 36);
       expect(theirs.style?.color, AppColors.ink);
-      expect(
-        tester.widget<Text>(find.text(':')).style?.color,
-        AppColors.textMuted,
-      );
+      final colon = tester.widget<Text>(find.text(':')).style!;
+      expect((colon.fontSize, colon.color), (26.0, AppColors.textSecondary));
 
-      final swatches = find.descendant(
+      final squares = find.descendant(
         of: find.byType(ResultScoreRow),
         matching: find.byWidgetPredicate(
           (widget) =>
-              widget is DecoratedBox &&
-              widget.decoration ==
-                  AppHighlight.swatch(
-                    (widget.decoration as BoxDecoration).color!,
-                  ),
+              widget is Container &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration! as BoxDecoration).border ==
+                  Border.all(color: AppColors.ink, width: 1.5),
         ),
       );
       final colors = tester
-          .widgetList<DecoratedBox>(swatches)
-          .map((box) => (box.decoration as BoxDecoration).color);
+          .widgetList<Container>(squares)
+          .map((box) => (box.decoration! as BoxDecoration).color);
       expect(colors, [AppColors.accent, AppColors.opponent]);
       expect(
-        tester.getRect(swatches.first).right,
+        tester.getSize(squares.first),
+        const Size.square(ResultScoreRow.swatch),
+      );
+      expect(
+        tester.getRect(squares.first).right,
         lessThan(tester.getRect(find.text('240')).left),
       );
       expect(
-        tester.getRect(swatches.last).left,
+        tester.getRect(squares.last).left,
         greaterThan(tester.getRect(find.text('125')).right),
-      );
-      // Each swatch sits in the middle of the big score's line.
-      final big = tester.getRect(find.text('240'));
-      expect(
-        tester.getRect(swatches.first).center.dy,
-        closeTo(big.center.dy, 2),
       );
       expect(find.bySemanticsLabel('내 점수 240점, 상대 점수 125점'), findsOneWidget);
     });
 
-    testWidgets('on a 360 phone the reps sit at the far right on the scores\' '
-        'baseline', (tester) async {
+    testWidgets('the reps go under the scores: "인정 12회", a grey line, '
+        '"무효 0회", the numbers in Oxanium 24', (tester) async {
       await show(tester, _data());
-      final reps = find.text('인정 12회 · 무효 0회');
-      expect(tester.getRect(reps).right, closeTo(360 - 20, 0.5));
-      for (final score in ['240', '125']) {
-        expect(
-          baselineOf(tester, reps),
-          closeTo(baselineOf(tester, find.text(score)), 1),
-          reason: score,
-        );
-      }
+      final reps = find.bySemanticsLabel('인정 12회 · 무효 0회');
+      expect(reps, findsOneWidget);
+      expect(
+        tester.getRect(find.text('인정')).top,
+        greaterThanOrEqualTo(tester.getRect(find.text('240')).bottom),
+      );
+      expect(
+        tester.getRect(find.text('무효')).left,
+        greaterThan(tester.getRect(find.text('인정')).right),
+      );
+      final number = tester.widget<Text>(find.text('12')).style!;
+      expect((number.fontFamily, number.fontSize), (AppFonts.number, 24.0));
+      final name = tester.widget<Text>(find.text('인정')).style!;
+      expect((name.fontSize, name.color), (14.0, AppColors.textSecondary));
+      expect(find.text('회'), findsNWidgets(2));
     });
 
-    testWidgets('at 2x on a 320 phone the reps go under the scores', (
-      tester,
-    ) async {
+    testWidgets('at 2x on a 320 phone nothing overflows', (tester) async {
       await show(tester, _data(), size: const Size(320, 640), textScale: 2);
       expect(tester.takeException(), isNull);
       expect(
-        tester.getRect(find.text('인정 12회 · 무효 0회')).top,
+        tester.getRect(find.text('인정')).top,
         greaterThanOrEqualTo(tester.getRect(find.text('240')).bottom),
       );
     });
 
-    test('the reps line', () {
+    test('the reps line as read', () {
       expect(ResultScoreRow.repsText(3, 1), '인정 3회 · 무효 1회');
       expect(ResultScoreRow.repsText(3, null), '인정 3회');
     });
@@ -598,8 +632,8 @@ void main() {
       tester,
     ) async {
       await show(tester, _data(myInvalidReps: null));
-      expect(find.text('인정 12회'), findsOneWidget);
-      expect(find.textContaining('무효'), findsNothing);
+      expect(find.bySemanticsLabel('인정 12회'), findsOneWidget);
+      expect(find.text('무효'), findsNothing);
     });
   });
 
@@ -630,45 +664,56 @@ void main() {
       expect(find.byType(ResultBestCard), findsNothing);
       expect(find.byType(ResultRecentCard), findsNothing);
       expect(find.byType(ResultCoachCard), findsNothing);
-      expect(find.text(ResultFeedbackLink.label), findsNothing);
+      expect(find.byType(ResultDetailCard), findsNothing);
+      expect(find.text(ResultDetailCard.label), findsNothing);
     });
 
-    testWidgets('with feedback and no character card, only the link shows', (
-      tester,
-    ) async {
-      await show(tester, _data(hasFeedback: true));
+    testWidgets('with feedback and no character card, only the preview card '
+        'shows, and it opens the report', (tester) async {
+      await show(tester, _data(hasFeedback: true, detail: _detail));
       expect(find.byType(ResultCoachCard), findsNothing);
-      await tester.tap(find.text(ResultFeedbackLink.label));
-      expect(taps, ['feedback']);
+      await tester.tap(find.text(ResultDetailCard.label));
+      await tester.tap(find.text('DETAIL REPORT'));
+      expect(taps, ['feedback', 'feedback']);
     });
 
-    testWidgets('the character card goes right under the scores, its link '
-        'under it at the right, then the other cards (UxGoal report, task.md '
-        'W10 decision 7)', (tester) async {
+    testWidgets('no preview card without feedback, or before its numbers '
+        'are in', (tester) async {
+      await show(tester, _data(detail: _detail));
+      expect(find.byType(ResultDetailCard), findsNothing);
+      await show(tester, _data(hasFeedback: true));
+      expect(find.byType(ResultDetailCard), findsNothing);
+    });
+
+    testWidgets('under the scores, 12 apart: the talk, the preview, the '
+        'latest battles headed by the new best (A20 spec 2)', (tester) async {
       await show(tester, _full());
       final scores = tester.getRect(find.byType(ResultScoreRow));
       final coach = tester.getRect(find.byType(ResultCoachCard));
-      final link = tester.getRect(find.byType(TextButton).last);
-      final best = tester.getRect(find.byType(ResultBestCard));
+      final detail = tester.getRect(find.byType(ResultDetailCard));
       final recent = tester.getRect(find.byType(ResultRecentCard));
-      expect(coach.top, closeTo(scores.bottom + AppSpacing.s16, 0.5));
+      expect(coach.top, closeTo(scores.bottom + AppSpacing.s12, 0.5));
+      expect(detail.top, closeTo(coach.bottom + AppSpacing.s12, 0.5));
+      expect(recent.top, closeTo(detail.bottom + AppSpacing.s12, 0.5));
+      // The best is a chip at the top of the latest battles' card.
+      expect(find.byType(ResultBestCard), findsNothing);
       expect(
-        tester.getRect(find.byType(ResultFeedbackLink)).top,
-        closeTo(coach.bottom, 0.5),
-      );
-      expect(link.right, closeTo(coach.right, 0.5));
-      // The link is a tap target tall; the next card sits close under it.
-      expect(
-        best.top,
-        closeTo(
-          tester.getRect(find.byType(ResultFeedbackLink)).bottom +
-              AppSpacing.s4,
-          0.5,
+        find.descendant(
+          of: find.byType(ResultRecentCard),
+          matching: find.byType(ResultBestChip),
         ),
+        findsOneWidget,
       );
-      expect(recent.top, best.bottom + AppSpacing.s12);
       // The tip left the report: the talk says it (task.md W10 decision 4).
       expect(find.text('다음 판 한 가지'), findsNothing);
+    });
+
+    testWidgets('a best without the latest battles: its own small card', (
+      tester,
+    ) async {
+      await show(tester, _data(best: _best));
+      expect(find.byType(ResultBestCard), findsOneWidget);
+      expect(find.byType(ResultBestChip), findsOneWidget);
     });
 
     testWidgets('이야기 듣기 and 건너뛰기 on the card call their actions', (
@@ -677,7 +722,8 @@ void main() {
       await show(tester, _full());
       await tester.tap(find.text('이야기 듣기'));
       await tester.tap(find.text('건너뛰기'));
-      await tester.tap(find.text(ResultFeedbackLink.label));
+      await tester.ensureVisible(find.text(ResultDetailCard.label));
+      await tester.tap(find.text(ResultDetailCard.label));
       expect(taps, ['hear', 'skip', 'feedback']);
     });
 
@@ -696,10 +742,15 @@ void main() {
     });
 
     testWidgets('while the earlier battles load, one placeholder stands under '
-        'the character card and its link', (tester) async {
+        'the character card and the preview', (tester) async {
       await show(
         tester,
-        _data(comparisonLoading: true, hasFeedback: true, coach: _coach),
+        _data(
+          comparisonLoading: true,
+          hasFeedback: true,
+          coach: _coach,
+          detail: _detail,
+        ),
       );
       final placeholder = tester.getRect(
         find.byType(ResultComparisonPlaceholder),
@@ -707,8 +758,7 @@ void main() {
       expect(
         placeholder.top,
         closeTo(
-          tester.getRect(find.byType(ResultFeedbackLink)).bottom +
-              AppSpacing.s4,
+          tester.getRect(find.byType(ResultDetailCard)).bottom + AppSpacing.s12,
           0.5,
         ),
       );
@@ -792,23 +842,35 @@ void main() {
       }
     });
 
-    // A10 put the 176-high character card where the shorter tip card was.
-    // The design's report (UxGoal report: the character card and the
-    // latest battles) still fits; with a new personal best as well the
-    // page scrolls a little (W6 had every card fit).
-    testWidgets('the design\'s report fits a 360x780 phone with the buttons '
-        'at the bottom, no scrolling', (tester) async {
+    // A20 (RpF0, 360 x 780): the talk's card is one row now, and the
+    // preview card joins it; the design's report scrolls to the buttons.
+    testWidgets('the design\'s report scrolls down to the buttons at the '
+        'bottom', (tester) async {
       await show(
         tester,
-        _data(hasFeedback: true, recent: _recent, coach: _coach),
+        _data(
+          hasFeedback: true,
+          recent: _recent,
+          coach: _coach,
+          detail: _detail,
+        ),
       );
       expect(tester.takeException(), isNull);
       final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
-      expect(scroll.position.maxScrollExtent, 0);
+      scroll.position.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pump();
       expect(
         tester.getRect(find.byType(ResultButtons)).bottom,
         closeTo(780 - AppSpacing.s24, 0.5),
       );
+    });
+
+    testWidgets('without the preview and the latest battles it fits without '
+        'scrolling', (tester) async {
+      await show(tester, _data(hasFeedback: true, coach: _coach));
+      expect(tester.takeException(), isNull);
+      final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+      expect(scroll.position.maxScrollExtent, 0);
     });
 
     testWidgets('with a new best as well, it scrolls down to the buttons', (

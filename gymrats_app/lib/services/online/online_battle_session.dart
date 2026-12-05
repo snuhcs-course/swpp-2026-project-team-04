@@ -62,6 +62,7 @@ class OnlineBattleSession extends ChangeNotifier {
     this.character = CharacterRig.defaultId,
     this.exercise = ExerciseType.pushUp,
     this.allowInsecureLoopback = false,
+    this.friendId,
   });
   final Uri endpoint;
   final String accessToken;
@@ -78,6 +79,11 @@ class OnlineBattleSession extends ChangeNotifier {
   bool _sentLegacyAvatar = false;
   final ExerciseType exercise;
   final bool allowInsecureLoopback;
+
+  /// The friend's player id for a friend battle (P9), sent in `queue.join`'s
+  /// `friend_id`: the server then pairs this player only with that friend.
+  /// Null searches the main match. Set before [connect].
+  String? friendId;
 
   /// Far above any real score; a larger number on the wire is invalid.
   static const _maxGameScore = 1 << 30;
@@ -127,7 +133,50 @@ class OnlineBattleSession extends ChangeNotifier {
   PlayerGameScore? _myPreview;
   bool connected = false, opponentConnected = true;
   bool authenticationRejected = false;
+
+  /// The error when the same account connected elsewhere (close code 4001).
+  static const sameAccountError = '같은 계정이 다른 연결에서 사용 중이에요.';
   Set<String> readyPlayers = {};
+
+  /// Players whose setup camera is on, as the server reported them
+  /// (`match.setup_state`, P12).
+  Set<String> setupPlayers = {};
+
+  /// When the server cancels the match unless both are ready: set once both
+  /// setups are open; null before, and with an older server.
+  int? setupDeadlineMs;
+
+  /// Each player's setup time left as of [setupAtMs] (server time), and
+  /// whose time runs (2026-11-29: a ready player's time stops). Empty from
+  /// an older server.
+  Map<String, int> setupLeftMs = {};
+  Set<String> setupRunning = {};
+  int? setupAtMs;
+
+  /// The `match.setup` request sent, so the server's answer to it is known.
+  String? _setupRequest;
+
+  /// What the server was last told about the user's pose (`match.setup_ok`,
+  /// green or not); null before anything was sent.
+  bool? _setupOkSent;
+
+  /// The `match.setup_ok` requests sent, so their answers are known.
+  final _setupOkRequests = <String>{};
+
+  /// An older server does not know `match.setup_ok`: it is not sent again.
+  bool _setupOkUnsupported = false;
+
+  /// Errors to `match.setup` after which it is not sent again.
+  /// How long after a turned-down `match.setup` it may be sent again; the
+  /// camera reports the open setup on every frame.
+  static const setupRetryMs = 1000;
+  int _setupRetryAt = 0;
+
+  static const _setupAnswersToKeep = {
+    'UNKNOWN_TYPE',
+    'INVALID_STATE',
+    'MATCH_NOT_FOUND',
+  };
   PoseFrame? opponentFrame;
   Map<String, dynamic>? result;
   int get serverNow =>
@@ -157,6 +206,38 @@ class OnlineBattleSession extends ChangeNotifier {
       remainingMs > 0 &&
       !terminal;
   bool get canReady => connected && phase == OnlinePhase.preparing;
+
+  /// Whole seconds left of the user's own setup time while preparing; it
+  /// stands still while the user is ready. Null when it is not counting
+  /// (one setup not open yet, or after it). From an older server, the one
+  /// deadline for both.
+  int? get setupSecondsLeft => _setupSecondsOf(playerId);
+
+  /// The opponent's setup time left in whole seconds, as [setupSecondsLeft]
+  /// is the user's: while the user is ready, the match ends when it runs out.
+  int? get opponentSetupSecondsLeft => _setupSecondsOf(opponent?.id);
+
+  int? _setupSecondsOf(String? id) {
+    if (phase != OnlinePhase.preparing) return null;
+    final left = setupLeftMs[id];
+    final at = setupAtMs;
+    if (left != null && at != null) {
+      final now = setupRunning.contains(id) ? left - (serverNow - at) : left;
+      return (now / 1000).ceil().clamp(0, 60);
+    }
+    final deadline = setupDeadlineMs;
+    if (deadline == null) return null;
+    return ((deadline - serverNow) / 1000).ceil().clamp(0, 60);
+  }
+
+  /// The user's setup time stands still: they are ready (green).
+  bool get setupPaused =>
+      setupLeftMs.containsKey(playerId) && !setupRunning.contains(playerId);
+
+  /// Cancelled because the setup time ran out: nobody won or lost.
+  bool get setupTimedOut =>
+      phase == OnlinePhase.cancelled &&
+      result?['reason'] == battleSetupTimeoutReason;
 
   /// The user's share of the health bar, from 0 to 1.
   double get myBarShare => rules?.barShare(myScore - opponentScore) ?? .5;
@@ -198,6 +279,9 @@ class OnlineBattleSession extends ChangeNotifier {
     _message('queue.join', {
       'exercise': exercise == ExerciseType.squat ? 'squat' : 'push_up',
       'avatar_id': avatarId,
+      'friend_id': ?friendId,
+      // P10: the main match takes a simulated opponent after the wait.
+      if (friendId == null) 'accept_virtual': true,
     }),
   );
 
@@ -336,6 +420,8 @@ class OnlineBattleSession extends ChangeNotifier {
             readyPlayers = (p['ready_player_ids'] as List)
                 .cast<String>()
                 .toSet();
+          case 'match.setup_state':
+            _readSetup(p);
           case 'match.start':
             startAtMs = (p['start_at_ms'] as num).toInt();
             endAtMs = (p['end_at_ms'] as num).toInt();
@@ -405,7 +491,24 @@ class OnlineBattleSession extends ChangeNotifier {
       }
       if (type == 'error') {
         final code = p['code'];
-        if (code == 'REP_OUT_OF_ORDER') {
+        if (_setupOkRequests.remove(m['request_id'])) {
+          // An older server without it: the time stops at ready, as
+          // before. Anything else (the match ended, too many requests):
+          // the next change sends it again.
+          if (code == 'UNKNOWN_TYPE') {
+            _setupOkUnsupported = true;
+          } else {
+            _setupOkSent = null;
+          }
+        } else if (_setupRequest != null && m['request_id'] == _setupRequest) {
+          // An older server, which has no setup time, or a match that ended
+          // meanwhile: nothing to tell. Anything else (too many requests):
+          // the next setupOpened sends it again.
+          if (!_setupAnswersToKeep.contains(code)) {
+            _setupRequest = null;
+            _setupRetryAt = _clock.elapsedMilliseconds + setupRetryMs;
+          }
+        } else if (code == 'REP_OUT_OF_ORDER') {
           for (final message in _pending.values) {
             _send(message);
           }
@@ -453,6 +556,7 @@ class OnlineBattleSession extends ChangeNotifier {
       koLead: integer(p['ko_lead'], 1, _maxGameScore),
       // An older server does not announce Average, and refuses a rejected rep
       // that has a grade, so Average stays off with it.
+      kneeAverageEnabled: p['knee_average'] == true,
       averagePoints: p['average_points'] == null
           ? 0
           : integer(p['average_points'], 0, _maxGameScore),
@@ -508,6 +612,10 @@ class OnlineBattleSession extends ChangeNotifier {
     startAtMs = p['start_at_ms'] as int?;
     endAtMs = p['end_at_ms'] as int?;
     readyPlayers = (p['ready_player_ids'] as List).cast<String>().toSet();
+    _readSetup(p);
+    // The server has not got the user's open setup (lost with the old
+    // connection): the next setupOpened sends it again.
+    if (!setupPlayers.contains(playerId)) _setupRequest = null;
     final scores = object(p['scores']),
         mine = object(scores[playerId]),
         other = object(scores[opponent!.id]);
@@ -550,8 +658,55 @@ class OnlineBattleSession extends ChangeNotifier {
     }
   }
 
+  /// The setup's numbers in a server message; an older server sends none.
+  void _readSetup(Map<String, dynamic> p) {
+    if (p['setup_player_ids'] case final List ids) {
+      setupPlayers = ids.cast<String>().toSet();
+    }
+    final deadline = p['setup_deadline_ms'];
+    setupDeadlineMs = deadline == null
+        ? null
+        : integer(deadline, 0, 0x1fffffffffffff);
+    if (p['setup_left_ms'] case final Map left) {
+      setupLeftMs = {
+        for (final MapEntry(:key, :value) in left.entries)
+          key as String: integer(value, 0, 3600000),
+      };
+      setupRunning = switch (p['setup_running_ids']) {
+        final List ids => ids.cast<String>().toSet(),
+        _ => {},
+      };
+      setupAtMs = switch (p['setup_at_ms']) {
+        final int at => at,
+        _ => serverNow,
+      };
+    }
+  }
+
+  /// Tells the server the setup camera is on, once per match: the setup
+  /// time counts from both. Sent again only when the server has not got it
+  /// (a snapshot without the user, after a lost connection).
+  void setupOpened() {
+    if (!canReady || setupPlayers.contains(playerId)) return;
+    if (_setupRequest != null) return;
+    if (_clock.elapsedMilliseconds < _setupRetryAt) return;
+    _setupRequest = _rid();
+    _send(_message('match.setup', {}, requestId: _setupRequest));
+  }
+
   void ready(bool value) {
     if (canReady) _send(_message('match.ready', {'ready': value}));
+  }
+
+  /// Tells the server whether the user's pose is seen right (green), so
+  /// their setup time stops from that moment, before the hold that sends
+  /// [ready] (2026-11-29). Sent only when it changes.
+  void setupOk(bool ok) {
+    if (!canReady || _setupOkUnsupported || _setupOkSent == ok) return;
+    _setupOkSent = ok;
+    final request = _rid();
+    _setupOkRequests.add(request);
+    _send(_message('match.setup_ok', {'ok': ok}, requestId: request));
   }
 
   void publishPose(PoseFrame? frame) {
@@ -597,7 +752,12 @@ class OnlineBattleSession extends ChangeNotifier {
     if (rules case final rules?) {
       final preview = _myPreview ??= PlayerGameScore(rules);
       myLastScore =
-          preview.addRep(grade, Duration(milliseconds: elapsed)) ?? myLastScore;
+          preview.addRep(
+            grade,
+            Duration(milliseconds: elapsed),
+            kneePushup: rep.reason == RejectReason.kneesDown,
+          ) ??
+          myLastScore;
       _notify();
     }
   }
@@ -648,7 +808,7 @@ class OnlineBattleSession extends ChangeNotifier {
     ++_generation;
     if (old?.closeCode == 4001) {
       phase = OnlinePhase.failed;
-      error = '같은 계정이 다른 연결에서 사용 중이에요.';
+      error = sameAccountError;
     } else if (!terminal) {
       _scheduleReconnect();
     }

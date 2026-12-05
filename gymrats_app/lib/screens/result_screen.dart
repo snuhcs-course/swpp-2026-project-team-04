@@ -15,17 +15,24 @@ import '../models/game_score.dart';
 import '../models/match_record.dart';
 import '../models/matchup.dart';
 import '../services/feedback/feedback_stats.dart';
+import '../services/feedback/form_report_store.dart';
 import '../services/feedback/goal_store.dart';
+import '../services/feedback/report_metrics.dart';
+import '../services/rankings/rankings_repository.dart';
 import '../services/user/user_repository.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import '../viewmodels/character_viewmodel.dart';
 import '../viewmodels/coach_viewmodel.dart';
+import '../viewmodels/feedback_viewmodel.dart';
+import '../viewmodels/ranking_ladder_viewmodel.dart';
 import '../viewmodels/result_viewmodel.dart';
 import '../widgets/exit_dialog.dart';
 import '../widgets/result_cards.dart';
 import '../widgets/result_report.dart';
 import '../widgets/victory_overlay.dart';
 import '../widgets/victory_scene.dart';
+import 'arcade_flow.dart';
+import 'coach_screen.dart';
 
 /// The result report of a battle (BResult): how it ended, both scores, the
 /// user's reps, and the cards its values allow.
@@ -42,6 +49,11 @@ import '../widgets/victory_scene.dart';
 /// [ResultScreen.record] is a past battle's report, opened from 기록보관소
 /// ([reportTap]): the seat shows only the end look, system back returns to
 /// the archive, and 다시 대결 starts the new battle from home.
+///
+/// An arcade battle's report (P16 spec 13.4), opened over the arcade's
+/// result: no scene plays, 홈으로 and back return to the arcade's map, and
+/// 다시 대결 plays the stage again from its start. A past arcade battle's
+/// 다시 대결 opens the arcade's map.
 ///
 /// A battle with a form report gets the character card (A10; online and
 /// past battles too): the screen makes the talk's [CoachViewModel] once the
@@ -100,6 +112,8 @@ class ResultScreen extends StatefulWidget {
     ResultState state, {
     bool scored = true,
     ResultCoachEntry? coach,
+    FeedbackState? detail,
+    bool detailComparing = false,
   }) {
     final ready = state.history == ResultHistoryPhase.ready;
     final previous = state.previousBest;
@@ -124,6 +138,7 @@ class ResultScreen extends StatefulWidget {
       endedAt: state.endedAt,
       departure: state.departure,
       hasFeedback: state.form != null,
+      endedWithoutReport: state.endedWithoutReport,
       // Without a score of its own nothing will replace the placeholder.
       comparisonLoading: scored && state.history == ResultHistoryPhase.loading,
       // The first battle has no earlier best, so it is never a new one.
@@ -152,6 +167,36 @@ class ResultScreen extends StatefulWidget {
       // The tip is said in the talk's form step now (task.md W10
       // decision 4).
       coach: state.form == null ? null : coach,
+      // The detailed report's own numbers, from its view model (A20 spec 2).
+      detail: switch ((state.form, detail?.metrics)) {
+        (_?, final metrics?) => previewOf(
+          metrics,
+          detail!.history,
+          comparing: detailComparing,
+        ),
+        _ => null,
+      },
+    );
+  }
+
+  /// The preview card's numbers (A20 spec 2): what the detailed report
+  /// computes for [metrics] against [history], as it words them. The
+  /// changes are null without a recent mean, so the chips are left out.
+  static ResultDetailPreview previewOf(
+    ReportMetrics metrics,
+    ReportHistory history, {
+    bool comparing = false,
+  }) {
+    final accuracy = metrics.axes[ReportAxis.accuracy];
+    final meanReps = history.meanValidReps;
+    return ResultDetailPreview(
+      score: metrics.score,
+      scoreChange: history.scoreChange(metrics),
+      validReps: metrics.validReps,
+      repsChange: meanReps == null ? null : metrics.validReps - meanReps,
+      accuracy: accuracy == null ? null : (accuracy * 100).round(),
+      accuracyChange: history.axisChange(metrics, ReportAxis.accuracy),
+      comparing: comparing && !history.hasHistory,
     );
   }
 
@@ -226,12 +271,24 @@ class _ResultScreenState extends State<ResultScreen> {
   /// The talk about this battle, once its form report is in.
   CoachViewModel? _coach;
 
+  /// The detailed report's numbers for its preview card, once the form
+  /// report is in: the view model the report itself uses (A20 spec 2).
+  FeedbackViewModel? _detail;
+
+  /// Whether [_detail] has read the earlier battles: until then the
+  /// card keeps its chips' room.
+  bool _detailCompared = false;
+
   /// The talk's line count the card last showed: the card is redrawn only
   /// when it changes, not on every typed letter.
   int? _coachLines;
 
   /// Set once a leaving button is pressed, so a second tap does nothing.
   bool _leaving = false;
+
+  /// The weekly rank ladder of a ranked online battle just played (A15),
+  /// with the app's rankings; null for every other report.
+  RankingLadderViewModel? _ladder;
 
   /// The report's seat, to find where the scene ends.
   final _seatKey = GlobalKey();
@@ -263,15 +320,24 @@ class _ResultScreenState extends State<ResultScreen> {
                   listen: false,
                 ),
               ));
-    // A past report shows only the scene's end look.
-    if (record != null) _sceneOver = true;
-    _viewModel.addListener(_makeCoach);
+    // A past report shows only the scene's end look; an arcade report none
+    // (its clear or fail already did the same, P16 spec 13.4).
+    if (record != null || _arcade) _sceneOver = true;
+    final rankings = Provider.of<RankingsRepository?>(context, listen: false);
+    if (widget.result case final result?
+        when result.ranked && rankings != null) {
+      _ladder = RankingLadderViewModel.of(result, repository: rankings)..load();
+    }
+    _viewModel
+      ..addListener(_makeCoach)
+      ..addListener(_makeDetail);
     unawaited(
       _viewModel.load().whenComplete(() {
         if (mounted) setState(() => _formTried = true);
       }),
     );
     _makeCoach();
+    _makeDetail();
   }
 
   /// Whether the past battle's form report has been asked for and has come
@@ -317,6 +383,28 @@ class _ResultScreenState extends State<ResultScreen> {
     matchId: widget.record?.id,
   );
 
+  /// Makes the detailed report's view model once the form report is in,
+  /// on the same kept battles and body weight the report reads.
+  void _makeDetail() {
+    final form = _viewModel.state.form;
+    if (_detail != null || form == null || !mounted) return;
+    final detail = FeedbackViewModel.fromReport(
+      form,
+      phoneReports: Provider.of<FormReportStore?>(context, listen: false),
+      profiles: Provider.of<UserRepository?>(context, listen: false),
+    );
+    _detail = detail..addListener(_onDetailChanged);
+    unawaited(
+      detail.load().whenComplete(() {
+        if (mounted) setState(() => _detailCompared = true);
+      }),
+    );
+  }
+
+  void _onDetailChanged() {
+    if (mounted) setState(() {});
+  }
+
   void _onCoachChanged() {
     final lines = _coach?.lineCount;
     if (!mounted || lines == _coachLines) return;
@@ -354,10 +442,15 @@ class _ResultScreenState extends State<ResultScreen> {
   void dispose() {
     _viewModel
       ..removeListener(_makeCoach)
+      ..removeListener(_makeDetail)
+      ..dispose();
+    _detail
+      ?..removeListener(_onDetailChanged)
       ..dispose();
     _coach
       ?..removeListener(_onCoachChanged)
       ..dispose();
+    _ladder?.dispose();
     super.dispose();
   }
 
@@ -369,17 +462,41 @@ class _ResultScreenState extends State<ResultScreen> {
     navigate();
   }
 
-  void _goHome() => _leaveOnce(() => popToHome(context));
+  /// Whether this is an arcade battle just played.
+  bool get _arcade => widget.result?.matchup.opponent.isArcade ?? false;
+
+  void _goHome() => _leaveOnce(
+    () => _arcade ? ArcadeFlow.leave(context) : popToHome(context),
+  );
 
   /// The talk, from its first line or ([atGoal], 건너뛰기) at the goal
-  /// question. Opens on top, so back and 리포트로 come here again.
+  /// question. Opens on top, so back and 돌아가기 come here again; 상세
+  /// 리포트로 puts this battle's report in its place, so back from the
+  /// report comes here too (P15).
   void _openCoach({required bool atGoal}) {
     final coach = _coach;
     if (_leaving || coach == null || coach.lineCount == null) return;
     coach
       ..setInstant(MediaQuery.disableAnimationsOf(context))
       ..start(atGoal: atGoal);
-    Navigator.pushNamed(context, GymRatsApp.coachRoute, arguments: coach);
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: GymRatsApp.coachRoute, arguments: coach),
+        builder: (_) =>
+            CoachScreen(viewModel: coach, onReport: _reportFromCoach),
+      ),
+    );
+  }
+
+  /// 상세 리포트로 in the talk: the report takes the talk's place.
+  void _reportFromCoach() {
+    if (_leaving) return;
+    Navigator.pushReplacementNamed(
+      context,
+      GymRatsApp.feedbackRoute,
+      arguments: _viewModel.state.form,
+    );
   }
 
   /// Opens on top, so back comes here again. Not one of the leaving buttons.
@@ -398,6 +515,18 @@ class _ResultScreenState extends State<ResultScreen> {
   /// any battle does, so 기록보관소 is not left under it.
   void _matchAgain() => _leaveOnce(() {
     final state = _viewModel.state;
+    if (widget.result?.matchup.opponent.arcadeStage case final stage?) {
+      ArcadeFlow.replay(context, stage);
+      return;
+    }
+    if (widget.record != null && Opponent.isArcadeName(state.opponentName)) {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        GymRatsApp.arcadeRoute,
+        (below) => below.isFirst,
+      );
+      return;
+    }
     final rematch = ResultScreen.rematchOf(state);
     final (route, argument) = rematch != null
         ? (GymRatsApp.matchingRoute, rematch as Object)
@@ -437,6 +566,14 @@ class _ResultScreenState extends State<ResultScreen> {
     return Stack(
       fit: StackFit.expand,
       children: [
+        // An arcade report's back goes to the arcade's map (P16 spec 13.4).
+        PopScope<Object?>(
+          canPop: !_arcade,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _goHome();
+          },
+          child: const SizedBox.shrink(),
+        ),
         NotificationListener<ScrollNotification>(
           onNotification: (_) {
             _findSeatLater();
@@ -455,6 +592,8 @@ class _ResultScreenState extends State<ResultScreen> {
                     final coach? => ResultScreen.coachEntryOf(coach),
                     null => null,
                   },
+                  detail: _detail?.state,
+                  detailComparing: !_detailCompared,
                 ),
                 onGoHome: _goHome,
                 onRematch: _matchAgain,
@@ -466,7 +605,11 @@ class _ResultScreenState extends State<ResultScreen> {
                   key: _seatKey,
                   child: playing || character == null
                       ? const SizedBox.expand()
-                      : VictorySeat(result: scene, characterId: character),
+                      : VictorySeat(
+                          result: scene,
+                          characterId: character,
+                          ladder: _ladder,
+                        ),
                 ),
               ),
             ),
@@ -478,6 +621,8 @@ class _ResultScreenState extends State<ResultScreen> {
             characterId: character,
             seat: seat,
             onEnd: _endScene,
+            opponent: widget.result?.matchup.opponent,
+            ladder: _ladder,
           ),
       ],
     );

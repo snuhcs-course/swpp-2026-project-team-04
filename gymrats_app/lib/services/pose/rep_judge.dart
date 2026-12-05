@@ -354,8 +354,25 @@ class RepUpdate {
 /// usually hidden, so knees, belly, and an upright body are judged only in
 /// attempts where those parts were seen. Otherwise the rep stands.
 class RepJudge {
+  /// The selected battle policy, with explicit build overrides for comparison.
+  /// The regular constructor keeps the historical replay defaults.
+  factory RepJudge.forBattle({RepClock? clock}) => RepJudge(
+    clock: clock,
+    requireBattleDepth: true,
+    useMlp: const bool.fromEnvironment('PUSHUP_MLP', defaultValue: true),
+    useFrameKnee: const bool.fromEnvironment(
+      'PUSHUP_FRAME_KNEE',
+      defaultValue: true,
+    ),
+    retainLegacyKnee: const bool.fromEnvironment(
+      'PUSHUP_RETAIN_LEGACY_KNEE',
+      defaultValue: true,
+    ),
+  );
+
   RepJudge({
     this.config = const RepJudgeConfig(),
+    this.requireBattleDepth = false,
     RepClock? clock,
     bool useMlp = const bool.fromEnvironment('PUSHUP_MLP'),
     this.useKneeForest = const bool.fromEnvironment('PUSHUP_KNEE_FOREST'),
@@ -363,6 +380,9 @@ class RepJudge {
       'PUSHUP_FRAME_KNEE',
       // Pending confirmed Iteration4 per-rep labels and on/off benefit review.
       defaultValue: false,
+    ),
+    this.retainLegacyKnee = const bool.fromEnvironment(
+      'PUSHUP_RETAIN_LEGACY_KNEE',
     ),
     KneeFrameClassifier? kneeClassifier,
   }) : useMlp = useMlp || useKneeForest,
@@ -378,6 +398,14 @@ class RepJudge {
 
   /// Applies the per-frame evidence to completed reps in comparison builds.
   final bool useFrameKnee;
+
+  /// Retains the existing MLP knee veto alongside frame-knee evidence.
+  /// Only affects builds that enable both MLP and frame-knee.
+  final bool retainLegacyKnee;
+
+  final bool requireBattleDepth;
+
+  bool get _useUnifiedKnee => useFrameKnee && !(useMlp && retainLegacyKnee);
   final KneeFrameClassifier _kneeClassifier;
   final _frameKneeEvidence = KneeAttemptEvidence();
   Duration? _frameKneeAt;
@@ -563,7 +591,12 @@ class RepJudge {
       // A very short proposal may open and close on this same frame.
       _frameKneeEvidence.begin(touchingBefore: touchingBefore);
       final touching = _frameKneeEvidence.finish();
-      if (useFrameKnee && touching && event.valid) {
+      final kneeEligible =
+          event.valid ||
+          (requireBattleDepth &&
+              event.reason == RejectReason.insufficientDepth &&
+              (event.maxDepth != null || event.minElbowAngle != null));
+      if (useFrameKnee && touching && kneeEligible) {
         event = RepEvent(
           index: event.index,
           at: event.at,
@@ -633,7 +666,7 @@ class RepJudge {
                     : 165,
               ),
           lockoutAngle: config.lockoutArmAngle,
-          kneeSupport: useFrameKnee
+          kneeSupport: _useUnifiedKnee
               ? _frameKneeEvidence.matchesCompletedAttempt
               : null,
         );
@@ -652,7 +685,7 @@ class RepJudge {
               PushupPhoneBand.unknown => null,
             },
           );
-    if (useFrameKnee &&
+    if (_useUnifiedKnee &&
         spanReason == RejectReason.kneesDown &&
         !_frameKneeEvidence.matchesCompletedAttempt) {
       // A projected span cannot independently establish floor contact.
@@ -690,7 +723,7 @@ class RepJudge {
     }
     _mlpLastAt = now;
     _mlpHistory.add(frame, now);
-    if (useKneeForest) _kneeHistory.add(frame, now);
+    _kneeHistory.add(frame, now);
     // The proposal model was trained with this earlier head/short-cycle
     // counter as one input. The newer binary calibration is a separate model.
     final primaryStarted = openPrimaryAttempt;
@@ -704,7 +737,7 @@ class RepJudge {
     if (proposal == null) return RepUpdate(snapshot: primary.snapshot);
     final features = _mlpHistory.featuresForProposal(now);
     final probability = PushupMlpModel.normalProbability(features);
-    final kneesDown = useFrameKnee
+    final kneesDown = _useUnifiedKnee
         ? false
         : useKneeForest
         ? (KneeForestClassifier.kneeProbability(
@@ -713,17 +746,32 @@ class RepJudge {
                   0) >
               .5
         : PushupKneeModel.rejects(features);
-    final valid = probability > .5 && !kneesDown;
     final previous = primary.event;
+    final measured = _kneeHistory.measurements(
+      proposal.start,
+      now,
+      config.minLikelihood,
+    );
+    final depth = previous?.maxDepth ?? measured.depth;
+    final elbow = previous?.minElbowAngle ?? measured.elbow;
+    final enoughDepth =
+        !requireBattleDepth || (depth != null && depth >= config.bottomDepth);
+    final valid = probability > .5 && !kneesDown && enoughDepth;
     var fallbackReason =
         previous?.reason ?? _cheat() ?? RejectReason.insufficientDepth;
-    if ((useKneeForest || useFrameKnee) &&
+    if ((useKneeForest || _useUnifiedKnee) &&
+        fallbackReason == RejectReason.kneesDown) {
+      fallbackReason = RejectReason.insufficientDepth;
+    }
+    if (requireBattleDepth &&
+        depth == null &&
+        elbow == null &&
         fallbackReason == RejectReason.kneesDown) {
       fallbackReason = RejectReason.insufficientDepth;
     }
     final reason = valid
         ? null
-        : kneesDown
+        : kneesDown && (!requireBattleDepth || depth != null || elbow != null)
         ? RejectReason.kneesDown
         : fallbackReason;
     return RepUpdate(
@@ -733,8 +781,8 @@ class RepJudge {
         at: now,
         valid: valid,
         reason: reason,
-        maxDepth: previous?.maxDepth,
-        minElbowAngle: previous?.minElbowAngle,
+        maxDepth: depth,
+        minElbowAngle: elbow,
         maxTilt: previous?.maxTilt,
         descent: previous?.descent,
       ),
@@ -830,7 +878,7 @@ class RepJudge {
         elbow,
         raw,
         _nextIndex,
-        kneeSupport: useFrameKnee
+        kneeSupport: _useUnifiedKnee
             ? _frameKneeEvidence.matchesCompletedAttempt
             : null,
       );
@@ -1156,7 +1204,7 @@ class RepJudge {
   /// consecutive frames, either folded or sitting next to the hands, or the
   /// hips sat back in a kneeling bow.
   bool _kneesDown() {
-    if (useFrameKnee) return _frameKneeEvidence.matchesCompletedAttempt;
+    if (_useUnifiedKnee) return _frameKneeEvidence.matchesCompletedAttempt;
     final frames = config.minCheatFrames;
     return _kneesLatched ||
         _kneeBentFrames >= frames ||

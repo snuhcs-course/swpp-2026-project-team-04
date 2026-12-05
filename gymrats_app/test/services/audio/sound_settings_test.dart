@@ -69,28 +69,6 @@ void main() {
     });
   });
 
-  group('voice switch', () {
-    test('on unless given; changes alone and tells the listeners once', () {
-      final settings = SoundSettings(store: MemorySoundSettingsStore());
-      expect(settings.voiceEnabled, isTrue);
-      expect(
-        SoundSettings(
-          store: MemorySoundSettingsStore(),
-          voiceEnabled: false,
-        ).voiceEnabled,
-        isFalse,
-      );
-      var calls = 0;
-      settings
-        ..addListener(() => calls++)
-        ..setVoiceEnabled(false)
-        ..setVoiceEnabled(false);
-      expect(settings.voiceEnabled, isFalse);
-      expect(settings.enabled, isTrue, reason: 'the sound switch stays');
-      expect(calls, 1);
-    });
-  });
-
   group('SecureSoundSettingsStore', () {
     test('nothing saved means on; only a saved "false" means off', () async {
       FlutterSecureStorage.setMockInitialValues({});

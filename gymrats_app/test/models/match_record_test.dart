@@ -45,6 +45,7 @@ void main() {
   test('bot or online is unknown unless the server said', () {
     expect(record(1, 2).isOnline, isNull);
     expect(record(1, 2).opponentLeft, isFalse);
+    expect(record(1, 2).endedEarly, isFalse);
     const online = MatchRecord(
       exercise: ExerciseType.squat,
       opponentName: '우현',

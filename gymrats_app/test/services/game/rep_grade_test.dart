@@ -53,10 +53,16 @@ void main() {
       expect(grade(gameRep(3, reason: _goLower)), isNull);
     });
 
-    test('another reason is nothing', () {
+    test('a completed knee push-up earns zero even in fever', () {
       final rep = gameRep(3, reason: RejectReason.kneesDown, minElbowAngle: 90);
-      expect(battleRules.earnsAverage(rep), isFalse);
       expect(grade(rep), isNull);
+      final player = PlayerGameScore();
+      player.addValid(GameGrade.good, const Duration(seconds: 20));
+      final before = player.points;
+      expect(player.addRep(grade(rep), const Duration(seconds: 21)), isNull);
+      expect(player.points, before);
+      expect(player.combo, 0);
+      expect(player.validReps, 1);
     });
 
     test('with Average off it is nothing too', () {

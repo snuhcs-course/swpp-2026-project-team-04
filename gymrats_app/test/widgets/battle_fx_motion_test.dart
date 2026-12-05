@@ -10,6 +10,7 @@ import 'package:gymrats_app/models/game_score.dart';
 import 'package:gymrats_app/models/rep_event.dart';
 import 'package:gymrats_app/widgets/battle_fx_motion.dart';
 import 'package:gymrats_app/widgets/battle_stage_model.dart';
+import 'package:gymrats_app/widgets/character_idle_rig.dart';
 
 /// The design prototype's own output (FxA, spec v2.2), sampled at fixed
 /// times: 18 scenarios, 248 samples. `t` counts from the scenario's event;
@@ -1166,6 +1167,14 @@ void main() {
       expect((points.textSize, points.top, points.dx), (104, 152, 34));
     });
 
+    test('a good rep clears the preceding rejection immediately', () {
+      final fx = BattleFxTimeline()
+        ..rep(_rep(BattleSide.me, null, reason: RejectReason.armsStraight), 0);
+      expect(fx.frame(200).sign, isNotNull);
+      fx.rep(_good(BattleSide.me), 300);
+      expect(fx.frame(301).sign, isNull);
+    });
+
     test('an average rep: amber AVERAGE, then a smaller amber +5', () {
       final fx = BattleFxTimeline()
         ..rep(
@@ -1248,18 +1257,25 @@ void main() {
       expect(texts(both, 520), ['+10']);
     });
 
-    test('a miss takes the same side\'s word and points down at once and '
-        'shows its own MISS; a second miss replaces the first', () {
-      final fx = BattleFxTimeline()..rep(_good(BattleSide.me), 0);
-      expect(texts(fx, 599), ['+10']);
-      fx.rep(_rep(BattleSide.me, null, reason: RejectReason.kneesDown), 600);
-      expect(texts(fx, 600), isEmpty);
-      expect(texts(fx, 720), ['MISS']);
-      fx.rep(_rep(BattleSide.me, null, reason: RejectReason.phoneMoved), 1600);
-      expect(texts(fx, 1600), isEmpty);
-      expect(texts(fx, 1720), ['MISS']);
-      expect(fx.frame(1720).banners.single.scaleY, lessThan(1));
-    });
+    test(
+      'a knee rejection replaces the last score with MISS +0 and an ordinary '
+      'miss still gets its banner',
+      () {
+        final fx = BattleFxTimeline()..rep(_good(BattleSide.me), 0);
+        expect(texts(fx, 599), ['+10']);
+        fx.rep(_rep(BattleSide.me, null, reason: RejectReason.kneesDown), 600);
+        expect(texts(fx, 600), isEmpty);
+        expect(texts(fx, 720), ['MISS +0']);
+        expect(fx.frame(720).sign!.text, '무릎 떼기');
+        fx.rep(
+          _rep(BattleSide.me, null, reason: RejectReason.phoneMoved),
+          1600,
+        );
+        expect(texts(fx, 1600), isEmpty);
+        expect(texts(fx, 1720), ['MISS']);
+        expect(fx.frame(1720).banners.single.scaleY, lessThan(1));
+      },
+    );
 
     test('a time-up or a player leaving lets the bands play out; only a '
         'knockout clears them', () {
@@ -1979,7 +1995,7 @@ void main() {
 
     test('a blow that lands takes the same side\'s MISS away', () {
       final fx = BattleFxTimeline()
-        ..rep(_rep(BattleSide.me, null, reason: RejectReason.kneesDown), 0);
+        ..rep(_rep(BattleSide.me, null, reason: RejectReason.bellyDown), 0);
       expect(fx.frame(300).banners.map((b) => b.text), ['MISS']);
       fx.rep(_good(BattleSide.me), 300);
       // Gone at once, before the blow's own word comes up.
@@ -1989,7 +2005,7 @@ void main() {
 
     test('two MISS bands show at once, one on each side, mine drawn last', () {
       final fx = BattleFxTimeline()
-        ..rep(_rep(BattleSide.me, null, reason: RejectReason.kneesDown), 0)
+        ..rep(_rep(BattleSide.me, null, reason: RejectReason.bellyDown), 0)
         ..rep(_rep(BattleSide.opponent, null), 50);
       final misses = fx.frame(400).banners;
       expect(misses.map((b) => b.text), ['MISS', 'MISS']);
@@ -2602,6 +2618,116 @@ void main() {
     });
   });
 
+  group('the idle motions of the parts (A18 spec 2)', () {
+    final rig = CharacterRig.standard;
+    final parts = CharacterIdleRig.standard;
+
+    /// The app's cast for [me] against [opponent], with the stage motions of
+    /// the parts.
+    BattleFxCast cast(String me, String opponent) => BattleFxCast(
+      meIdle: rig.art(me).idleMotion,
+      opponentIdle: rig.art(opponent).idleMotion,
+      meIdleParts: parts.motionOf(me, IdleKind.stage),
+      opponentIdleParts: parts.motionOf(opponent, IdleKind.stage),
+      opponentIdleOffsetMs: rig.idleOpponentOffsetMs,
+      hitStarDx: rig.hitStarDx,
+      hitStarUp: rig.hitStarUp,
+    );
+
+    List<double> torso(CharacterIdlePose pose) => [
+      for (final move in pose.pose.transform('torso')) ...move.values,
+    ];
+
+    test('in the idle pose the parts move by the stage motion, the '
+        "opponent's 230 ms later, and the whole picture stays on its feet", () {
+      final fx = BattleFxTimeline()..cast = cast('mouse', 'kangaroo');
+      final mouse = parts.motionOf('mouse', IdleKind.stage)!;
+      final kangaroo = parts.motionOf('kangaroo', IdleKind.stage)!;
+      for (final t in [0.0, 150.0, 333.0, 1777.0]) {
+        final frame = fx.frame(t);
+        expect(torso(frame.me.idle!), torso(mouse.frameAt(t)));
+        expect(torso(frame.opponent.idle!), torso(kangaroo.frameAt(t + 230)));
+        for (final f in [frame.me, frame.opponent]) {
+          expect(f.footY, BattleFx.groundY, reason: '$t');
+          expect(f.rotation, 0, reason: '$t');
+          expect(f.scaleX.abs(), 1, reason: '$t');
+          expect(f.scaleY, 1, reason: '$t');
+        }
+      }
+    });
+
+    test('a character without them (물렁범) moves the whole picture as before '
+        'and draws the rig\'s idle pose', () {
+      final fx = BattleFxTimeline()..cast = cast('bear', 'seal');
+      const t = 300.0;
+      final frame = fx.frame(t);
+      expect(frame.opponent.idle, isNull);
+      final breath = math.sin(2 * math.pi * (t + 230) / 1100);
+      expect(frame.opponent.scaleY, closeTo(1 + 0.03 * breath, 1e-12));
+      expect(frame.me.idle, isNotNull);
+      expect(frame.me.scaleY, 1);
+    });
+
+    test('the attack and the hit draw the rig\'s poses where they did', () {
+      final plain = BattleFxTimeline()..rep(_good(BattleSide.me), 1000);
+      final drawn = BattleFxTimeline()
+        ..cast = cast('kangaroo', 'penguin')
+        ..rep(_good(BattleSide.me), 1000);
+      for (final now in [1080.0, 1200.0]) {
+        final a = plain.frame(now);
+        final b = drawn.frame(now);
+        expect(b.me.pose, BattlePose.attack);
+        expect(b.opponent.pose, BattlePose.hit);
+        for (final (x, y) in [(a.me, b.me), (a.opponent, b.opponent)]) {
+          expect(y.idle, isNull, reason: '$now');
+          expect(
+            (y.footX, y.footY, y.rotation, y.scaleX, y.scaleY),
+            (x.footX, x.footY, x.rotation, x.scaleX, x.scaleY),
+            reason: '$now',
+          );
+        }
+      }
+      expect(drawn.frame(3000).me.idle, isNotNull);
+    });
+
+    test('while I am about to lose the danger sway still turns me', () {
+      final fx = BattleFxTimeline()
+        ..cast = cast('mouse', 'bear')
+        ..danger = true;
+      const t = 500.0;
+      final me = fx.frame(t).me;
+      expect(me.rotation, closeTo(-7 + math.sin(t / 85) * 6, 1e-9));
+      expect(me.idle, isNotNull);
+    });
+
+    test('with reduced motion they stand in the rest pose', () {
+      final fx = BattleFxTimeline()..cast = cast('mouse', 'penguin');
+      final frame = fx.frame(300, reducedMotion: true);
+      expect(
+        frame.me.idle,
+        same(parts.motionOf('mouse', IdleKind.stage)!.rest),
+      );
+      expect(
+        frame.opponent.idle,
+        same(parts.motionOf('penguin', IdleKind.stage)!.rest),
+      );
+    });
+
+    test('idlePoseAt and partsOf give each side its own', () {
+      final c = cast('bear', 'seal');
+      expect(
+        c.partsOf(BattleSide.me),
+        same(parts.motionOf('bear', IdleKind.stage)),
+      );
+      expect(c.partsOf(BattleSide.opponent), isNull);
+      expect(c.idlePoseAt(BattleSide.opponent, 100), isNull);
+      expect(
+        c.idlePoseAt(BattleSide.me, 100, still: true),
+        same(parts.motionOf('bear', IdleKind.stage)!.rest),
+      );
+    });
+  });
+
   group("the goal band, '목표 달성!' (A11 spec 5)", () {
     const reach = BattleStageEvent(
       side: BattleSide.me,
@@ -2771,14 +2897,12 @@ void main() {
       expect(fx.frame(100).cameraFrame, isNull);
     });
 
-    test('the next rep of mine replaces it at once, even while the sign '
-        'stays up', () {
+    test('the next rep of mine replaces it at once, and clears the sign', () {
       final fx = BattleFxTimeline()
         ..rep(rejected(), 0)
         ..rep(_good(BattleSide.me), 300);
       expect(fx.frame(300).cameraFrame, BattleFxCameraFrame.good);
-      // The sign of the rep before is still up, the frame is the new rep's.
-      expect(fx.frame(400).sign, isNotNull);
+      expect(fx.frame(400).sign, isNull);
       fx.rep(average(), 500);
       expect(fx.frame(500).cameraFrame, BattleFxCameraFrame.average);
     });

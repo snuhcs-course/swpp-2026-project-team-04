@@ -5,10 +5,14 @@ import 'dart:io';
 import 'dart:math';
 
 import '../../gymrats_app/lib/models/battle_rules.dart';
+import '../../gymrats_app/lib/models/character_rig.dart';
 import '../../gymrats_app/lib/models/game_score.dart';
 import '../../gymrats_app/lib/services/game/player_game_score.dart';
 import '../../gymrats_app/lib/shared/battle_protocol.dart';
 import 'result_store.dart';
+import 'simulated_names.dart';
+import 'simulated_player.dart';
+import 'skill_matchmaker.dart';
 
 String _signature(dynamic value) {
   dynamic canonical(dynamic v) {
@@ -30,19 +34,60 @@ class BattleIdentity {
 
 typedef BattleAuthenticator = FutureOr<BattleIdentity?> Function(String token);
 
+/// Writes one frame if the peer is still connected. The socket listener owns
+/// disconnect and reconnect handling, including when a write loses the race.
+void sendBattleFrame(WebSocket? socket, Map<String, dynamic> message) {
+  if (socket == null || socket.readyState != WebSocket.open) return;
+  final frame = jsonEncode(message);
+  try {
+    socket.add(frame);
+  } on StateError {
+    // The outgoing sink can be closed before readyState reflects the close.
+    return;
+  } on IOException {
+    // The transport lost the peer before the frame could be written.
+    return;
+  }
+}
+
 class _Player {
   _Player(this.identity);
   final BattleIdentity identity;
   WebSocket? socket;
   _Match? match;
+
   /// What the player sent in `avatar_id` (W3: their character id),
   /// passed on as it came; null when they sent none.
   String? avatar;
   String exercise = 'push_up';
+
+  /// The friend this player waits for (`friend_id`, P9); null in the main
+  /// queue.
+  String? friend;
   bool queued = false;
+
+  /// Whether the player takes a simulated opponent after [BattleServer.
+  /// virtualAfterMs] in the main queue (P10, `accept_virtual`); an older
+  /// app does not ask and keeps waiting.
+  bool acceptVirtual = false;
+
+  /// When the player's latest `queue.join` was accepted.
+  int queuedAt = 0;
   int lastHeartbeat = 0, rateAt = 0, controls = 0, poseAt = -1000;
   final requests =
       <String, ({String signature, Map<String, dynamic> response})>{};
+}
+
+/// A simulated player in a match (P10): when it opens its setup and gets
+/// ready, and the reps it makes, played by the server's ticks.
+class _Simulation {
+  _Simulation(this.player, this.reps, this.setupAt, this.readyAt);
+  final _Player player;
+  final List<Map<String, dynamic>> reps;
+  final int setupAt, readyAt;
+
+  /// The index in [reps] of the next rep to make.
+  int next = 0;
 }
 
 class _Match {
@@ -60,6 +105,32 @@ class _Match {
   final List<Map<String, dynamic>> roster;
   final int created, readyDeadline;
   final ready = <String>{};
+
+  /// Players whose setup camera is on (`match.setup`); once both are,
+  /// each player's setup time counts ([setupLeft]).
+  final setupOpen = <String>{};
+
+  /// From both setups open: each player's setup time left, in ms, as of
+  /// [setupRunningSince] for those whose time runs. A ready player's time
+  /// stops; it runs again when they are no longer ready (2026-11-29).
+  final setupLeft = <String, int>{};
+  final setupRunningSince = <String, int>{};
+
+  /// Players whose phone sees their pose right (green, `match.setup_ok`),
+  /// before the hold that sends ready: their setup time stops too.
+  final setupGreen = <String>{};
+
+  /// When the first running setup time ends; null while none runs or
+  /// before both setups are open.
+  int? setupDeadline;
+
+  /// From both setups open, the latest the match may still be preparing,
+  /// whatever the paused clocks say ([BattleServer.setupLimitMs]).
+  int? setupLimit;
+
+  /// Whether both setups are open, so the setup time, not the ready time,
+  /// ends the match before its start.
+  bool get setupStarted => setupLeft.isNotEmpty;
   final scores = <String, List<int>>{};
   final games = <String, PlayerGameScore>{};
   final reps = <String, Map<int, Map<String, dynamic>>>{};
@@ -69,6 +140,12 @@ class _Match {
   String status = 'preparing';
   int? start, end, ended;
   Map<String, dynamic>? result;
+
+  /// The simulated player of this match, if it has one (P10).
+  _Simulation? simulation;
+
+  /// A KO landed and the match is about to finish: no rep counts after it.
+  bool koLanded = false;
   bool get terminal => {'finished', 'cancelled', 'void'}.contains(status);
 }
 
@@ -80,11 +157,28 @@ class BattleServer {
     int? durationMs,
     this.countdownMs = 3000,
     this.readyTimeoutMs = 60000,
+    int? setupTimeoutMs,
+    this.tickMs = 50,
     this.reconnectMs = 10000,
     this.heartbeatTimeoutMs = 15000,
     this.results,
+    BattleTelemetry? telemetry,
+    SkillSource? skills,
+    int? virtualAfterMs,
+    this.skillRefreshMs = 300000,
+    Random? simulationRandom,
+    this.simulatedSetupMs = (4000, 7000),
+    this.simulatedReadyMs = (3000, 6000),
     this.rules = battleRules,
-  }) : durationMs = durationMs ?? battleDuration.inMilliseconds;
+  }) : _telemetry =
+           telemetry ??
+           (results is BattleTelemetry ? results as BattleTelemetry : null),
+       _skillSource =
+           skills ?? (results is SkillSource ? results as SkillSource : null),
+       virtualAfterMs = virtualAfterMs ?? battleVirtualWait.inMilliseconds,
+       _simulationRandom = simulationRandom ?? Random(),
+       durationMs = durationMs ?? battleDuration.inMilliseconds,
+       setupTimeoutMs = setupTimeoutMs ?? battleSetupTimeout.inMilliseconds;
   final BattleAuthenticator authenticate;
 
   /// The game the server scores: the same code and numbers as the app.
@@ -92,11 +186,57 @@ class BattleServer {
 
   /// P11 storage; null keeps results in memory only (local tests, dev).
   final BattleResultStore? results;
+
+  /// P17: where each match's end is recorded as `battle_finished`; the P11
+  /// store by default, null to record nothing.
+  final BattleTelemetry? _telemetry;
+
+  /// P10: the recent battles the skill estimates are taken from; the P11
+  /// store by default, null to give every player the default estimate.
+  final SkillSource? _skillSource;
+
+  /// P10: how long a player who accepts it waits in the main queue for a
+  /// real player before a simulated one is assigned.
+  final int virtualAfterMs;
+
+  /// P10: how often the estimates are read again, so AI battles the phones
+  /// saved count too.
+  final int skillRefreshMs;
+  SkillIndex _skills = SkillIndex.empty();
+  int? _skillsReadAt;
+  bool _readingSkills = false;
+
+  /// The estimates the simulated opponents are chosen by.
+  SkillIndex get skills => _skills;
+
+  /// P10: a simulated player opens its setup this long (at least, at most,
+  /// in ms) after the match is found, as a person takes the warning and the
+  /// countdown, and is ready this long after that.
+  final (int, int) simulatedSetupMs, simulatedReadyMs;
+  final Random _simulationRandom;
+
+  int _between((int, int) range) =>
+      range.$1 + _simulationRandom.nextInt(range.$2 - range.$1 + 1);
   final int durationMs,
       countdownMs,
       readyTimeoutMs,
       reconnectMs,
       heartbeatTimeoutMs;
+
+  /// From both setups open to both ready (P12). [readyTimeoutMs], from
+  /// `match.found`, still bounds a match whose setup never opens (an older
+  /// app, a camera that never starts).
+  final int setupTimeoutMs;
+
+  /// The server's own bound on the setup, from both setups open: three
+  /// setup times (90 s). Each player's running time is at most one setup
+  /// time, so only clocks that stay paused without the match starting (a
+  /// green or ready player whose phone never moves on) reach it.
+  int get setupLimitMs => 3 * setupTimeoutMs;
+
+  /// How often deadlines are checked; tests make it long to see that a
+  /// late request is turned down without waiting for a check.
+  final int tickMs;
   final _clock = Stopwatch()..start();
   final int _epoch = DateTime.now().millisecondsSinceEpoch;
   final _random = Random.secure();
@@ -128,12 +268,32 @@ class BattleServer {
         );
       } catch (_) {}
     }
+    // Not awaited: players can join meanwhile, at the default estimate.
+    unawaited(_readSkills());
     _http = await HttpServer.bind(
       address ?? InternetAddress.loopbackIPv4,
       port,
     );
     _http!.listen((request) => unawaited(_upgrade(request)));
-    _timer = Timer.periodic(const Duration(milliseconds: 50), (_) => _tick());
+    _timer = Timer.periodic(Duration(milliseconds: tickMs), (_) => _tick());
+  }
+
+  /// Reads the estimates again; a failure keeps the ones there are.
+  Future<void> _readSkills() async {
+    final source = _skillSource;
+    if (source == null || _readingSkills) return;
+    _readingSkills = true;
+    try {
+      final records = await source.loadSkills().timeout(
+        const Duration(seconds: 10),
+      );
+      _skills = SkillIndex.build(records);
+    } catch (_) {
+      // Kept as they were; read again at the next refresh.
+    } finally {
+      _skillsReadAt = now;
+      _readingSkills = false;
+    }
   }
 
   Future<void> _upgrade(HttpRequest request) async {
@@ -217,19 +377,14 @@ class BattleServer {
     if (matchId ?? p.match?.id case final id?) 'match_id': id,
     'payload': payload,
   };
-  void _raw(_Player p, Map<String, dynamic> message) {
-    if (p.socket?.readyState == WebSocket.open)
-      p.socket!.add(jsonEncode(message));
-  }
-
   void _send(
     _Player p,
     String type,
     Map<String, dynamic> payload, {
     String? requestId,
     String? matchId,
-  }) => _raw(
-    p,
+  }) => sendBattleFrame(
+    p.socket,
     _envelope(p, type, payload, requestId: requestId, matchId: matchId),
   );
   void _broadcast(_Match m, String type, Map<String, dynamic> payload) {
@@ -275,14 +430,14 @@ class BattleServer {
       final signature = _signature(message);
       if (player.requests[requestId] case final old?) {
         if (old.signature != signature) invalid('REQUEST_ID_REUSED');
-        _raw(player, old.response);
+        sendBattleFrame(socket, old.response);
         return;
       }
       final response = _command(player, type, payload, message, requestId);
       if (type != 'session.ping' && type != 'clock.sync') {
         player.requests[requestId] = (signature: signature, response: response);
       }
-      _raw(player, response);
+      sendBattleFrame(socket, response);
     } on BattleProtocolError catch (error) {
       _send(player, 'error', {
         'code': error.code,
@@ -326,12 +481,31 @@ class BattleServer {
           'server_sent_ms': now,
         });
       case 'queue.join':
-        fields(payload, {'exercise', 'avatar_id'});
+        fields(payload, {
+          'exercise',
+          'avatar_id',
+          'friend_id',
+          'accept_virtual',
+        });
         if (!{'push_up', 'squat'}.contains(payload['exercise'])) invalid();
         // Optional (W3); any short id, passed on without reading it.
         if (payload.containsKey('avatar_id') &&
             !isBattleAvatarId(payload['avatar_id'])) {
           invalid('INVALID_AVATAR');
+        }
+        // Optional (P9): only that friend, who must name this player back.
+        if (payload.containsKey('friend_id') &&
+            (!isBattleFriendId(payload['friend_id']) ||
+                payload['friend_id'] == p.identity.id)) {
+          invalid('INVALID_FRIEND');
+        }
+        // Optional (P10): a simulated opponent after the wait, main queue
+        // only.
+        if (payload.containsKey('accept_virtual') &&
+            (payload['accept_virtual'] is! bool ||
+                payload['accept_virtual'] == true &&
+                    payload.containsKey('friend_id'))) {
+          invalid();
         }
         if (p.queued) invalid('ALREADY_QUEUED');
         if (p.match != null && !p.match!.terminal) invalid('ALREADY_IN_MATCH');
@@ -340,6 +514,9 @@ class BattleServer {
         p.match = null;
         p.avatar = payload['avatar_id'] as String?;
         p.exercise = payload['exercise'] as String;
+        p.friend = payload['friend_id'] as String?;
+        p.acceptVirtual = payload['accept_virtual'] == true;
+        p.queuedAt = now;
         p.queued = true;
         _queue.addLast(p);
         final response = reply('queue.joined', {'queue_id': p.identity.id});
@@ -353,33 +530,44 @@ class BattleServer {
         p.queued = false;
         _queue.remove(p);
         return reply('queue.cancelled', {'queue_id': p.identity.id});
+      case 'match.setup':
+        fields(payload, {});
+        final m = _activeMatch(p, message);
+        _expireBeforeStart(m);
+        if (m.status != 'preparing') invalid('INVALID_STATE');
+        if (m.setupOpen.add(p.identity.id)) {
+          if (m.setupOpen.length == 2) _startSetup(m);
+          _broadcast(m, 'match.setup_state', _setupState(m));
+        }
+        return reply('request.accepted', {});
+      case 'match.setup_ok':
+        // The user's pose is seen right (green) or no longer: their setup
+        // time stops from that moment, before the hold that sends ready
+        // (2026-11-29). An app that never sends it stops at ready.
+        fields(payload, {'ok'});
+        final m = _activeMatch(p, message);
+        _expireBeforeStart(m);
+        if (m.status != 'preparing' || payload['ok'] is! bool) {
+          invalid('INVALID_STATE');
+        }
+        final id = p.identity.id;
+        final changed = payload['ok'] == true
+            ? m.setupGreen.add(id)
+            : m.setupGreen.remove(id);
+        if (changed && m.setupStarted) {
+          _setupClock(m, id, running: !_setupStopped(m, id));
+          _broadcast(m, 'match.setup_state', _setupState(m));
+        }
+        return reply('request.accepted', {});
       case 'match.ready':
         fields(payload, {'ready'});
         final m = _activeMatch(p, message);
+        // A ready that comes after the deadline is too late, even before
+        // the next tick has cancelled the match.
+        _expireBeforeStart(m);
         if (m.status != 'preparing' || payload['ready'] is! bool)
           invalid('INVALID_STATE');
-        if (payload['ready'] == true) {
-          m.ready.add(p.identity.id);
-        } else {
-          m.ready.remove(p.identity.id);
-        }
-        _broadcast(m, 'match.ready_state', {
-          'ready_player_ids': m.ready.toList(),
-        });
-        if (m.ready.length == 2) {
-          m.status = 'scheduled';
-          m.start = now + countdownMs;
-          m.end = m.start! + durationMs;
-          _broadcast(m, 'match.start', {
-            'start_at_ms': m.start,
-            'end_at_ms': m.end,
-          });
-          _store(
-            (store) => store.started(m.id, m.start!, [
-              for (final player in m.players) player.identity.id,
-            ]),
-          );
-        }
+        _setReady(m, p, payload['ready'] == true);
         return reply('request.accepted', {});
       case 'rep.submit':
         fields(payload, {'rep_seq', 'elapsed_ms', 'valid', 'reason', 'grade'});
@@ -391,7 +579,7 @@ class BattleServer {
                 ? payload['reason'] != null
                 : !battleReasons.contains(payload['reason'])))
           invalid();
-        final grade = _grade(payload);
+        final grade = _grade(payload, pushUp: p.exercise == 'push_up');
         final accepted = m.reps[id]!;
         if (accepted[seq] case final previous?) {
           if (_signature(previous['submitted']) != _signature(payload))
@@ -403,35 +591,7 @@ class BattleServer {
         if (elapsed < (m.lastRepElapsed[id] ?? 0) ||
             elapsed > now - m.start! + 1000)
           invalid();
-        final scores = m.scores[id]!;
-        scores[payload['valid'] == true ? 0 : 1]++;
-        m.lastRepElapsed[id] = elapsed;
-        final game = m.games[id]!;
-        final earned =
-            game.addRep(grade, Duration(milliseconds: elapsed))?.points ?? 0;
-        final ack = {
-          'rep_seq': seq,
-          'valid_reps': scores[0],
-          'invalid_reps': scores[1],
-          'combo': game.combo,
-          'points': earned,
-          'game_score': game.points,
-        };
-        accepted[seq] = {
-          'submitted': Map<String, dynamic>.from(payload),
-          'ack': ack,
-        };
-        _send(m.players.firstWhere((other) => other != p), 'rep.updated', {
-          'player_id': id,
-          ...payload,
-          ...ack,
-        }, matchId: m.id);
-        final other = m.games[m.players.firstWhere((o) => o != p).identity.id]!;
-        // ACK is queued before match.finished, like match.found after the join.
-        if (rules.isKo(game.points - other.points)) {
-          scheduleMicrotask(() => _finish(m, 'ko'));
-        }
-        return reply('rep.accepted', ack);
+        return reply('rep.accepted', _acceptRep(m, p, payload, grade));
       case 'match.leave':
         fields(payload, {'reason'});
         if (payload['reason'] != 'user_exit') invalid();
@@ -472,13 +632,92 @@ class BattleServer {
   /// The grade of a submitted rep; null when it was rejected and earned
   /// nothing. The depth and the elbow angle stay on the phone, which judges
   /// them. An app that sends no grade is scored as good, and its rejected reps
-  /// as nothing. Only a rep rejected as too shallow can be average.
-  GameGrade? _grade(Map<String, dynamic> payload) {
+  /// as nothing. Shallow reps and completed knee push-ups can earn Average.
+  /// [p] is ready or not in [m]; with both ready the round is scheduled.
+  void _setReady(_Match m, _Player p, bool ready) {
+    final id = p.identity.id;
+    final changed = ready ? m.ready.add(id) : m.ready.remove(id);
+    _broadcast(m, 'match.ready_state', {'ready_player_ids': m.ready.toList()});
+    if (changed && m.setupStarted && m.ready.length < 2) {
+      _setupClock(m, id, running: !_setupStopped(m, id));
+      _broadcast(m, 'match.setup_state', _setupState(m));
+    }
+    if (m.ready.length == 2) {
+      m.status = 'scheduled';
+      m.start = now + countdownMs;
+      m.end = m.start! + durationMs;
+      _broadcast(m, 'match.start', {
+        'start_at_ms': m.start,
+        'end_at_ms': m.end,
+      });
+      _store(
+        (store) => store.started(m.id, m.start!, [
+          for (final player in m.players) player.identity.id,
+        ]),
+      );
+    }
+  }
+
+  /// Scores [p]'s checked rep [payload] in [m], tells the other player and
+  /// returns the acknowledgement. A KO ends the match after it.
+  Map<String, dynamic> _acceptRep(
+    _Match m,
+    _Player p,
+    Map<String, dynamic> payload,
+    GameGrade? grade,
+  ) {
+    final id = p.identity.id;
+    final seq = payload['rep_seq'] as int,
+        elapsed = payload['elapsed_ms'] as int;
+    final scores = m.scores[id]!;
+    scores[payload['valid'] == true ? 0 : 1]++;
+    m.lastRepElapsed[id] = elapsed;
+    final game = m.games[id]!;
+    final earned =
+        game
+            .addRep(
+              grade,
+              Duration(milliseconds: elapsed),
+              kneePushup: payload['reason'] == 'knees_down',
+            )
+            ?.points ??
+        0;
+    final ack = {
+      'rep_seq': seq,
+      'valid_reps': scores[0],
+      'invalid_reps': scores[1],
+      'combo': game.combo,
+      'points': earned,
+      'game_score': game.points,
+    };
+    m.reps[id]![seq] = {
+      'submitted': Map<String, dynamic>.from(payload),
+      'ack': ack,
+    };
+    _send(m.players.firstWhere((other) => other != p), 'rep.updated', {
+      'player_id': id,
+      ...payload,
+      ...ack,
+    }, matchId: m.id);
+    final other = m.games[m.players.firstWhere((o) => o != p).identity.id]!;
+    // ACK is queued before match.finished, like match.found after the join.
+    if (rules.isKo(game.points - other.points)) {
+      m.koLanded = true;
+      scheduleMicrotask(() => _finish(m, 'ko'));
+    }
+    return ack;
+  }
+
+  GameGrade? _grade(Map<String, dynamic> payload, {required bool pushUp}) {
     final grade = payload['grade'];
     if (payload['valid'] != true) {
       if (grade == null) return null;
       return grade == GameGrade.average.name &&
-              payload['reason'] == 'insufficient_depth'
+              (payload['reason'] == 'insufficient_depth' ||
+                  (pushUp &&
+                      rules.kneeAverageEnabled &&
+                      rules.averagePoints > 0 &&
+                      payload['reason'] == 'knees_down'))
           ? GameGrade.average
           : invalid();
     }
@@ -490,6 +729,13 @@ class BattleServer {
   }
 
   List<Map<String, dynamic>> _roster(_Match m) => m.roster;
+
+  /// Whether [a] and [b] may be paired: the same exercise, and either both
+  /// in the main queue or each waiting for the other (P9).
+  bool _fits(_Player a, _Player b) =>
+      a.exercise == b.exercise &&
+      (a.friend == null && b.friend == null ||
+          a.friend == b.identity.id && b.friend == a.identity.id);
   void _pair() {
     _queue.removeWhere(
       (p) => !p.queued || p.socket?.readyState != WebSocket.open,
@@ -499,8 +745,7 @@ class BattleServer {
       _Player? second;
       for (final candidate in _queue) {
         for (final other in _queue) {
-          if (!identical(candidate, other) &&
-              candidate.exercise == other.exercise) {
+          if (!identical(candidate, other) && _fits(candidate, other)) {
             first = candidate;
             second = other;
             break;
@@ -509,27 +754,34 @@ class BattleServer {
         if (first != null) break;
       }
       if (first == null || second == null) break;
-      final pair = [first, second];
       _queue.remove(first);
       _queue.remove(second);
-      final m = _Match(_id(), pair, now, now + readyTimeoutMs);
-      _matches[m.id] = m;
-      for (final p in pair) {
-        p.queued = false;
-        p.match = m;
-        m.scores[p.identity.id] = [0, 0];
-        m.games[p.identity.id] = PlayerGameScore(rules);
-        m.reps[p.identity.id] = {};
-      }
-      _broadcast(m, 'match.found', {
-        'players': _roster(m),
-        'duration_ms': durationMs,
-        'ready_deadline_ms': m.readyDeadline,
-        'fever_start_ms': rules.feverStart.inMilliseconds,
-        'ko_lead': rules.koLead,
-        'average_points': rules.averagePoints,
-      });
+      _open([first, second]);
     }
+  }
+
+  /// A new match of [pair], announced to them with `match.found`.
+  _Match _open(List<_Player> pair, {_Simulation? simulation}) {
+    final m = _Match(_id(), pair, now, now + readyTimeoutMs)
+      ..simulation = simulation;
+    _matches[m.id] = m;
+    for (final p in pair) {
+      p.queued = false;
+      p.match = m;
+      m.scores[p.identity.id] = [0, 0];
+      m.games[p.identity.id] = PlayerGameScore(rules);
+      m.reps[p.identity.id] = {};
+    }
+    _broadcast(m, 'match.found', {
+      'players': _roster(m),
+      'duration_ms': durationMs,
+      'ready_deadline_ms': m.readyDeadline,
+      'fever_start_ms': rules.feverStart.inMilliseconds,
+      'ko_lead': rules.koLead,
+      'average_points': rules.averagePoints,
+      'knee_average': rules.kneeAverageEnabled,
+    });
+    return m;
   }
 
   Map<String, dynamic> _snapshot(_Match m) => {
@@ -540,9 +792,11 @@ class BattleServer {
     'start_at_ms': m.start,
     'end_at_ms': m.end,
     'ready_deadline_ms': m.readyDeadline,
+    ..._setupState(m),
     'fever_start_ms': rules.feverStart.inMilliseconds,
     'ko_lead': rules.koLead,
     'average_points': rules.averagePoints,
+    'knee_average': rules.kneeAverageEnabled,
     'scores': m.scores.map(
       (id, s) => MapEntry(id, {
         'valid_reps': s[0],
@@ -555,11 +809,95 @@ class BattleServer {
     'disconnected_player_ids': m.disconnected.keys.toList(),
     'result': m.result,
   };
+
+  /// The setup's numbers: who has the camera on, when the first running
+  /// setup time ends (for apps before 2026-11-29), and each player's time
+  /// left as of [now] with whose runs.
+  Map<String, dynamic> _setupState(_Match m) {
+    // One reading of the clock, so the times left are as of setup_at_ms.
+    final at = now;
+    return {
+      'setup_player_ids': m.setupOpen.toList(),
+      'setup_deadline_ms': m.setupDeadline,
+      if (m.setupStarted) ...{
+        'setup_at_ms': at,
+        'setup_left_ms': {
+          for (final id in m.setupLeft.keys) id: _setupLeftAt(m, id, at),
+        },
+        'setup_running_ids': m.setupRunningSince.keys.toList(),
+      },
+    };
+  }
+
+  /// Both setups are open: each player has the whole setup time, running
+  /// for a player who is not ready yet.
+  void _startSetup(_Match m) {
+    for (final id in m.setupOpen) {
+      m.setupLeft[id] = setupTimeoutMs;
+      if (!_setupStopped(m, id)) m.setupRunningSince[id] = now;
+    }
+    m.setupLimit = now + setupLimitMs;
+    _setupDeadline(m);
+  }
+
+  /// Whether [id]'s setup time stands still: ready, or seen right (green).
+  bool _setupStopped(_Match m, String id) =>
+      m.ready.contains(id) || m.setupGreen.contains(id);
+
+  /// Stops [id]'s setup time (ready or green) or lets it run again.
+  void _setupClock(_Match m, String id, {required bool running}) {
+    if (!m.setupLeft.containsKey(id)) return;
+    if (running) {
+      m.setupRunningSince.putIfAbsent(id, () => now);
+    } else if (m.setupRunningSince.containsKey(id)) {
+      m.setupLeft[id] = _setupLeftAt(m, id, now);
+      m.setupRunningSince.remove(id);
+    }
+    _setupDeadline(m);
+  }
+
+  /// [id]'s setup time left at [at].
+  int _setupLeftAt(_Match m, String id, int at) {
+    final left = m.setupLeft[id]!;
+    final since = m.setupRunningSince[id];
+    return since == null ? left : max(0, left - (at - since));
+  }
+
+  void _setupDeadline(_Match m) {
+    int? first;
+    for (final MapEntry(key: id, value: since) in m.setupRunningSince.entries) {
+      final end = since + m.setupLeft[id]!;
+      if (first == null || end < first) first = end;
+    }
+    m.setupDeadline = first;
+  }
+
+  /// Cancels [m] before its start once its deadline passed. With both
+  /// setups open that is only a player's setup time running out, even when
+  /// it ends after the ready deadline from `match.found`; until then it is
+  /// the ready deadline. With every clock paused, the setup limit still
+  /// ends it. The ticks and the requests use this one rule.
+  void _expireBeforeStart(_Match m) {
+    if (m.start != null) return;
+    if (m.setupStarted) {
+      final setup = m.setupDeadline;
+      if ((setup != null && now >= setup) || now >= m.setupLimit!) {
+        _cancel(m, battleSetupTimeoutReason);
+      }
+    } else if (now >= m.readyDeadline) {
+      _cancel(m, 'ready_timeout');
+    }
+  }
+
+  /// Ends [m] before its start. Once only: a match that already ended keeps
+  /// its first ending.
   void _cancel(_Match m, String reason) {
+    if (m.terminal) return;
     m.status = 'cancelled';
     m.ended = now;
     m.result = {'reason': reason, 'ended_at_ms': now};
     _broadcast(m, 'match.cancelled', m.result!);
+    _recordEnd(m, reason);
   }
 
   void _void(_Match m, String reason) {
@@ -569,7 +907,61 @@ class BattleServer {
     _broadcast(m, 'match.void', m.result!);
     // On shutdown the next start-up voids it in storage instead, so a
     // resuming app still learns what happened.
-    if (!_closing) _store((store) => store.voided(m.id, reason));
+    if (!_closing) {
+      _store((store) => store.voided(m.id, reason));
+      _recordEnd(m, reason);
+    }
+  }
+
+  /// P17: records [m]'s end as P6's `battle_finished`, here and only here,
+  /// so two phones reporting the same match still count once. Called once
+  /// per match, as it ends: the callers return early for a terminal match.
+  /// [reason] is the server's own end code; the duration is from
+  /// `match.found` to the end.
+  void _recordEnd(_Match m, String reason) {
+    final sink = _telemetry;
+    if (sink == null) return;
+    final event = <String, dynamic>{
+      'event': 'battle_finished',
+      'event_id': _uuid(),
+      'ts': DateTime.fromMillisecondsSinceEpoch(
+        now,
+        isUtc: true,
+      ).toIso8601String(),
+      'match_id': m.id,
+      'end_reason': reason,
+      'status': m.status,
+      'duration_ms': now - m.created,
+      'exercise': m.players.first.exercise,
+      'kind': m.players.first.friend == null ? 'main' : 'friend',
+      // Points exist only once the battle started.
+      'scores': m.start == null
+          ? const <Map<String, dynamic>>[]
+          : [
+              for (final p in m.players)
+                {
+                  'player_id': p.identity.id,
+                  'game_score': m.games[p.identity.id]!.points,
+                  'valid_reps': m.scores[p.identity.id]![0],
+                },
+            ],
+    };
+    late final Future<void> pending;
+    pending = sink
+        .battleFinished(event)
+        .catchError((_) {})
+        .whenComplete(() => _storing.remove(pending));
+    _storing.add(pending);
+  }
+
+  /// A random (version 4) UUID, the event id Django keys events by.
+  String _uuid() {
+    final b = List.generate(16, (_) => _random.nextInt(256));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+    return '${h.substring(0, 8)}-${h.substring(8, 12)}-'
+        '${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
   }
 
   // AI-generated with Claude Code (Opus 5.5), 2026-10-21, reviewed by Jinyoung Park
@@ -622,11 +1014,15 @@ class BattleServer {
         'result_id': m.result!['result_id'],
         'reason': reason,
         'exercise': m.players.first.exercise,
+        // P11: friend battles are left out of the weekly rankings.
+        'kind': m.players.first.friend == null ? 'main' : 'friend',
         'ended_at_ms': m.ended,
         'players': [
           for (final player in m.result!['players'] as List)
             {
               'player_id': player['player_id'],
+              if (SimulatedPlayer.isSimulatedId(player['player_id'] as String))
+                'simulated': true,
               'display_name': m.roster.firstWhere(
                 (r) => r['player_id'] == player['player_id'],
               )['display_name'],
@@ -638,6 +1034,7 @@ class BattleServer {
         ],
       }),
     );
+    _recordEnd(m, reason);
   }
 
   void _disconnect(_Player p, WebSocket socket) {
@@ -659,6 +1056,91 @@ class BattleServer {
     });
   }
 
+  /// P10: [p] waited [virtualAfterMs] without a real player, so it gets a
+  /// match with a simulated one, found as a real match is. Once only: it is
+  /// no longer queued.
+  void _assignVirtual(_Player p) {
+    p.queued = false;
+    _queue.remove(p);
+    final copy = SimulatedPlayer.forPlayer(
+      _skills,
+      playerId: p.identity.id,
+      exercise: p.exercise,
+      random: _simulationRandom,
+      isTaken: _isConnectedName,
+    );
+    final player =
+        _Player(
+            BattleIdentity(
+              // Short enough for the API server's 20-character player ids.
+              '${SimulatedPlayer.idPrefix}${_id().substring(0, 12)}',
+              copy.displayName,
+            ),
+          )
+          ..exercise = p.exercise
+          ..avatar = _randomCharacter();
+    final setupAt = now + _between(simulatedSetupMs);
+    _open(
+      [p, player],
+      simulation: _Simulation(
+        player,
+        copy.planReps(_simulationRandom, durationMs: durationMs),
+        setupAt,
+        setupAt + _between(simulatedReadyMs),
+      ),
+    );
+  }
+
+  /// A character a person may pick, at random (A21): the copied account's own
+  /// would still show who it is.
+  String _randomCharacter() {
+    final choices = CharacterRig.standard.selectable;
+    return choices[_simulationRandom.nextInt(choices.length)].id;
+  }
+
+  /// Whether someone connected now is called [name]: an account without a
+  /// battle yet is not in [_skills].
+  bool _isConnectedName(String name) {
+    final key = SimulatedNames.key(name);
+    return _players.values.any(
+      (p) => SimulatedNames.key(p.identity.name) == key,
+    );
+  }
+
+  /// Plays [m]'s simulated player for now: its setup and ready before the
+  /// round, and its reps that are due during it.
+  void _simulate(_Match m) {
+    final sim = m.simulation;
+    if (sim == null || m.terminal) return;
+    final id = sim.player.identity.id;
+    if (m.status == 'preparing') {
+      if (now >= sim.setupAt && m.setupOpen.add(id)) {
+        if (m.setupOpen.length == 2) _startSetup(m);
+        _broadcast(m, 'match.setup_state', _setupState(m));
+      }
+      if (now >= sim.readyAt &&
+          m.setupOpen.contains(id) &&
+          !m.ready.contains(id)) {
+        _setReady(m, sim.player, true);
+      }
+      return;
+    }
+    if (!_playing(m)) return;
+    final elapsed = now - m.start!;
+    while (!m.terminal &&
+        !m.koLanded &&
+        sim.next < sim.reps.length &&
+        (sim.reps[sim.next]['elapsed_ms'] as int) <= elapsed) {
+      final rep = sim.reps[sim.next++];
+      _acceptRep(
+        m,
+        sim.player,
+        rep,
+        _grade(rep, pushUp: sim.player.exercise == 'push_up'),
+      );
+    }
+  }
+
   void _tick() {
     for (final p in _players.values) {
       if (p.socket case final socket?) {
@@ -667,6 +1149,21 @@ class BattleServer {
           unawaited(socket.close(4000, 'Heartbeat timeout'));
         }
       }
+    }
+    // Real players were paired as they joined; whoever still waits after
+    // the wait gets a simulated opponent.
+    for (final p in _queue.toList()) {
+      if (p.queued &&
+          p.acceptVirtual &&
+          p.friend == null &&
+          p.socket?.readyState == WebSocket.open &&
+          now - p.queuedAt >= virtualAfterMs) {
+        _assignVirtual(p);
+      }
+    }
+    if (_skillsReadAt case final readAt?
+        when !_closing && now - readAt >= skillRefreshMs) {
+      unawaited(_readSkills());
     }
     for (final m in _matches.values.toList()) {
       if (m.terminal) {
@@ -679,10 +1176,12 @@ class BattleServer {
         continue;
       }
       if (m.start == null) {
-        if (now >= m.readyDeadline) _cancel(m, 'ready_timeout');
+        _expireBeforeStart(m);
+        _simulate(m);
         continue;
       }
       if (now >= m.start!) m.status = 'playing';
+      _simulate(m);
       final expired = m.disconnected.entries
           .where((e) => now >= e.value)
           .toList();

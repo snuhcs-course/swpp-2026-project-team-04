@@ -6,6 +6,10 @@ enum TutorialStep {
   /// or squats against a person or the bot (user 2026-11-15).
   welcome,
 
+  /// The game's two ways to play: online battles for the weekly rankings,
+  /// and the arcade's floors (A13).
+  modes,
+
   /// A 1v1 battle of one exercise against a person or RepBot.
   intro,
 
@@ -32,15 +36,25 @@ enum TutorialStep {
 
   /// The result and its form feedback after the battle.
   report,
+
+  /// Where the past battles are kept: home's 운동일지 (A24). The last page,
+  /// after both exercises.
+  archive,
 }
 
 /// One page of the tutorial: a [step] told for one [exercise], or for the
-/// whole game when [exercise] is null ([welcome]).
+/// whole game when [exercise] is null ([welcome], [modes], [archive]).
 class TutorialPage {
   const TutorialPage(this.exercise, this.step);
 
   /// The first page, about the game as a whole.
   static const welcome = TutorialPage(null, TutorialStep.welcome);
+
+  /// The second page, about online battles and the arcade.
+  static const modes = TutorialPage(null, TutorialStep.modes);
+
+  /// The last page, about 운동일지 (A24).
+  static const archive = TutorialPage(null, TutorialStep.archive);
 
   final ExerciseType? exercise;
   final TutorialStep step;

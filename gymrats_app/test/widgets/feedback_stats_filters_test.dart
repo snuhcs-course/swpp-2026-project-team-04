@@ -118,14 +118,14 @@ void main() {
   });
 
   group('FeedbackStatsExerciseChips', () {
-    testWidgets('푸쉬업, 스쿼트, 둘 다: 32 high chips in 44 high taps; the '
+    testWidgets('푸시업, 스쿼트, 둘 다: 32 high chips in 44 high taps; the '
         'picked one lime with an ink edge', (tester) async {
       await show(
         tester,
         FeedbackStatsExerciseChips(selected: null, onSelect: (_) {}),
       );
       double x(String label) => tester.getCenter(find.text(label)).dx;
-      expect(x('푸쉬업'), lessThan(x('스쿼트')));
+      expect(x('푸시업'), lessThan(x('스쿼트')));
       expect(x('스쿼트'), lessThan(x('둘 다')));
       ShapeDecoration chip(String label) =>
           tester
@@ -141,8 +141,8 @@ void main() {
               as ShapeDecoration;
       expect(chip('둘 다').color, AppColors.accent);
       expect((chip('둘 다').shape as StadiumBorder).side.color, AppColors.ink);
-      expect(chip('푸쉬업').color, AppColors.card);
-      expect((chip('푸쉬업').shape as StadiumBorder).side.color, AppColors.border);
+      expect(chip('푸시업').color, AppColors.card);
+      expect((chip('푸시업').shape as StadiumBorder).side.color, AppColors.border);
       final visible = tester.getSize(
         find
             .ancestor(of: find.text('스쿼트'), matching: find.byType(Container))
@@ -173,7 +173,7 @@ void main() {
       );
       await tester.tap(find.text('스쿼트'));
       await tester.tap(find.text('둘 다'));
-      await tester.tap(find.text('푸쉬업'));
+      await tester.tap(find.text('푸시업'));
       expect(picks, [ExerciseType.squat, null, ExerciseType.pushUp]);
     });
 
@@ -191,14 +191,14 @@ void main() {
       expect(picked(tester, '스쿼트'), isTrue);
       expect(picked(tester, '둘 다'), isFalse);
       expect(
-        tester.getSemantics(find.text('푸쉬업')),
+        tester.getSemantics(find.text('푸시업')),
         isSemantics(isButton: true, hasTapAction: true),
       );
       semantics.dispose();
     });
 
     test('names: the app\'s own, and 둘 다 for both', () {
-      expect(FeedbackStatsExerciseChips.nameOf(ExerciseType.pushUp), '푸쉬업');
+      expect(FeedbackStatsExerciseChips.nameOf(ExerciseType.pushUp), '푸시업');
       expect(FeedbackStatsExerciseChips.nameOf(ExerciseType.squat), '스쿼트');
       expect(FeedbackStatsExerciseChips.nameOf(null), '둘 다');
       expect(FeedbackStatsPeriodTabs.nameOf(StatsPeriod.all), '전체');

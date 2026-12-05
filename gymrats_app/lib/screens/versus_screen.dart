@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 
 import '../main.dart';
+import '../models/arcade_ai_level.dart';
 import '../models/battle_rules.dart';
 import '../models/character_idle_motion.dart';
 import '../models/character_rig.dart';
@@ -22,12 +24,14 @@ import '../widgets/battle_fighter.dart';
 import '../widgets/battle_fx_motion.dart';
 import '../widgets/battle_stage_model.dart';
 import '../widgets/character_figure.dart';
+import '../widgets/character_idle_rig.dart';
 import '../widgets/coach_parts.dart';
 import '../widgets/exercise_sheet.dart';
 import '../widgets/exit_dialog.dart';
 import '../widgets/exit_game_button.dart';
 import '../widgets/grid_background.dart';
 import '../widgets/safe_warning_dialog.dart';
+import 'arcade_flow.dart';
 
 /// Shows who battles whom, the rules (or the user's goal for this
 /// exercise, A11 spec 4), and the button to the pose setup.
@@ -60,6 +64,7 @@ class VersusScreen extends StatefulWidget {
     this.duration = battleDuration,
     this.warningAutoClose,
     this.characters,
+    this.autoSetupIn,
   });
 
   final Matchup matchup;
@@ -77,8 +82,15 @@ class VersusScreen extends StatefulWidget {
 
   /// Closes the safety warning by itself after this long. Online matches
   /// set it, since the server's time to get ready keeps running; null waits
-  /// for 확인.
+  /// for 알겠어요.
   final Duration? warningAutoClose;
+
+  /// Online matches (A6): instead of the 자세 세팅 시작 button, count down
+  /// this many seconds ("3초 후 자세 세팅을 시작해요", 3 → 2 → 1) once the
+  /// safety warning has closed, then open the setup by itself. Only a
+  /// notice: the setup's own time limit is the server's, from when both
+  /// cameras are open. Null keeps the button (bot and arcade battles).
+  final Duration? autoSetupIn;
 
   /// The size a player's character and pedestal are drawn at, around the
   /// feet, in a color cell [cellHeight] tall: full size from 189 up (8
@@ -106,6 +118,11 @@ class _VersusScreenState extends State<VersusScreen>
 
   /// Set once the safety warning has closed; the setup waits for it.
   bool _warned = false;
+
+  /// The automatic start's seconds left (A6); null before it counts and
+  /// without [VersusScreen.autoSetupIn].
+  int? _secondsLeft;
+  Timer? _countdown;
 
   /// Set once the warning has been scheduled, so it opens once per screen.
   bool _warningScheduled = false;
@@ -138,14 +155,14 @@ class _VersusScreenState extends State<VersusScreen>
   /// Shows the safety warning until it is seen, unless the settings say
   /// this match goes without it. Back on it asks whether to leave, as back
   /// on this screen does; staying shows it again. Removed any other way (a
-  /// logout closes every screen), it asks nothing. Seen to its end (확인,
+  /// logout closes every screen), it asks nothing. Seen to its end (알겠어요,
   /// or online by itself), it counts as seen in the settings.
   Future<void> _warn() async {
     if (!mounted) return;
     // The app's settings; without them (some tests, demos) it always shows.
     final settings = context.read<SettingsViewModel?>();
     if (settings != null && !settings.safetyNotice.showsBeforeMatch) {
-      _warned = true;
+      _markWarned();
       return;
     }
     while (true) {
@@ -153,13 +170,14 @@ class _VersusScreenState extends State<VersusScreen>
       final route = safeWarningRoute(
         context,
         autoClose: widget.warningAutoClose,
+        characterId: _characters(context, listen: false).me,
       );
       _warning = route;
       final seen = await Navigator.of(context, rootNavigator: true).push(route);
       _warning = null;
       if (!mounted) return;
       if (seen == true) {
-        _warned = true;
+        _markWarned();
         settings?.markSafetyNoticeSeen();
         return;
       }
@@ -170,11 +188,39 @@ class _VersusScreenState extends State<VersusScreen>
     }
   }
 
+  /// The warning has closed (or is not shown): the setup may open, and an
+  /// online match starts counting down to it.
+  void _markWarned() {
+    _warned = true;
+    final wait = widget.autoSetupIn;
+    if (wait == null || _secondsLeft != null) return;
+    setState(() => _secondsLeft = wait.inSeconds);
+    _runCountdown();
+  }
+
+  /// Counts a second at a time from the second showing.
+  void _runCountdown() {
+    _countdown?.cancel();
+    _countdown = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    final left = (_secondsLeft ?? 0) - 1;
+    if (left > 0) {
+      setState(() => _secondsLeft = left);
+      return;
+    }
+    _countdown?.cancel();
+    unawaited(_startSetup());
+  }
+
   /// Online, a cancelled match rebuilds the lobby without this screen while
   /// the warning may still be open over it: close the warning too, after
   /// the frame, since the navigator may not change during a build.
   @override
   void dispose() {
+    _countdown?.cancel();
     final warning = _warning;
     final navigator = warning?.navigator;
     if (warning != null && navigator != null) {
@@ -208,14 +254,23 @@ class _VersusScreenState extends State<VersusScreen>
   /// Asks before leaving, on a back attempt or the 게임 나가기 button. True
   /// when the user chose to leave.
   Future<bool> _askToLeave() async {
+    final opponent = widget.matchup.opponent;
+    // The countdown waits while the question is open, so the setup never
+    // opens over it, and goes on from the same second after 계속하기.
+    final counting = _countdown?.isActive ?? false;
+    _countdown?.cancel();
     final leave = await confirmExit(
       context,
-      ExitDialog.game(opponentName: widget.matchup.opponent.name),
+      ExitDialog.game(opponentName: opponent.characterName),
     );
+    if (counting && !leave && mounted) _runCountdown();
     if (!mounted) return leave;
     if (leave) {
       if (widget.onLeave case final leaveMatch?) {
         await leaveMatch();
+      } else if (opponent.isArcade) {
+        // An arcade stage goes back to the arcade's map (P16 spec 6).
+        ArcadeFlow.leave(context);
       } else {
         popToHome(context);
       }
@@ -225,15 +280,22 @@ class _VersusScreenState extends State<VersusScreen>
 
   /// Who stands on the board: as given, or the user's choice against
   /// RepBot (or the default character for an opponent of unknown choice).
-  BattleCharacters _characters(BuildContext context) =>
+  /// Outside build (the safety warning's picture) it reads the choice
+  /// without [listen]ing.
+  BattleCharacters _characters(BuildContext context, {bool listen = true}) =>
       widget.characters ??
       BattleCharacters(
         me:
-            context.watch<CharacterViewModel?>()?.characterId ??
+            Provider.of<CharacterViewModel?>(
+              context,
+              listen: listen,
+            )?.characterId ??
             CharacterRig.defaultId,
-        opponent: widget.matchup.opponent.isBot
-            ? CharacterRig.botId
-            : CharacterRig.defaultId,
+        opponent:
+            widget.matchup.opponent.characterId ??
+            (widget.matchup.opponent.isBot
+                ? CharacterRig.botId
+                : CharacterRig.defaultId),
       );
 
   @override
@@ -264,6 +326,7 @@ class _VersusScreenState extends State<VersusScreen>
                       exercise: matchup.exercise,
                       onExit: _askToLeave,
                       duration: widget.duration,
+                      stage: matchup.opponent.arcadeStage,
                     ),
                     const SizedBox(height: AppSpacing.s16),
                     // Takes all the height the rules leave, so longer rules
@@ -280,10 +343,82 @@ class _VersusScreenState extends State<VersusScreen>
                     else
                       _RulesCard(exercise: matchup.exercise),
                     const SizedBox(height: AppSpacing.s16),
-                    AccentButton(title: '자세 세팅 시작', onPressed: _startSetup),
+                    if (widget.autoSetupIn case final wait?)
+                      _AutoSetupNotice(
+                        seconds: _secondsLeft ?? wait.inSeconds,
+                        total: wait.inSeconds,
+                      )
+                    else
+                      AccentButton(title: '자세 세팅 시작', onPressed: _startSetup),
                   ],
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Where an online match's 자세 세팅 시작 button would be (A6): the
+/// countdown's number on lime, then "3초 후 자세 세팅을 시작해요". A live
+/// region: a screen reader says the sentence once, then only each second.
+class _AutoSetupNotice extends StatelessWidget {
+  const _AutoSetupNotice({required this.seconds, required this.total});
+
+  /// The second showing, from [total] down to 1.
+  final int seconds;
+  final int total;
+
+  static const _dot = 52.0;
+
+  /// The ink outline, as the board's.
+  static const _edge = 2.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: seconds == total ? '$total초 후 자세 세팅을 시작해요' : '$seconds',
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(color: AppColors.ink, width: _edge),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s16,
+              vertical: AppSpacing.s12,
+            ),
+            child: Row(
+              children: [
+                SizedBox.square(
+                  dimension: _dot,
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: AppColors.accent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text('$seconds', style: text.stageClock),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s16),
+                Expanded(
+                  child: Text(
+                    '$total초 후 자세 세팅을 시작해요',
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -299,18 +434,26 @@ class _Header extends StatelessWidget {
     required this.exercise,
     required this.onExit,
     required this.duration,
+    this.stage,
   });
 
   final ExerciseType exercise;
   final VoidCallback onExit;
   final Duration duration;
 
+  /// An arcade stage's number: the band says "STAGE n" and the exit
+  /// "아케이드로" (P16 spec 6, design `P16Found`).
+  final int? stage;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Row(
       children: [
-        ExitGameButton(onPressed: onExit),
+        if (stage == null)
+          ExitGameButton(onPressed: onExit)
+        else
+          ExitGameButton(onPressed: onExit, label: '아케이드로'),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -325,7 +468,7 @@ class _Header extends StatelessWidget {
                   child: Padding(
                     padding: AppHighlight.tightBandPadding,
                     child: Text(
-                      'MATCH FOUND',
+                      stage == null ? 'MATCH FOUND' : 'STAGE $stage',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.displaySmall?.copyWith(
@@ -446,8 +589,12 @@ class _MatchupBoardState extends State<_MatchupBoard>
                   Expanded(
                     child: _PlayerCell(
                       side: BattleSide.opponent,
-                      name: opponent.name,
+                      name: opponent.characterName,
                       bot: opponent.isBot,
+                      aiTag: switch (opponent.pace) {
+                        final ArcadeAiLevel level => 'AI LV ${level.level}',
+                        _ => 'AI',
+                      },
                       characterId: characters.opponent,
                       cast: cast,
                       clock: _clock,
@@ -480,6 +627,7 @@ class _PlayerCell extends StatelessWidget {
     required this.side,
     required this.name,
     this.bot = false,
+    this.aiTag = 'AI',
     required this.characterId,
     required this.cast,
     required this.clock,
@@ -489,6 +637,9 @@ class _PlayerCell extends StatelessWidget {
   final BattleSide side;
   final String name;
   final bool bot;
+
+  /// The bot's tag under its name: "AI", an arcade stage's "AI LV 6".
+  final String aiTag;
   final String characterId;
   final BattleFxCast cast;
   final ValueListenable<double> clock;
@@ -532,7 +683,12 @@ class _PlayerCell extends StatelessWidget {
                     left: mine ? room : AppSpacing.s16,
                     right: mine ? AppSpacing.s16 : room,
                   ),
-                  child: _PlayerWords(side: side, name: name, bot: bot),
+                  child: _PlayerWords(
+                    side: side,
+                    name: name,
+                    bot: bot,
+                    aiTag: aiTag,
+                  ),
                 ),
               ),
             ],
@@ -553,11 +709,13 @@ class _PlayerWords extends StatelessWidget {
     required this.side,
     required this.name,
     required this.bot,
+    this.aiTag = 'AI',
   });
 
   final BattleSide side;
   final String name;
   final bool bot;
+  final String aiTag;
 
   @override
   Widget build(BuildContext context) {
@@ -567,7 +725,7 @@ class _PlayerWords extends StatelessWidget {
     final label = mine ? '나' : '상대';
     return Semantics(
       container: true,
-      label: [label, name, if (bot) 'AI'].join(', '),
+      label: [label, name, if (bot) aiTag].join(', '),
       excludeSemantics: true,
       child: LayoutBuilder(
         builder: (context, constraints) => Align(
@@ -601,7 +759,7 @@ class _PlayerWords extends StatelessWidget {
                   if (bot) ...[
                     const SizedBox(height: AppSpacing.s4),
                     _Pill(
-                      label: 'AI',
+                      label: aiTag,
                       style: text.versusAiTag,
                       inside: AppHighlight.tagPadding,
                     ),
@@ -764,7 +922,12 @@ class _Figure extends StatelessWidget {
                     child: _VersusCharacter(
                       characterId: characterId,
                       side: side,
-                      idle: still ? IdleSample.rest : cast.idleAt(side, ms),
+                      // The parts' stage motion (A18) where the character
+                      // has one; then the whole picture holds still.
+                      parts: cast.idlePoseAt(side, ms, still: still),
+                      idle: still || cast.partsOf(side) != null
+                          ? IdleSample.rest
+                          : cast.idleAt(side, ms),
                     ),
                   ),
                 ),
@@ -830,7 +993,8 @@ class _WhiteOutline extends StatelessWidget {
 /// The one place this screen draws a player's character (W3): the
 /// character [characterId] in its idle pose and [side]'s team color, in
 /// its [size] box facing right with the feet at [foot], moved about the
-/// feet by its idle motion [idle] as on the stage (up, rock, stretch).
+/// feet by its idle motion [idle] as on the stage (up, rock, stretch), or
+/// moving its parts by [parts] (A18: the stage motion of the parts).
 /// [_Figure] mirrors the opponent's, edges it white and stands it on its
 /// pedestal. A screen reader reads it as a picture with the character's
 /// name.
@@ -839,11 +1003,15 @@ class _VersusCharacter extends StatelessWidget {
     required this.characterId,
     required this.side,
     required this.idle,
+    this.parts,
   });
 
   final String characterId;
   final BattleSide side;
   final IdleSample idle;
+
+  /// The frame of the character's idle motion of its parts, if it has one.
+  final CharacterIdlePose? parts;
 
   /// The rig's box and feet, the stage fighters' (W3 spec 3).
   static const size = BattleFighter.size;
@@ -865,7 +1033,11 @@ class _VersusCharacter extends StatelessWidget {
       child: Transform(
         origin: foot,
         transform: motion(idle),
-        child: CharacterFigure(characterId: characterId, side: side),
+        child: CharacterFigure(
+          characterId: characterId,
+          side: side,
+          idle: parts,
+        ),
       ),
     );
   }

@@ -10,7 +10,9 @@ import '../models/exercise_type.dart';
 import '../models/feedback_goal.dart';
 import '../models/form_report.dart';
 import '../models/pose_frame.dart';
+import '../models/ranking_ladder.dart';
 import '../models/setup_hint_short.dart';
+import '../models/setup_silhouette_alignment.dart';
 import '../models/setup_squat_silhouette_alignment.dart';
 import '../services/device/device_controls.dart';
 import '../services/feedback/form_report_store.dart';
@@ -19,21 +21,23 @@ import '../services/feedback/goal_store.dart';
 import '../services/game/online_battle_result.dart';
 import '../services/online/online_battle_session.dart';
 import '../services/pose/setup_checker.dart';
+import '../services/rankings/rankings_repository.dart';
+import '../services/telemetry/telemetry_service.dart';
 import '../services/user/user_repository.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/auth_viewmodel.dart';
+import '../viewmodels/ranking_ladder_viewmodel.dart';
 import '../viewmodels/rep_counter_viewmodel.dart';
-import '../widgets/accent_button.dart';
 import '../widgets/battle_arena.dart';
+import '../widgets/battle_ended_view.dart';
 import '../widgets/battle_camera_view.dart';
 import '../widgets/battle_online_events.dart';
 import '../widgets/battle_stage_model.dart';
 import '../widgets/character_figure.dart';
 import '../widgets/exit_dialog.dart';
-import '../widgets/grid_background.dart';
 import '../widgets/sound_battle.dart';
 import 'battle_screen.dart'
-    show BattleScreen, BattleSetupListener, PersonTrackingPauseNotice;
+    show BattleScreen, PersonTrackingPauseNotice;
 
 /// An online battle, from the camera preparation to the end: the fighting
 /// stage above and the user's camera below (the battle arena), fed by the
@@ -42,23 +46,29 @@ import 'battle_screen.dart'
 /// without a result (cancelled, void, a connection error) says so here.
 ///
 /// Sounds hook in from outside, as on the bot's [BattleScreen], without
-/// changing this screen: [onCue] for the stage's moments and [onSetup] for
-/// the setup's hints.
+/// changing this screen: [onCue] for the stage's moments.
 class OnlineBattleScreen extends StatefulWidget {
   const OnlineBattleScreen({
     super.key,
     required this.session,
     this.createCounter,
     this.setupConfig = const SetupConfig(),
+    this.setupClock,
     this.formReports,
     this.userRepository,
     this.playerName = '나',
     this.onCue,
-    this.onSetup,
+    this.offerRematch = false,
   });
+
+  /// Whether a battle cancelled before its start (the setup time ran out,
+  /// the opponent left) offers 다시 매칭: the screen then closes with
+  /// `true`, and whoever opened it searches again (P12).
+  final bool offerRematch;
   final OnlineBattleSession session;
   final RepCounterViewModel Function()? createCounter;
   final SetupConfig setupConfig;
+  final Clock? setupClock;
   final FormReportStore? formReports;
 
   // AI-generated with Claude Code (Opus 5.5), 2026-10-21, reviewed by Jinyoung Park
@@ -73,15 +83,6 @@ class OnlineBattleScreen extends StatefulWidget {
   /// shows ([BattleArena.onCue]), as on [BattleScreen.onCue].
   final ValueChanged<BattleStageCue>? onCue;
 
-  /// Called before the round on every change while the pose is checked,
-  /// as on [BattleScreen.onSetup]: the setup's latest status, and the time
-  /// left before the round starts (the server's start, once both are
-  /// ready), null while not counting down. Unlike the bot's, the count
-  /// does not stop when the pose is lost: once the server has set the
-  /// start, ready cannot be taken back, so the status may say what to fix
-  /// while the time counts.
-  final BattleSetupListener? onSetup;
-
   @override
   State<OnlineBattleScreen> createState() => _OnlineBattleScreenState();
 }
@@ -91,11 +92,21 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
   late final RepCounterViewModel _counter;
   final _sounds = BattleSounds();
   StreamSubscription<dynamic>? _reps;
+  late final StreamSubscription<void> _poseFailureSubscription;
   late final SetupChecker _setup;
+  late final Clock _setupClock;
   SetupStatus _setupStatus = SetupStatus.initial;
+
+  /// P17: this pose setup as P6's setup_started/setup_finished.
+  SetupTelemetry? _setupTelemetry;
   PoseFrame? _seen;
   FormReport? _formReport;
   bool _reportCreated = false;
+
+  /// The weekly ranking read once the server set the start (A15), for the
+  /// result's rank ladder; null until it comes, or when it cannot be read.
+  RankingSnapshot? _rankingBefore;
+  bool _rankingBeforeAsked = false;
   bool _setupReady = false,
       _roundStarted = false,
       _stopping = false,
@@ -117,78 +128,123 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
   /// Set once the result screen was asked for, so it opens once.
   bool _resultOpened = false;
 
-  // AI-generated with Claude Code (Opus 5.5), 2026-10-21, reviewed by Jinyoung Park
-  /// Sends ready by itself once the pose has stayed ready for
-  /// [SetupConfig.autoStartDelay], like the bot setup's auto start. Losing
-  /// the pose before then cancels it; the next ready pose starts it again.
-  Timer? _autoReady;
-  Timer? _squatFrameWatchdog;
-  bool _squatAligned = false;
-  DateTime? _autoReadyAt;
+  Timer? _setupFrameWatchdog;
+  Duration? _lastSetupFrameAt;
+  Duration? _setupHoldSince;
+  Duration? _autoReadyIn;
+  SetupCameraCrop? _pushUpGuideCrop;
 
-  /// Ready was sent and the server has not confirmed it yet, so it is not
-  /// sent again while the confirmation is on its way.
-  bool _readySent = false;
+  /// Most recent ready request awaiting confirmation from the server.
+  bool? _readyRequest;
+  bool _readyHoldComplete = false;
 
   OnlineBattleSession get session => widget.session;
   bool get _iAmReady => session.readyPlayers.contains(session.playerId);
 
-  void _syncAutoReady() {
-    if (_iAmReady || !_setupReady || !session.canReady) _readySent = false;
-    final waiting =
-        session.canReady && _setupReady && !_iAmReady && !_readySent;
-    if (!waiting) {
-      _cancelAutoReady();
+  void _syncReady({bool allowReady = false}) {
+    if (!session.canReady) {
+      _setupHoldSince = null;
+      _autoReadyIn = null;
+      _readyRequest = null;
+      _readyHoldComplete = false;
       return;
     }
-    if (_autoReady != null) return;
-    final delay = widget.setupConfig.autoStartDelay;
-    _autoReadyAt = DateTime.now().add(delay);
-    _autoReady = Timer(delay, () {
-      _autoReady = null;
-      _autoReadyAt = null;
-      if (mounted &&
-          session.canReady &&
-          _setupReady &&
-          (session.exercise != ExerciseType.squat || _setupStatus.isReady) &&
-          !_iAmReady) {
-        _readySent = true;
-        session.ready(true);
+    if (_readyRequest == _iAmReady) _readyRequest = null;
+    if (allowReady) _readyHoldComplete = true;
+    if (!_setupReady || !_readyHoldComplete) {
+      if ((_iAmReady || _readyRequest == true) && _readyRequest != false) {
+        _readyRequest = false;
+        session.ready(false);
       }
-    });
+      return;
+    }
+    if (allowReady && !_iAmReady && _readyRequest != true) {
+      _autoReadyIn = null;
+      _readyRequest = true;
+      session.ready(true);
+    }
   }
 
-  void _cancelAutoReady() {
-    _autoReady?.cancel();
-    _autoReady = null;
-    _autoReadyAt = null;
+  /// The last seconds of the setup time, which the setup cue counts; the
+  /// server cancels the match when they are over (P12).
+  static const _setupWarningSeconds = 5;
+
+  /// Seconds of the setup time left, once few enough to warn about: the
+  /// user's own, or while the user is ready and their time stands still,
+  /// the opponent's, which then ends the match (2026-11-29).
+  int? get _setupWarning {
+    final left = session.setupPaused
+        ? session.opponentSetupSecondsLeft
+        : session.setupSecondsLeft;
+    return left != null && left <= _setupWarningSeconds ? left : null;
   }
 
-  /// Whole seconds left before the auto ready; null when not counting.
+  /// The setup tip comes every [setupTipEvery] for [setupTipFor] (PM,
+  /// 2026-11-29), whatever the setup reports.
+  static const setupTipEvery = Duration(seconds: 5);
+  static const setupTipFor = Duration(seconds: 2);
+  static const setupTip = 'Tip: 폰을 더 세워보세요!';
+
+  /// When the setup was first shown, by [_setupClock]; null before.
+  Duration? _setupShownAt;
+
+  /// Redraws the screen when the tip comes or goes.
+  Timer? _tipTicker;
+
+  /// Whether the tip shows now: from [setupTipEvery] after the setup began,
+  /// for [setupTipFor] each time.
+  bool _tipShowing(bool setup) {
+    if (!setup) {
+      _tipTicker?.cancel();
+      _tipTicker = null;
+      return false;
+    }
+    final now = _setupClock();
+    final since = (now - (_setupShownAt ??= now)).inMilliseconds;
+    final every = setupTipEvery.inMilliseconds;
+    final shown = setupTipFor.inMilliseconds;
+    final phase = since % every;
+    final showing = since >= every && phase < shown;
+    if (!(_tipTicker?.isActive ?? false)) {
+      // To the next moment the tip comes or goes.
+      final next = since < every
+          ? every - since
+          : showing
+          ? shown - phase
+          : every - phase;
+      _tipTicker = Timer(Duration(milliseconds: next), () {
+        if (mounted) setState(() {});
+      });
+    }
+    return showing;
+  }
+
+  /// Whole seconds left before the local hold ends.
   int? get _autoReadySeconds {
-    final at = _autoReadyAt;
-    if (at == null) return null;
-    final left = at.difference(DateTime.now()).inMilliseconds;
-    return (left / 1000).ceil().clamp(1, 60);
+    final left = _autoReadyIn;
+    if (left == null || _iAmReady || _readyRequest == true) return null;
+    return (left.inMilliseconds / 1000).ceil().clamp(1, 60);
   }
 
-  /// The setup bar: holding the pose, then the auto ready countdown.
   double get _setupProgress {
-    final at = _autoReadyAt;
-    if (at == null) return _setupStatus.readyProgress;
+    final left = _autoReadyIn;
+    if (left == null) return _setupStatus.readyProgress;
     final delay = widget.setupConfig.autoStartDelay.inMicroseconds;
-    final left = at.difference(DateTime.now()).inMicroseconds;
-    return delay == 0 ? 1 : 1 - left / delay;
+    return delay == 0 ? 1 : 1 - left.inMicroseconds / delay;
   }
 
   @override
   void initState() {
     super.initState();
+    final stopwatch = Stopwatch()..start();
+    _setupClock = widget.setupClock ?? (() => stopwatch.elapsed);
     _setup = SetupChecker(
       exercise: session.exercise,
       config: widget.setupConfig,
+      clock: _setupClock,
     );
     WidgetsBinding.instance.addObserver(this);
+    _beginSetupTelemetry();
     unawaited(keepScreenOn(true));
     // Online timing is owned by the server. The counter's offline round clock
     // must not start/finish a different round during camera preparation.
@@ -199,6 +255,11 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
           exercise: session.exercise,
         );
     _counter.addListener(_onCounter);
+    _poseFailureSubscription = _counter.poseDetectionFailures.listen((_) {
+      if (mounted && !_roundStarted && _lastSetupFrameAt != null) {
+        _invalidateSetupPose();
+      }
+    });
     // Reps the server reported before this screen are not played again.
     _theirs = OnlineStageEvents.opponentSeen(session);
     session.addListener(_onSession);
@@ -269,9 +330,17 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
         : event;
   }
 
+  /// A battle a player left (forfeit) or whose player stayed away
+  /// (disconnect): it keeps a form report when the round ran and the user
+  /// had at least one counted rep (2026-11-29), so its result, then and
+  /// from the archive, has the talk and the detailed report as a battle
+  /// that ran to its end has.
+  static const endedEarlyReasons = {'forfeit', 'disconnect_timeout'};
+
   void _syncRound() {
     if (session.roundRunning && !_roundStarted) {
       _roundStarted = true;
+      _resetSetupPose();
       _counter.reset(restartClock: true);
     }
     if (!_stopping &&
@@ -283,7 +352,10 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
     if (!_reportCreated &&
         _roundStarted &&
         session.phase == OnlinePhase.finished &&
-        (reason == 'time_up' || reason == 'ko')) {
+        (reason == 'time_up' ||
+            reason == 'ko' ||
+            (endedEarlyReasons.contains(reason) &&
+                _counter.repRecords.any((rep) => rep.valid)))) {
       _reportCreated = true;
       final endedAt =
           (session.result?['ended_at_ms'] as int?) ?? session.serverNow;
@@ -292,7 +364,8 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
         endedAt: DateTime.fromMillisecondsSinceEpoch(endedAt),
         opponentName: session.opponent!.name,
         exercise: session.exercise,
-        roundLength: reason == 'ko'
+        // A battle a player left keeps the time played, as a KO does.
+        roundLength: reason != 'time_up'
             ? BattleRules.koRoundLength(
                 Duration(milliseconds: endedAt - session.startAtMs!),
                 fullRound,
@@ -307,6 +380,11 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
         headPose: _counter.headPose,
         // Mine as sent, so 기록보관소 shows it later.
         characterId: session.character,
+        // Whose battle it was, for the comparisons on a shared phone (A10).
+        accountId: Provider.of<AuthViewModel?>(
+          context,
+          listen: false,
+        )?.account?.id,
       );
       _formReport = report;
       unawaited(_saveReport(report));
@@ -330,99 +408,161 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
     }
   }
 
+  void _beginSetupTelemetry() {
+    if (session.startAtMs != null || session.terminal) return;
+    Telemetry? telemetry;
+    try {
+      telemetry = context.read<Telemetry>();
+    } on ProviderNotFoundException {
+      telemetry = null;
+    }
+    _setupTelemetry = SetupTelemetry.online(telemetry, session);
+  }
+
   void _onSession() {
+    _setupTelemetry?.follow(session);
+    _askRankingBefore();
     _syncRound();
-    _syncAutoReady();
+    _syncReady();
     final theirs = OnlineStageEvents.opponentRep(_theirs, session);
     _theirs = OnlineStageEvents.opponentSeen(session);
     if (theirs != null) _stage.rep(theirs);
-    _tellSetup();
     if (mounted) setState(() {});
   }
 
-  /// Gives [OnlineBattleScreen.onSetup] the setup's status and the time to
-  /// the start while the pose is checked before the round, as the bot
-  /// screen does: through the setup and the countdown, not after the start.
-  void _tellSetup() {
-    final listen = widget.onSetup;
-    if (listen == null || _roundStarted || session.terminal) return;
-    if (_counter.state.phase != CounterPhase.running) return;
-    if (session.phase != OnlinePhase.preparing &&
-        session.phase != OnlinePhase.scheduled) {
-      return;
-    }
-    listen(_setupStatus, _startIn);
+  /// Reads the battle's weekly ranking once, when `match.start` set the
+  /// start, for a battle that counts (not a friend battle). Nothing waits
+  /// for it: an answer after the result opened is dropped.
+  void _askRankingBefore() {
+    if (_rankingBeforeAsked || session.startAtMs == null) return;
+    if (session.friendId != null) return;
+    _rankingBeforeAsked = true;
+    final rankings = Provider.of<RankingsRepository?>(context, listen: false);
+    if (rankings == null) return;
+    unawaited(
+      RankingLadderViewModel.fetchBefore(
+        rankings,
+        session.exercise,
+      ).then((before) => _rankingBefore = before),
+    );
   }
 
-  /// The time left before the round starts, once both are ready and the
-  /// server has set the start; null before that.
-  Duration? get _startIn {
-    final at = session.startAtMs;
-    if (session.phase != OnlinePhase.scheduled || at == null) return null;
-    final left = at - session.serverNow;
-    return Duration(milliseconds: left < 0 ? 0 : left);
+  void _setPushUpGuideCrop(SetupCameraCrop crop) {
+    if (_roundStarted || session.terminal || _pushUpGuideCrop == crop) return;
+    _pushUpGuideCrop = crop;
+    _invalidateSetupPose();
+  }
+
+  void _resetSetupPose() {
+    _setup.reset();
+    _setupFrameWatchdog?.cancel();
+    _setupFrameWatchdog = null;
+    _lastSetupFrameAt = null;
+    _setupHoldSince = null;
+    _autoReadyIn = null;
+    _setupStatus = SetupStatus.initial;
+    _setupReady = false;
+    _readyHoldComplete = false;
+  }
+
+  void _invalidateSetupPose() {
+    _resetSetupPose();
+    session.setupOk(false);
+    _syncReady();
+    if (mounted) setState(() {});
+  }
+
+  void _checkSetupPose(PoseFrame frame) {
+    final now = _setupClock();
+    final last = _lastSetupFrameAt;
+    if (last != null &&
+        (now < last || now - last > SetupConfig.maxPoseFrameGap)) {
+      _resetSetupPose();
+      _syncReady();
+    }
+    _seen = frame;
+    _lastSetupFrameAt = now;
+    _setupFrameWatchdog?.cancel();
+    _setupFrameWatchdog = Timer(SetupConfig.maxPoseFrameGap, () {
+      if (mounted && !_roundStarted && !session.terminal) {
+        _invalidateSetupPose();
+      }
+    });
+
+    final status = _setup.update(
+      frame,
+      phonePropped: _counter.isPhonePropped,
+      phoneStill: _counter.isPhoneStill,
+    );
+    final crop = _pushUpGuideCrop;
+    final aligned = switch (session.exercise) {
+      ExerciseType.pushUp =>
+        crop != null &&
+            SetupSilhouetteAlignment(
+              minLikelihood: widget.setupConfig.minLikelihood,
+            ).matchesImageCrop(frame, crop, mirror: _counter.isFrontCamera),
+      ExerciseType.squat =>
+        StandingSilhouetteAlignment(
+          minLikelihood: widget.setupConfig.minLikelihood,
+        ).matches(
+          frame,
+          Size(frame.imageWidth, frame.imageHeight),
+          mirror: _counter.isFrontCamera,
+        ),
+    };
+    _setupReady = status.reason == SetupReason.ready && aligned;
+    _setupTelemetry?.saw(status.reason);
+    _setupStatus = _setupReady
+        ? status
+        : SetupStatus(
+            reason: status.reason,
+            isReady: false,
+            readyProgress: 0,
+            missingParts: status.missingParts,
+          );
+    // Green on the guide: the server stops the user's setup time now,
+    // before the hold that sends ready (2026-11-29).
+    session.setupOk(_setupReady && _setupStatus.isReady);
+    if (!_setupReady || !session.canReady) {
+      _readyHoldComplete = false;
+      _setupHoldSince = null;
+      _autoReadyIn = null;
+      _syncReady();
+      return;
+    }
+    if (status.isReady) {
+      _counter.lockTrackedPerson();
+      if (_counter.state.trackingPaused) return;
+    }
+    final left =
+        widget.setupConfig.autoStartDelay - (now - (_setupHoldSince ??= now));
+    _autoReadyIn = left.isNegative ? Duration.zero : left;
+    _syncReady(allowReady: left <= Duration.zero && status.isReady);
   }
 
   void _onCounter() {
     _syncRound();
-    final state = _counter.state, frame = state.lastFrame;
-    if (state.phase == CounterPhase.running) {
-      session.publishPose(
-        !state.trackingPaused && frame != null && frame.hasPerson
-            ? frame
-            : null,
-      );
-      if (frame != null && !identical(frame, _seen)) {
-        _seen = frame;
-        _setupStatus = _setup.update(
-          frame,
-          phonePropped: _counter.isPhonePropped,
-          phoneStill: _counter.isPhoneStill,
-        );
-        if (session.exercise == ExerciseType.squat && !_roundStarted) {
-          _squatAligned =
-              StandingSilhouetteAlignment(
-                minLikelihood: widget.setupConfig.minLikelihood,
-              ).matches(
-                frame,
-                Size(frame.imageWidth, frame.imageHeight),
-                mirror: _counter.isFrontCamera,
-              );
-          _setupReady =
-              _setupStatus.reason == SetupReason.ready && _squatAligned;
-          _squatFrameWatchdog?.cancel();
-          _squatFrameWatchdog = Timer(const Duration(milliseconds: 750), () {
-            if (!mounted || _roundStarted) return;
-            _setup.reset();
-            _setupStatus = SetupStatus.initial;
-            _squatAligned = false;
-            _setupReady = false;
-            if (_iAmReady && session.canReady) session.ready(false);
-            _syncAutoReady();
-            _tellSetup();
-            setState(() {});
-          });
-        } else {
-          _setupReady = _setupStatus.isReady;
-        }
+    final state = _counter.state;
+    final frame = state.lastFrame;
+    final usable = state.phase == CounterPhase.running && !state.trackingPaused;
+    session.publishPose(
+      usable && frame != null && frame.hasPerson ? frame : null,
+    );
+    if (!_roundStarted &&
+        !session.terminal &&
+        state.phase == CounterPhase.running) {
+      // The setup camera is on: the setup time may count (P12).
+      session.setupOpened();
+    }
+    if (!_roundStarted && !session.terminal) {
+      if (!usable || frame == null) {
+        _invalidateSetupPose();
+        return;
       }
-    } else {
-      session.publishPose(null);
-      _setup.reset();
-      _squatFrameWatchdog?.cancel();
-      _squatAligned = false;
-      _setupStatus = SetupStatus.initial;
-      _setupReady = false;
+      if (!identical(frame, _seen)) {
+        _checkSetupPose(frame);
+      }
     }
-    if (state.trackingPaused) _setupReady = false;
-    if (_setupReady && !_roundStarted) _counter.lockTrackedPerson();
-    if (session.canReady &&
-        !_setupReady &&
-        session.readyPlayers.contains(session.playerId)) {
-      session.ready(false);
-    }
-    _syncAutoReady();
-    _tellSetup();
     if (mounted) setState(() {});
   }
 
@@ -444,19 +584,38 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
       (session.phase != OnlinePhase.finished || session.matchUnconfirmed);
 
   /// The setup's short cue before the start (A9): that the connection is
-  /// being checked, that the user waits for the opponent, a squat that is
+  /// being checked, that the user waits for the opponent, a pose that is
   /// not in the silhouette yet, the count to the auto ready, or what the
   /// setup wants.
   SetupHintShort get _setupCue {
     if (!session.connected) return const SetupHintShort.reconnecting();
-    if (_iAmReady) return const SetupHintShort.waitingForOpponent();
-    final outside =
-        session.exercise == ExerciseType.squat &&
-        _setupStatus.reason == SetupReason.ready &&
-        !_squatAligned;
+    final warning = _setupWarning;
+    if (_iAmReady && _setupReady && _readyHoldComplete) {
+      const waiting = SetupHintShort.waitingForOpponent();
+      if (warning == null) return waiting;
+      return SetupHintShort(
+        first: waiting.first,
+        second: waiting.second,
+        icon: waiting.icon,
+        state: waiting.state,
+        message: '${waiting.message} $warning초 안에 상대가 준비하지 않으면 경기가 취소돼요.',
+      );
+    }
+    final outside = _setupStatus.reason == SetupReason.ready && !_setupReady;
     final seconds = _autoReadySeconds;
-    if (!outside && seconds != null) return SetupHintShort.autoReady(seconds);
-    return SetupHintShort.of(_setupStatus, outsideSilhouette: outside);
+    // The auto ready, unless the setup time ends before it would.
+    if (!outside && seconds != null && (warning == null || warning > seconds)) {
+      return SetupHintShort.autoReady(seconds);
+    }
+    final cue = SetupHintShort.of(_setupStatus, outsideSilhouette: outside);
+    if (warning == null) return cue;
+    return SetupHintShort(
+      first: '$warning초 후',
+      second: '취소돼요',
+      icon: cue.icon,
+      state: SetupCueState.notice,
+      message: '$warning초 안에 준비하지 않으면 경기가 취소돼요. ${cue.message}',
+    );
   }
 
   /// The camera area's one line once the setup is over.
@@ -475,6 +634,17 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
     return session.error;
   }
 
+  /// Set once the ended screen was closed: a second tap during the pop
+  /// would otherwise close the screen under it too.
+  bool _closed = false;
+
+  /// Closes the ended screen once; with [rematch], asks for a new search.
+  void _close({bool rematch = false}) {
+    if (_closed || !mounted) return;
+    _closed = true;
+    Navigator.pop(context, rematch ? true : null);
+  }
+
   /// Opens the result in this screen's place, once the server's result is
   /// in. The lobby under this screen closes itself under the result.
   void _showResult() {
@@ -483,6 +653,7 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
       session,
       playerName: widget.playerName,
       report: _formReport,
+      rankingBefore: _rankingBefore,
     );
     if (result == null) return;
     _resultOpened = true;
@@ -525,19 +696,24 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
     );
     _asking = false;
     if (leave != true || !mounted) return;
+    _setupTelemetry?.cancelled();
     await session.leave();
     if (mounted) Navigator.pop(context);
   }
 
   @override
   void dispose() {
-    _cancelAutoReady();
-    _squatFrameWatchdog?.cancel();
+    _setupTelemetry
+      ?..follow(session)
+      ..cancelled();
+    _setupFrameWatchdog?.cancel();
+    _tipTicker?.cancel();
     unawaited(keepScreenOn(false));
     WidgetsBinding.instance.removeObserver(this);
     session.removeListener(_onSession);
     _counter.removeListener(_onCounter);
     unawaited(_reps?.cancel());
+    unawaited(_poseFailureSubscription.cancel());
     _counter.dispose();
     _sounds.dispose();
     super.dispose();
@@ -547,7 +723,13 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
   Widget build(BuildContext context) {
     if (_endedWithoutResult) {
       _sounds.ended();
-      return _Ended(session: session, onHome: () => Navigator.pop(context));
+      return _Ended(
+        session: session,
+        onHome: _close,
+        onRematch: widget.offerRematch && session.phase == OnlinePhase.cancelled
+            ? () => _close(rematch: true)
+            : null,
+      );
     }
     final counter = _counter.state;
     final running = counter.phase == CounterPhase.running;
@@ -570,13 +752,12 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
     // The setup's guide stays up to the start, as in the bot battle, and
     // the round's height lines come with the round.
     final settingUp = setup || stage.phase == BattleStagePhase.countdown;
+    final tip = _tipShowing(setup && !session.terminal);
     final pushUp = session.exercise == ExerciseType.pushUp;
     final guide = settingUp && running
         ? BattleCameraView.setupGuide(
             session.exercise,
-            ready: pushUp
-                ? _setupStatus.isReady
-                : _setupReady && _setupStatus.isReady,
+            ready: _setupReady && _setupStatus.isReady,
           )
         : null;
     return PopScope<Object?>(
@@ -617,11 +798,31 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
                           : null,
                       guide: guide?.widget,
                       guideFit: guide?.fit ?? BoxFit.cover,
+                      onGuideCrop: pushUp && guide != null
+                          ? _setPushUpGuideCrop
+                          : null,
                     ),
                     if (counter.trackingPaused && !session.terminal)
                       PersonTrackingPauseNotice(
                         onConfirm: _counter.confirmTrackedPerson,
                         roundStarted: _roundStarted,
+                      ),
+                    if (setup && !session.terminal)
+                      if (session.setupSecondsLeft case final left?)
+                        Positioned(
+                          top: AppSpacing.s12,
+                          child: _SetupTimeLeft(
+                            seconds: left,
+                            paused: session.setupPaused,
+                            urgent:
+                                !session.setupPaused &&
+                                left <= _setupWarningSeconds,
+                          ),
+                        ),
+                    if (tip)
+                      const Positioned(
+                        top: AppSpacing.s48 + AppSpacing.s12,
+                        child: _SetupTip(),
                       ),
                   ],
                 ),
@@ -636,6 +837,92 @@ class _OnlineBattleScreenState extends State<OnlineBattleScreen>
               : null,
           setupProgress: setup ? _setupProgress : null,
           onShowResult: _showResult,
+        ),
+      ),
+    );
+  }
+}
+
+/// The setup time left, on top of the camera once both setups are open
+/// (P12): "남은 시간: 8초", the number large, on white, on the warning
+/// color in the last seconds before the server cancels the match. While the
+/// user is ready it stands still and says 멈춤 (2026-11-29).
+class _SetupTimeLeft extends StatelessWidget {
+  const _SetupTimeLeft({
+    required this.seconds,
+    required this.urgent,
+    this.paused = false,
+  });
+
+  final int seconds;
+  final bool urgent;
+  final bool paused;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      liveRegion: true,
+      label: paused ? '자세 세팅 남은 시간 $seconds초, 멈춤' : '자세 세팅 남은 시간 $seconds초',
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: urgent ? AppColors.warning : AppColors.card,
+            borderRadius: BorderRadius.circular(AppRadius.small),
+            border: Border.all(color: AppColors.ink),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s12,
+              vertical: AppSpacing.s4,
+            ),
+            child: Text.rich(
+              TextSpan(
+                text: '남은 시간: ',
+                style: text.stageName,
+                children: [
+                  TextSpan(
+                    text: '$seconds',
+                    style: text.stageClock.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const TextSpan(text: '초'),
+                  if (paused) const TextSpan(text: ' · 멈춤'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The setup tip under the time left (PM, 2026-11-29): one line on a white
+/// card with an ink edge, every few seconds.
+class _SetupTip extends StatelessWidget {
+  const _SetupTip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(AppRadius.small),
+          border: Border.all(color: AppColors.ink),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s12,
+            vertical: AppSpacing.s4,
+          ),
+          child: Text(
+            _OnlineBattleScreenState.setupTip,
+            style: Theme.of(context).textTheme.stageName,
+          ),
         ),
       ),
     );
@@ -671,16 +958,50 @@ class _CameraTrouble extends StatelessWidget {
 }
 
 /// A battle that ended without a result: cancelled, void, or lost to a
-/// connection error. Nothing was recorded; the user goes home.
+/// connection error. Nothing was recorded; the user goes home, or, after a
+/// cancel, searches again when [onRematch] is given.
 class _Ended extends StatelessWidget {
-  const _Ended({required this.session, required this.onHome});
+  const _Ended({required this.session, required this.onHome, this.onRematch});
 
   final OnlineBattleSession session;
   final VoidCallback onHome;
+  final VoidCallback? onRematch;
+
+  /// Why [session] ended, in the user's words, never the server's code: who
+  /// was not ready in time, that the opponent left, or that a connection
+  /// dropped. A reason this version does not know still reads as a sentence.
+  static String messageFor(OnlineBattleSession session) {
+    if (session.serverRestarted) {
+      return '서버가 다시 시작되어 이 경기는 기록되지 않았어요.';
+    }
+    if (session.matchNotFound) return '서버에서 이 경기를 찾을 수 없어요.';
+    final reason = session.result?['reason'];
+    if (session.setupTimedOut || reason == 'ready_timeout') {
+      final me = session.readyPlayers.contains(session.playerId);
+      final them = session.readyPlayers.any((id) => id != session.playerId);
+      return switch ((me, them)) {
+        (false, true) => '내가 제한 시간 안에 준비하지 못해 경기가 취소됐어요.',
+        (true, false) => '상대가 제한 시간 안에 준비하지 못해 경기가 취소됐어요.',
+        (false, false) => '두 사람 모두 제한 시간 안에 준비하지 못해 경기가 취소됐어요.',
+        (true, true) => '준비 시간이 지나 경기가 취소됐어요.',
+      };
+    }
+    return switch (reason) {
+      'user_exit' || 'player_left_before_start' => '상대가 경기에서 나가 취소됐어요.',
+      'disconnected_before_start' => '시작 전에 연결이 끊겨 경기가 취소됐어요.',
+      'both_disconnected' => '두 사람의 연결이 모두 끊겨 이 경기는 무효가 됐어요.',
+      // An error shown during the match may be stale or carry a code, so
+      // only a battle that ended by the error itself says it.
+      _ => switch (session.phase) {
+        OnlinePhase.voided => '이 경기는 무효가 됐어요.',
+        OnlinePhase.cancelled => '경기가 시작되기 전에 취소됐어요.',
+        _ => session.error ?? '연결에 문제가 생겨 경기를 이어갈 수 없어요.',
+      },
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final title = session.matchUnconfirmed
         ? '경기를 확인할 수 없어요'
         : switch (session.phase) {
@@ -688,41 +1009,11 @@ class _Ended extends StatelessWidget {
             OnlinePhase.cancelled => '경기 취소',
             _ => '연결 오류',
           };
-    final message = session.serverRestarted
-        ? '서버가 다시 시작되어 이 경기는 기록되지 않았어요.'
-        : session.matchNotFound
-        ? '서버에서 이 경기를 찾을 수 없어요.'
-        : session.error ?? '종료 사유: ${session.result?['reason'] ?? '알 수 없음'}';
-    return Scaffold(
-      body: GridBackground(
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.s24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: text.headlineMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.s12),
-                  Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: text.bodyLarge?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s24),
-                  AccentButton(title: '홈으로 돌아가기', onPressed: onHome),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+    return BattleEndedView(
+      title: title,
+      message: messageFor(session),
+      onHome: onHome,
+      onRematch: onRematch,
     );
   }
 }

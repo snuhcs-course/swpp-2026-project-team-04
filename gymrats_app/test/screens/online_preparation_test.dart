@@ -13,7 +13,7 @@ import 'package:gymrats_app/models/pose_frame.dart';
 import 'package:gymrats_app/models/rep_event.dart';
 import 'package:gymrats_app/models/setup_hint_short.dart';
 import 'package:gymrats_app/screens/battle_screen.dart'
-    show BattleSetupListener, PersonTrackingPauseNotice;
+    show PersonTrackingPauseNotice;
 import 'package:gymrats_app/screens/online_battle_screen.dart';
 import 'package:gymrats_app/services/device/phone_tilt.dart';
 import 'package:gymrats_app/services/feedback/form_report_store.dart';
@@ -163,6 +163,21 @@ void main() {
   late _Replacements replacements;
   PoseFrame? streamPose;
 
+  PoseFrame setupPose({double rightWristX = .20}) {
+    if (session.exercise == ExerciseType.squat) {
+      return standingFrame(showHips: true);
+    }
+    final overlays = find.byType(BattleGuideOverlay).evaluate();
+    final overlay = overlays.isEmpty
+        ? null
+        : overlays.single.widget as BattleGuideOverlay;
+    final share = overlay?.share;
+    return alignedPushUpSetupFrame(
+      crop: share == null ? const Size(1, 1) : Size(share.width, share.height),
+      rightWristX: rightWristX,
+    );
+  }
+
   Future<void> open(
     WidgetTester tester, {
     bool denied = false,
@@ -170,7 +185,6 @@ void main() {
     ExerciseType exercise = ExerciseType.pushUp,
     double textScale = 1,
     ValueChanged<BattleStageCue>? onCue,
-    BattleSetupListener? onSetup,
     GoalStore? goals,
     AuthViewModel? auth,
     bool personGuard = const bool.fromEnvironment('S2_PERSON_GUARD'),
@@ -246,12 +260,12 @@ void main() {
             userRepository: repository,
             createCounter: () => counter,
             playerName: '우현',
+            setupClock: () => tester.binding.clock.now().difference(clockStart),
             setupConfig: const SetupConfig(
               readyDelay: Duration.zero,
               dropDelay: Duration.zero,
             ),
             onCue: onCue,
-            onSetup: onSetup,
           ),
         ),
       ),
@@ -302,10 +316,12 @@ void main() {
       tester.widget<BattleStage>(find.byType(BattleStage)).frame;
 
   /// Lets a camera frame through, with the setup pose found or not.
-  Future<void> pose(WidgetTester tester, {bool found = true}) async {
-    streamPose = found
-        ? standingFrame(showHips: session.exercise == ExerciseType.squat)
-        : emptyFrame();
+  Future<void> pose(
+    WidgetTester tester, {
+    bool found = true,
+    PoseFrame? landmarks,
+  }) async {
+    streamPose = landmarks ?? (found ? setupPose() : emptyFrame());
     estimator.frames.add(streamPose);
     camera.emit();
     await tester.pump();
@@ -1169,8 +1185,10 @@ void main() {
 
     testWidgets('a KO from the server plays the ring-out; the result keeps '
         'the time played, rounded up, and the report is sent with my '
-        'character', (tester) async {
-      await open(tester);
+        'character and kept for my account (A10)', (tester) async {
+      final auth = await _signedIn();
+      addTearDown(auth.dispose);
+      await open(tester, goals: MemoryGoalStore(), auth: auth);
       session.rules = battleRules;
       session.myScore = 120;
       session.opponentScore = 20;
@@ -1191,6 +1209,9 @@ void main() {
       expect(result.form!.characterId, 'bear');
       expect(repository.savedFeedback.single.$2.characterId, 'bear');
       expect((await reports.list()).single.characterId, 'bear');
+      // Whose battle it was, for the comparisons on a shared phone (A10).
+      expect(result.form!.accountId, auth.account!.id);
+      expect((await reports.list()).single.accountId, auth.account!.id);
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -1236,8 +1257,64 @@ void main() {
       final result = await showResult(tester);
       expect(result.departure, BattleDeparture.opponentLeft);
       expect(result.outcome, MatchOutcome.win);
-      // No form report: the round did not end by time or KO.
+      // No form report: the user had no counted rep (2026-11-29).
       expect(result.form, isNull);
+      expect(await reports.list(), isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    for (final (reason, outcome) in [
+      ('forfeit', 'win'),
+      ('disconnect_timeout', 'loss'),
+    ]) {
+      testWidgets('$reason ($outcome) after my counted rep keeps the form '
+          'report, with the time played, and sends it, so the result has the '
+          'talk and the detailed report (2026-11-29)', (tester) async {
+        final judge = FakeRepJudge();
+        await open(tester, judge: judge);
+        await play(tester);
+        judge.closeRep();
+        await pose(tester);
+        expect(counter.state.validReps, 1);
+        session.phase = OnlinePhase.finished;
+        session.result = {
+          ..._result(reason, outcome: outcome),
+          'ended_at_ms': session.startAtMs! + 12300,
+        };
+        session.notifyListeners();
+        await tester.pump();
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pump();
+        final report = (await reports.list()).single;
+        expect(report.roundLength, const Duration(seconds: 13));
+        expect(report.reps.where((rep) => rep.valid), hasLength(1));
+        expect(repository.savedFeedback.single.$2, same(report));
+        await wait(tester, 600);
+        final result = await showResult(tester);
+        expect(result.form, same(report));
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('a forfeit after only rejected reps keeps no form report '
+        '(2026-11-29)', (tester) async {
+      final judge = FakeRepJudge();
+      await open(tester, judge: judge);
+      await play(tester);
+      judge.closeRep(reason: RejectReason.insufficientDepth);
+      await pose(tester);
+      expect(counter.state.validReps, 0);
+      session.phase = OnlinePhase.finished;
+      session.result = {
+        ..._result('forfeit'),
+        'ended_at_ms': session.startAtMs! + 12300,
+      };
+      session.notifyListeners();
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      expect(await reports.list(), isEmpty);
+      expect(repository.savedFeedback, isEmpty);
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -1297,7 +1374,7 @@ void main() {
         OnlinePhase.cancelled,
         <String, dynamic>{'reason': 'player_left_before_start'},
         '경기 취소',
-        '종료 사유: player_left_before_start',
+        '상대가 경기에서 나가 취소됐어요.',
       ),
       (
         'void by a server restart',
@@ -1311,7 +1388,7 @@ void main() {
         OnlinePhase.voided,
         <String, dynamic>{'reason': 'both_disconnected'},
         '경기 무효',
-        '종료 사유: both_disconnected',
+        '두 사람의 연결이 모두 끊겨 이 경기는 무효가 됐어요.',
       ),
     ]) {
       testWidgets('a battle that ended without a result ($what) says so and '
@@ -1471,11 +1548,7 @@ void main() {
         /// (a squat's silhouette check wants fresh frames).
         Future<void> hold(int ms) async {
           for (var left = ms; left > 0; left -= 500) {
-            estimator.frames.add(
-              exercise == ExerciseType.squat
-                  ? standingFrame(showHips: true)
-                  : standingFrame(),
-            );
+            estimator.frames.add(setupPose());
             camera.emit();
             await tester.pump();
             await tester.pump(Duration(milliseconds: left < 500 ? left : 500));
@@ -1512,6 +1585,76 @@ void main() {
         await tester.pumpWidget(const SizedBox());
       });
     }
+
+    testWidgets('a push-up wrist outside the silhouette prevents readiness', (
+      tester,
+    ) async {
+      await open(tester);
+      final outside = setupPose(rightWristX: .32);
+      expect(
+        SetupChecker(exercise: ExerciseType.pushUp).update(outside).reason,
+        SetupReason.ready,
+      );
+      await pose(tester, landmarks: outside);
+      await wait(tester, 3500);
+      expect(session.readyRequests, isEmpty);
+      showsCue(tester, '실루엣에', '맞춰요', SetupHintShort.silhouetteMessage);
+      await pose(tester);
+      await wait(tester, 2000);
+      await pose(tester, landmarks: outside);
+      await pose(tester);
+      await wait(tester, 2800);
+      expect(session.readyRequests, isEmpty);
+      await wait(tester, 300);
+      expect(session.readyRequests, [true]);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('online needs a fresh aligned frame even after 3 seconds', (
+      tester,
+    ) async {
+      await open(tester);
+      await pose(tester);
+      await wait(tester, 2600);
+      // The deadline goes by, but no fresh pose arrives to confirm it.
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(session.readyRequests, isEmpty);
+      await tester.pump(const Duration(milliseconds: 400));
+      await pose(tester);
+      await wait(tester, 2900);
+      expect(session.readyRequests, isEmpty);
+      await wait(tester, 200);
+      expect(session.readyRequests, [true]);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('one detector failure resets the online hold', (tester) async {
+      await open(tester);
+      await pose(tester);
+      await wait(tester, 2600);
+      estimator.frames.add(null);
+      camera.emit();
+      await tester.pump();
+      expect(cueOf(tester)!.message, isNot(contains('초 후 자동으로 준비해요')));
+      await wait(tester, 600);
+      expect(session.readyRequests, isEmpty);
+      await wait(tester, 2500);
+      expect(session.readyRequests, [true]);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('leaving the silhouette takes back unconfirmed readiness', (
+      tester,
+    ) async {
+      await open(tester);
+      session.confirmReady = false;
+      await pose(tester);
+      await wait(tester, 3100);
+      expect(session.readyRequests, [true]);
+      await pose(tester, landmarks: setupPose(rightWristX: .32));
+      expect(session.readyRequests, [true, false]);
+      await tester.pumpWidget(const SizedBox());
+    });
 
     testWidgets('a slow confirmation does not send ready again', (
       tester,
@@ -1586,6 +1729,8 @@ void main() {
       }
       expect(session.readyRequests, isEmpty);
       await tester.pump(const Duration(milliseconds: 500));
+      expect(session.readyRequests, isEmpty);
+      await send(good);
       expect(session.readyRequests, [true]);
       await tester.pumpWidget(const SizedBox());
     },
@@ -1700,98 +1845,6 @@ void main() {
           (BattleCueKind.go, null),
         ]),
       );
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('onSetup hears the setup while the pose is checked, with the '
-        "time to the server's start once it is set, and nothing after it", (
-      tester,
-    ) async {
-      final heard = <(SetupReason, bool, Duration?)>[];
-      await open(
-        tester,
-        onSetup: (status, startIn) =>
-            heard.add((status.reason, status.isReady, startIn)),
-      );
-      await pose(tester, found: false);
-      expect(heard.last, (SetupReason.noPerson, false, null));
-      await pose(tester);
-      expect(heard.last, (SetupReason.ready, true, null));
-
-      // Both ready: the server sets the start 5 s ahead.
-      session.scheduleStart(inMs: 5000);
-      await tester.pump();
-      final (reason, ready, startIn) = heard.last;
-      expect((reason, ready), (SetupReason.ready, true));
-      expect(startIn!.inMilliseconds, inInclusiveRange(4900, 5000));
-      // It follows the server's start, as the stage's countdown does.
-      session.startAtMs = session.serverNow + 2500;
-      session.notifyListeners();
-      await pose(tester);
-      expect(heard.last.$3!.inMilliseconds, inInclusiveRange(2400, 2500));
-
-      // The start passes on the phone's clock while the server still says
-      // scheduled: the round is on, and the setup is over.
-      final before = heard.length;
-      session.startAtMs = session.serverNow - 1;
-      session.endAtMs = session.startAtMs! + session.durationMs;
-      session.notifyListeners();
-      await tester.pump();
-      await pose(tester);
-      expect(session.phase, OnlinePhase.scheduled);
-      expect(heard.length, before);
-
-      await play(tester);
-      final count = heard.length;
-      await pose(tester);
-      await pose(tester, found: false);
-      expect(heard.length, count);
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('onSetup keeps counting to the start when the pose is lost '
-        'once the server has set it, and is quiet once the battle ended', (
-      tester,
-    ) async {
-      final heard = <(SetupReason, Duration?)>[];
-      await open(
-        tester,
-        onSetup: (status, startIn) => heard.add((status.reason, startIn)),
-      );
-      await pose(tester);
-      session.scheduleStart(inMs: 5000);
-      await tester.pump();
-      await pose(tester, found: false);
-      final (reason, startIn) = heard.last;
-      expect(reason, SetupReason.noPerson);
-      expect(startIn, isNotNull);
-
-      session.phase = OnlinePhase.cancelled;
-      session.notifyListeners();
-      await tester.pump();
-      final count = heard.length;
-      await pose(tester);
-      session.notifyListeners();
-      await tester.pump();
-      expect(heard.length, count);
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('onSetup is quiet while the camera is not running', (
-      tester,
-    ) async {
-      final heard = <SetupStatus>[];
-      await open(tester, onSetup: (status, _) => heard.add(status));
-      await pose(tester);
-      expect(heard, isNotEmpty);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      await tester.pump();
-      final count = heard.length;
-      session.notifyListeners();
-      await tester.pump();
-      expect(heard.length, count);
       await tester.pumpWidget(const SizedBox());
     });
   });

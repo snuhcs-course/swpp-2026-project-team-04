@@ -3,18 +3,24 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymrats_app/widgets/gym_background.dart';
+import 'package:gymrats_app/viewmodels/arcade_viewmodel.dart';
+import 'package:gymrats_app/services/arcade/arcade_star_judge.dart';
+import 'package:gymrats_app/services/arcade/arcade_progress_store.dart';
+import 'package:gymrats_app/screens/arcade_result_screen.dart';
+import 'package:gymrats_app/models/arcade_stage.dart';
+import 'package:gymrats_app/models/arcade_catalog.dart';
+import 'package:gymrats_app/services/telemetry/telemetry_service.dart';
 import 'package:gymrats_app/main.dart';
 import 'package:gymrats_app/models/battle_result.dart';
 import 'package:gymrats_app/models/character_rig.dart';
 import 'package:gymrats_app/models/exercise_type.dart';
 import 'package:gymrats_app/models/game_score.dart';
 import 'package:gymrats_app/models/matchup.dart';
-import 'package:gymrats_app/models/voice_cue.dart';
 import 'package:gymrats_app/models/pose_frame.dart';
 import 'package:gymrats_app/models/rep_event.dart';
 import 'package:gymrats_app/models/setup_hint_short.dart';
 import 'package:gymrats_app/screens/battle_screen.dart';
-import 'package:gymrats_app/services/audio/voice_cue_table.dart';
 import 'package:gymrats_app/services/device/phone_tilt.dart';
 import 'package:gymrats_app/services/pose/camera_service.dart';
 import 'package:gymrats_app/services/pose/push_up_judge_adapter.dart';
@@ -87,8 +93,20 @@ Future<AuthViewModel> _signedIn() async {
 }
 
 /// [app] under the goal store [goals] and [auth], as the app provides
-/// them; just [app] without a store.
-Widget _withGoals(Widget app, GoalStore? goals, AuthViewModel? auth) {
+/// them; just [app] without a store. With [arcade], under the app's arcade
+/// too (P16).
+Widget _withGoals(
+  Widget app,
+  GoalStore? goals,
+  AuthViewModel? auth, [
+  ArcadeViewModel? arcade,
+]) {
+  if (arcade != null) {
+    app = ChangeNotifierProvider<ArcadeViewModel>.value(
+      value: arcade,
+      child: app,
+    );
+  }
   if (goals == null) return app;
   return MultiProvider(
     providers: [
@@ -147,11 +165,12 @@ void main() {
     Matchup matchup = _pushUp,
     double textScale = 1,
     SetupConfig setupConfig = _quickSetup,
-    BattleSetupListener? onSetup,
     String? myCharacter,
     GoalStore? goals,
     AuthViewModel? auth,
     bool personGuard = const bool.fromEnvironment('S2_PERSON_GUARD'),
+    ArcadeViewModel? arcade,
+    Telemetry? telemetry,
   }) async {
     await prepareFlowSnapshotFonts(tester);
     tester.view.physicalSize = size;
@@ -193,60 +212,77 @@ void main() {
       clock: () => now,
       now: () => DateTime(2026, 11, 12, 14, 32),
     );
+    Widget withTelemetry(Widget app) => telemetry == null
+        ? app
+        : Provider<Telemetry>.value(value: telemetry, child: app);
     await tester.pumpWidget(
-      _withGoals(
-        MaterialApp(
-          theme: AppTheme.light,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: TextScaler.linear(textScale)),
-            child: child!,
-          ),
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => BattleScreen(
-                      matchup: matchup,
-                      myCharacter: myCharacter ?? CharacterRig.defaultId,
-                      createViewModel: () => viewModel,
-                      onCue: (cue) => cues.add('$cue'),
-                      onSetup: onSetup,
+      withTelemetry(
+        _withGoals(
+          MaterialApp(
+            theme: AppTheme.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => BattleScreen(
+                        matchup: matchup,
+                        myCharacter: myCharacter ?? CharacterRig.defaultId,
+                        createViewModel: () => viewModel,
+                        onCue: (cue) => cues.add('$cue'),
+                      ),
                     ),
                   ),
+                  child: const Text('home'),
                 ),
-                child: const Text('home'),
               ),
             ),
+            onGenerateRoute: (settings) => switch (settings.name) {
+              GymRatsApp.resultRoute => MaterialPageRoute<void>(
+                settings: settings,
+                builder: (_) {
+                  final result = settings.arguments! as BattleResult;
+                  return Scaffold(
+                    body: Text(
+                      'result ${result.myReps}:${result.opponentReps}',
+                    ),
+                  );
+                },
+              ),
+              _ => null,
+            },
           ),
-          onGenerateRoute: (settings) => switch (settings.name) {
-            GymRatsApp.resultRoute => MaterialPageRoute<void>(
-              settings: settings,
-              builder: (_) {
-                final result = settings.arguments! as BattleResult;
-                return Scaffold(
-                  body: Text('result ${result.myReps}:${result.opponentReps}'),
-                );
-              },
-            ),
-            _ => null,
-          },
+          goals,
+          auth,
+          arcade,
         ),
-        goals,
-        auth,
       ),
     );
     await tester.tap(find.text('home'));
     await wait(tester, 400);
   }
 
-  /// The pose the setup looks for: a push-up's straight arms, or for a
-  /// squat the whole body standing.
-  PoseFrame setupPose() => viewModel.matchup.exercise == ExerciseType.squat
-      ? standingFrame(showHips: true)
-      : standingFrame();
+  /// Reads the displayed guide's crop before making camera landmarks.
+  PoseFrame setupPose({double rightWristX = .20}) {
+    if (viewModel.matchup.exercise == ExerciseType.squat) {
+      return standingFrame(showHips: true);
+    }
+    final overlays = find.byType(BattleGuideOverlay).evaluate();
+    final overlay = overlays.isEmpty
+        ? null
+        : overlays.single.widget as BattleGuideOverlay;
+    final share = overlay?.share;
+    return alignedPushUpSetupFrame(
+      crop: share == null ? const Size(1, 1) : Size(share.width, share.height),
+      rightWristX: rightWristX,
+    );
+  }
 
   /// A camera frame at [seconds] on the battle's clock, with the setup pose
   /// found or not. It closes the rep queued on the judge, if any.
@@ -449,7 +485,9 @@ void main() {
       // up once the countdown brings the line down.
       expect(find.byType(CharacterFigure), findsNothing);
       await frame(tester, 1);
-      await wait(tester, 1000);
+      await wait(tester, 500);
+      await frame(tester, 1.5);
+      await wait(tester, 500);
       expect(
         tester
             .widgetList<CharacterFigure>(find.byType(CharacterFigure))
@@ -659,7 +697,7 @@ void main() {
     testWidgets('a ready pose counts 3, 2, 1 on the stage, then GO! and the '
         'round with the bot', (tester) async {
       await open(tester);
-      // Frames a second apart, on the stage's time as on the battle's.
+      // Fresh frames arrive while the stage counts down.
       await frame(tester, 1);
       await wait(tester, 16);
       expect(stage(tester).phase, BattleStagePhase.countdown);
@@ -674,14 +712,20 @@ void main() {
       await wait(tester, 150);
       expect(find.text('시작'), findsNothing);
       expect(find.byIcon(Icons.cameraswitch_outlined), findsNothing);
-      await wait(tester, 1000 - 150);
+      await wait(tester, 350);
+      await frame(tester, 1.5);
+      await wait(tester, 500);
       await frame(tester, 2);
       expect(find.text('2'), findsOneWidget);
-      await wait(tester, 1000);
+      await wait(tester, 500);
+      await frame(tester, 2.5);
+      await wait(tester, 500);
       await frame(tester, 3);
       expect(find.text('1'), findsOneWidget);
       expect(opponent.startCount, 0);
-      await wait(tester, 1000);
+      await wait(tester, 500);
+      await frame(tester, 3.5);
+      await wait(tester, 500);
       // A rep closed on the frame that ends the count is the setup's.
       judge.closeRep();
       await frame(tester, 4);
@@ -924,7 +968,7 @@ void main() {
     });
 
     testWidgets('AC2, step 3 (push-up): placed well, the silhouette is on the '
-        'camera; moved to one side, the hint says how to get back in, and '
+        'camera; a wrist in the shaded area is rejected with the alignment hint, and '
         'nothing counts down', (tester) async {
       await open(tester, setupConfig: const SetupConfig());
       await frame(tester, 1, found: false);
@@ -935,13 +979,11 @@ void main() {
       expect(picture.intersect(guide), guide);
       expect(guide.width, closeTo(picture.width, .01));
 
-      final moved = aside(standingFrame(), 420);
+      final moved = setupPose(rightWristX: .32);
       final status = SetupChecker(exercise: ExerciseType.pushUp).update(moved);
-      expect(status.isReady, isFalse);
-      expect(status.reason, isNot(SetupReason.noPerson));
+      expect(status.reason, SetupReason.ready);
       await hold(tester, moved, from: 2, seconds: 5);
-      final cue = SetupHintShort.of(status);
-      showsCue(tester, cue.first, cue.second, status.message);
+      showsCue(tester, '실루엣에', '맞춰요', SetupHintShort.silhouetteMessage);
       notCounting(tester);
       await close(tester);
     });
@@ -950,7 +992,7 @@ void main() {
         'arms and holding still counts 3, 2, 1 by itself and starts the '
         'battle, with no tap', (tester) async {
       await open(tester, setupConfig: const SetupConfig());
-      await hold(tester, standingFrame(), from: 1, seconds: 1.5);
+      await hold(tester, setupPose(), from: 1, seconds: 1.5);
       expect(viewModel.state.setup.isReady, isTrue);
       expect(
         tester
@@ -958,9 +1000,9 @@ void main() {
             .ready,
         isTrue,
       );
-      await hold(tester, standingFrame(), from: 3, seconds: 2);
+      await hold(tester, setupPose(), from: 3, seconds: .5);
       expect(viewModel.state.started, isFalse);
-      await frame(tester, 5.5);
+      await frame(tester, 4);
       await wait(tester, 100);
       expect(viewModel.state.started, isTrue);
       expect(stage(tester).phase, BattleStagePhase.playing);
@@ -1021,36 +1063,6 @@ void main() {
       notCounting(tester);
       await close(tester);
     });
-  });
-
-  testWidgets("onSetup hears the setup's status and count on every change, "
-      "ready for J1's voice table, and nothing after GO!", (tester) async {
-    final heard = <(SetupStatus, Duration?)>[];
-    await open(
-      tester,
-      onSetup: (status, startIn) => heard.add((status, startIn)),
-    );
-    // From the moment the camera runs: nobody seen yet.
-    expect(VoiceCueTable.forSetup(heard.single.$1), VoiceCue.noPerson);
-    await frame(tester, 0.5, found: false);
-    expect(VoiceCueTable.forSetup(heard.last.$1), VoiceCue.noPerson);
-    expect(VoiceCueTable.forCountdown(heard.last.$2), isNull);
-    phone.isPropped = false;
-    await frame(tester, 0.7);
-    expect(VoiceCueTable.forSetup(heard.last.$1), VoiceCue.phoneTooFlat);
-    phone.isPropped = true;
-    await frame(tester, 1);
-    expect(VoiceCueTable.forSetup(heard.last.$1), VoiceCue.ready);
-    expect(heard.last.$2, const Duration(seconds: 3));
-    expect(VoiceCueTable.forCountdown(heard.last.$2), VoiceCue.countdownThree);
-    await frame(tester, 2.5);
-    expect(VoiceCueTable.forCountdown(heard.last.$2), VoiceCue.countdownTwo);
-    await frame(tester, 4);
-    final count = heard.length;
-    await frame(tester, 6);
-    await frame(tester, 7);
-    expect(heard, hasLength(count));
-    await close(tester);
   });
 
   group('in the round', () {
@@ -1358,6 +1370,43 @@ void main() {
       await close(tester);
     });
 
+    group('세팅 텔레메트리 (P17)', () {
+      List<Map<String, Object?>> ends(Telemetry t) =>
+          t.pending.where((e) => e['event'] == 'setup_finished').toList();
+
+      testWidgets('the bot setup records its start, and ready with what it '
+          'last asked for when the round begins', (tester) async {
+        final telemetry = Telemetry();
+        await open(tester, telemetry: telemetry);
+        final start = telemetry.pending.single;
+        expect(start['event'], 'setup_started');
+        expect(start['mode'], 'bot');
+        expect(start['exercise'], 'push_up');
+        await frame(tester, 0.5, found: false);
+        await begin(tester);
+        final end = ends(telemetry).single;
+        expect(end['result'], 'ready');
+        expect(end['limit_ms'], isNull);
+        expect(end['last_reason'], 'no_person');
+        expect(end['attempt_id'], start['attempt_id']);
+        await close(tester);
+        expect(ends(telemetry), hasLength(1));
+      });
+
+      testWidgets('leaving in the setup is cancelled', (tester) async {
+        final telemetry = Telemetry();
+        await open(tester, telemetry: telemetry);
+        await frame(tester, 1);
+        await tester.binding.handlePopRoute();
+        await wait(tester, 400);
+        await tester.tap(dialogExit);
+        await wait(tester, 1000);
+        final end = ends(telemetry).single;
+        expect(end['result'], 'cancelled');
+        expect(end['last_reason'], isNull);
+      });
+    });
+
     testWidgets('leaving in the setup never starts the bot', (tester) async {
       await open(tester);
       await frame(tester, 1);
@@ -1546,6 +1595,18 @@ void main() {
       await close(tester);
     });
 
+    testWidgets("the battle's report is kept for the signed-in account; "
+        'none without one (A10)', (tester) async {
+      final auth = await _signedIn();
+      addTearDown(auth.dispose);
+      await open(tester, goals: MemoryGoalStore(), auth: auth);
+      expect(viewModel.accountId, 1);
+      await close(tester);
+      await open(tester, goals: MemoryGoalStore());
+      expect(viewModel.accountId, isNull);
+      await close(tester);
+    });
+
     testWidgets('without a signed-in account nothing is read', (tester) async {
       final store = _CountingGoalStore()
         ..goals[(1, ExerciseType.pushUp)] = _goal(GoalKind.reps, 2);
@@ -1647,6 +1708,116 @@ void main() {
         find.descendant(of: chip(), matching: find.byIcon(Icons.check_rounded)),
         findsOneWidget,
       );
+      await close(tester);
+    });
+  });
+  group('an arcade stage (P16 spec 6 and 7)', () {
+    final fight = ArcadeMatchups.fight(
+      ArcadeCatalog.stage(8) as ArcadeFightStage,
+      playerName: '우현',
+    );
+    final boss = ArcadeCatalog.stage(6) as ArcadeBossStage;
+
+    BattleArena arena(WidgetTester tester) =>
+        tester.widget<BattleArena>(find.byType(BattleArena));
+
+    testWidgets('the stage\'s character fights on its floor\'s gym, named '
+        'by its character', (tester) async {
+      await open(tester, matchup: fight);
+      expect(arena(tester).characters!.opponent, 'seal');
+      final scenery = arena(tester).scenery;
+      expect(scenery, isA<GymBackground>());
+      expect((scenery! as GymBackground).floor, 2);
+      expect(arena(tester).round, isNull);
+      expect(find.text('R1'), findsNothing);
+      await begin(tester);
+      expect(stage(tester).opponentName, '물렁범');
+      expect(stage(tester).myName, '우현');
+      await close(tester);
+    });
+
+    testWidgets('a boss round says its round on the stage and the camera', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        matchup: ArcadeMatchups.boss(boss, 1, playerName: '우'),
+      );
+      expect(arena(tester).round, 1);
+      expect(arena(tester).characters!.opponent, 'seal');
+      expect(find.bySemanticsLabel('보스 매치 1라운드'), findsOneWidget);
+      await begin(tester);
+      expect(find.text('ROUND 1'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('leaving asks with the character\'s name, then ends the boss '
+        'match for the arcade\'s map, keeping nothing', (tester) async {
+      final arcade = ArcadeViewModel(store: MemoryArcadeProgressStore());
+      addTearDown(arcade.dispose);
+      final first = ArcadeMatchups.boss(boss, 2, playerName: '우현');
+      arcade.wonFirstRound(
+        boss,
+        BattleResult(
+          matchup: ArcadeMatchups.boss(boss, 1, playerName: '우현'),
+          myReps: 9,
+          myInvalidReps: 0,
+          opponentReps: 4,
+          endedAt: DateTime(2026, 11, 23),
+        ),
+        const ArcadeRound(
+          won: true,
+          wonByKo: false,
+          rejects: 0,
+          longestCombo: 0,
+          excellent: 0,
+        ),
+      );
+      await open(tester, matchup: first, arcade: arcade);
+      await begin(tester);
+      await tester.binding.handlePopRoute();
+      await wait(tester, 400);
+      expect(find.textContaining('물렁범'), findsWidgets);
+      expect(find.textContaining('STAGE 6'), findsNothing);
+      await tester.tap(dialogExit);
+      await wait(tester, 1000);
+      expect(find.byType(BattleScreen), findsNothing);
+      expect(arcade.bossRun, isNull);
+      expect(repository.saved, isEmpty);
+    });
+
+    testWidgets('its end opens the arcade\'s clear, not the report, and '
+        'keeps the stars', (tester) async {
+      final store = MemoryArcadeProgressStore();
+      final arcade = ArcadeViewModel(store: store);
+      addTearDown(arcade.dispose);
+      await arcade.load(1);
+      await open(tester, matchup: fight, arcade: arcade);
+      await begin(tester);
+      for (var i = 0; i < 2; i++) {
+        judge.closeRep();
+        await frame(tester, 6.0 + i);
+      }
+      opponent.emit();
+      await tester.pump();
+      await frame(tester, 34);
+      await wait(tester, 2200);
+      await tester.tap(find.text('결과 보기'));
+      await wait(tester, 1000);
+      expect(find.byType(ArcadeResultScreen), findsOneWidget);
+      expect(find.text('클리어!'), findsOneWidget);
+      expect(find.textContaining('result'), findsNothing);
+      expect(store.saved[1]!.bestOf(8), greaterThan(0));
+      await close(tester);
+    });
+
+    testWidgets('outside the arcade nothing is added to the stage', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(arena(tester).scenery, isNull);
+      expect(arena(tester).round, isNull);
+      expect(arena(tester).characters!.opponent, CharacterRig.botId);
       await close(tester);
     });
   });

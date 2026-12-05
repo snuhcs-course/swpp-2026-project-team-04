@@ -1,158 +1,294 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import '../models/exercise_type_korean.dart';
 import '../models/game_score.dart';
+import '../models/hold_record.dart';
 import '../models/match_record.dart';
 import '../theme/app_theme.dart';
+import 'archive_cards.dart';
 import 'archive_chart.dart';
-import 'match_record_card.dart';
 
-/// One battle in the archive (BArchive): the exercise's icon, "푸쉬업 · KO
-/// 승", when and against whom, the user's score, and a lime "↑55" chip
-/// when the battle raised the exercise's best. Tappable when [onTap] is set.
-class ArchiveMatchRow extends StatelessWidget {
-  const ArchiveMatchRow({
+/// The head of one day in the journal's 경기 tab (A18 spec 5): its name in
+/// Do Hyeon, "오늘" or "어제" with the date beside it ("11.30 (월)"), or the
+/// date with its weekday ("11.29" "(일)"); how many on the right.
+class ArchiveDayHeader extends StatelessWidget {
+  const ArchiveDayHeader({
     super.key,
-    required this.match,
+    required this.date,
+    required this.count,
     required this.now,
-    this.bestGain,
-    this.onTap,
+    this.unit = '경기',
   });
 
-  final MatchRecord match;
+  /// Local midnight of the day.
+  final DateTime date;
+  final int count;
 
   /// For "오늘" and "어제".
   final DateTime now;
 
-  /// How much the battle beat the earlier best; null for no chip.
-  final int? bestGain;
-  final VoidCallback? onTap;
+  /// What [count] counts: "경기", or "기록" when holds are among them.
+  final String unit;
 
-  static const minHeight = 56.0;
-  static const _iconBox = 36.0;
-  static const _iconBoxRadius = 10.0;
-  static const _iconSize = 22.0;
+  static const _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
 
-  /// "푸쉬업 · KO 승", and " · 상대 나감" after a battle the opponent left.
-  static String resultLine(MatchRecord match) {
-    final ko = match.gameEnd == GameEnd.ko;
-    final outcome = switch (match.outcome) {
-      MatchOutcome.win => ko ? 'KO 승' : '승리',
-      MatchOutcome.lose => ko ? 'KO 패' : '패배',
-      MatchOutcome.draw => '무승부',
-    };
-    final left = match.opponentLeft ? ' · 상대 나감' : '';
-    return '${match.exercise.koreanName} · $outcome$left';
+  /// "오늘 · 11.24 (화)", "어제 · 11.23 (월)" or "11.21 (토)": what a screen
+  /// reader hears.
+  static String dayLine(DateTime date, DateTime now) {
+    final (name, rest) = dayParts(date, now);
+    return name == null ? rest : '$name · $rest';
   }
 
-  /// "오늘 14:30", "어제 21:05", or "10월 15일 21:30", in the phone's time.
-  static String whenLine(DateTime playedAt, DateTime now) {
-    final time = playedAt.toLocal();
-    final today = now.toLocal();
-    final day = DateTime(time.year, time.month, time.day);
-    String two(int n) => n.toString().padLeft(2, '0');
-    final clock = '${two(time.hour)}:${two(time.minute)}';
-    if (day == DateTime(today.year, today.month, today.day)) {
-      return '오늘 $clock';
-    }
+  /// The day's two parts as drawn: ("오늘", "11.24 (화)"), ("어제", …), or
+  /// (null, "11.21 (토)") for an older day, which [dayLine] says whole.
+  static (String?, String) dayParts(DateTime date, DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(date.year, date.month, date.day);
+    final label =
+        '${day.month}.${day.day.toString().padLeft(2, '0')} '
+        '(${_weekdays[day.weekday - 1]})';
+    if (day == today) return ('오늘', label);
     if (day == DateTime(today.year, today.month, today.day - 1)) {
-      return '어제 $clock';
+      return ('어제', label);
     }
-    return formatPlayedAt(time);
+    return (null, label);
   }
 
-  /// "온라인 vs 닉네임" for an online battle, "vs RepBot 고수" otherwise
-  /// (also when the server did not say which it was).
-  static String opponentLine(MatchRecord match) => match.isOnline == true
-      ? '온라인 vs ${match.opponentName}'
-      : 'vs ${match.opponentName}';
+  /// The gaps of the design: 14 over a day (18 after one), 7 under.
+  static const _over = 14.0;
+  static const _under = 7.0;
+  static const _nameGap = 6.0;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final playedAt = match.playedAt;
-    final quiet = text.bodySmall?.copyWith(color: AppColors.textMuted);
-    final gain = bestGain;
-    final opponent = Text(
-      opponentLine(match),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: quiet,
-    );
-    // One node for a screen reader: the row's words and its tap.
-    return MergeSemantics(
-      child: Material(
-        color: AppColors.card,
-        clipBehavior: Clip.antiAlias,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.small)),
-          side: BorderSide(color: AppColors.border),
+    final (name, rest) = dayParts(date, now.toLocal());
+    // An older day: the date leans, its weekday quiet beside it.
+    final big = name ?? rest.split(' ').first;
+    final small = name == null ? rest.split(' ').last : rest;
+    final quiet = AppColors.textSecondary;
+    return Semantics(
+      header: true,
+      label: '${dayLine(date, now.toLocal())}\n$count$unit',
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.only(top: _over, bottom: _under),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              ArchiveLean(child: Text(big, style: text.logDayName)),
+              const SizedBox(width: _nameGap),
+              Expanded(
+                child: Text(
+                  small,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.logDayDate.copyWith(color: quiet),
+                ),
+              ),
+              Text(
+                '$count$unit',
+                style: text.logDayCount.copyWith(color: quiet),
+              ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// A row of the 경기 tab's list (A18 spec 5, design `Ui12LogA_Match`): a
+/// 60 high white card with an ink edge; the picture's cell on the left, the
+/// words, the number on the right and the result's cell at the far right.
+class _ArchiveRowFrame extends StatelessWidget {
+  const _ArchiveRowFrame({
+    required this.pictogram,
+    required this.title,
+    required this.detail,
+    required this.number,
+    required this.unit,
+    required this.under,
+    required this.result,
+    required this.resultColor,
+    this.badge,
+    this.stars,
+    this.onTap,
+  });
+
+  final ArchivePictogram pictogram;
+  final String title;
+  final String detail;
+  final String number;
+  final String unit;
+  final String under;
+  final String result;
+  final Color resultColor;
+  final Widget? badge;
+
+  /// Drawn in place of [under]: the stars earned of the stage's.
+  final ({int earned, int of})? stars;
+  final VoidCallback? onTap;
+
+  static const height = 60.0;
+  static const _edge = 1.5;
+  static const _corner = 10.0;
+  static const _pictureCell = 52.0;
+  static const _picture = 28.0;
+  static const _resultCell = 56.0;
+  static const _side = 10.0;
+  static const _badgeGap = 5.0;
+  static const _lineGap = 2.0;
+  static const _shortResult = 2;
+  static const _star = 15.0;
+
+  /// The most of the row's width the number may take before it shrinks.
+  static const _numberShare = 0.4;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final quiet = AppColors.textSecondary;
+    final badge = this.badge;
+    const line = BorderSide(color: AppColors.ink, width: _edge);
+    // The number keeps its own width up to [_numberShare] of the row and
+    // only then shrinks; the words take the rest.
+    return LayoutBuilder(
+      builder: (context, constraints) => Material(
+        color: AppColors.card,
+        shape: const RoundedRectangleBorder(
+          side: line,
+          borderRadius: BorderRadius.all(Radius.circular(_corner)),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: minHeight),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s12,
-                vertical: AppSpacing.s4,
-              ),
+            constraints: const BoxConstraints(minHeight: height),
+            child: IntrinsicHeight(
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Container(
-                    width: _iconBox,
-                    height: _iconBox,
+                    width: _pictureCell,
                     alignment: Alignment.center,
                     decoration: const BoxDecoration(
-                      color: AppColors.facetLight,
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(_iconBoxRadius),
+                      color: AppColors.cardHigh,
+                      border: Border(right: line),
+                    ),
+                    child: ArchivePictogramView(pictogram, size: _picture),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: _side),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.logRowTitle,
+                                ),
+                              ),
+                              if (badge != null) ...[
+                                const SizedBox(width: _badgeGap),
+                                badge,
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: _lineGap),
+                          Text(
+                            detail,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.logRowDetail.copyWith(color: quiet),
+                          ),
+                        ],
                       ),
                     ),
-                    child: ArchiveExerciseIcon(match.exercise, size: _iconSize),
                   ),
-                  const SizedBox(width: AppSpacing.s12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          resultLine(match),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.lobbyRowTitle,
-                        ),
-                        if (playedAt == null)
-                          opponent
-                        else
-                          ArchiveWhenAndOpponent(
-                            time: Text(
-                              whenLine(playedAt, now),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * _numberShare,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: _side),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: number,
+                                    style: text.logRowScore,
+                                  ),
+                                  TextSpan(
+                                    text: ' $unit',
+                                    style: text.logRowUnit,
+                                  ),
+                                ],
+                              ),
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: quiet,
                             ),
-                            dot: Text(' · ', maxLines: 1, style: quiet),
-                            opponent: opponent,
-                          ),
-                      ],
+                            const SizedBox(height: _lineGap),
+                            if (stars case (:final earned, of: final count))
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (var i = 0; i < count; i++)
+                                    ArchivePictogramView(
+                                      i < earned
+                                          ? ArchivePictogram.star
+                                          : ArchivePictogram.starOff,
+                                      size: _star,
+                                    ),
+                                ],
+                              )
+                            else
+                              Text(
+                                under,
+                                maxLines: 1,
+                                style: text.logRowUnit.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: quiet,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.s12),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      _Score(match: match),
-                      if (gain != null) ...[
-                        const SizedBox(height: AppSpacing.s4),
-                        _GainChip(gain: gain),
-                      ],
-                    ],
+                  Container(
+                    width: _resultCell,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: resultColor,
+                      border: const Border(left: line),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ArchiveLean(
+                        alignment: Alignment.center,
+                        child: Text(
+                          result,
+                          maxLines: 1,
+                          style: result.length > _shortResult
+                              ? text.logResultLong
+                              : text.logResult,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -164,239 +300,207 @@ class ArchiveMatchRow extends StatelessWidget {
   }
 }
 
-/// The user's score; a battle saved before scores were kept shows its reps,
-/// with a unit so they do not read as points.
-class _Score extends StatelessWidget {
-  const _Score({required this.match});
+/// One battle in the journal's 경기 tab (A18 spec 5): its exercise's
+/// picture, "vs 러너" with a crown when it raised the exercise's best,
+/// "푸시업 · 온라인 · 16:04", the user's score and counted reps, and the
+/// result's cell (승, KO승 lime; 패, KO패 pink; 무 as before). An arcade
+/// battle names its stage in the title. Tappable when [onTap] is set.
+class ArchiveMatchRow extends StatelessWidget {
+  const ArchiveMatchRow({
+    super.key,
+    required this.match,
+    this.bestGain,
+    this.onTap,
+  });
 
   final MatchRecord match;
 
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final style = text.archiveScore.copyWith(color: AppColors.ink);
+  /// How much the battle beat the earlier best; null for no crown.
+  final int? bestGain;
+  final VoidCallback? onTap;
+
+  static const minHeight = _ArchiveRowFrame.height;
+
+  /// The result's word: "승", "KO승", "패", "KO패" or "무".
+  static String chipLabel(MatchRecord match) {
+    final ko = match.gameEnd == GameEnd.ko ? 'KO' : '';
+    return switch (match.outcome) {
+      MatchOutcome.win => '$ko승',
+      MatchOutcome.lose => '$ko패',
+      MatchOutcome.draw => '무',
+    };
+  }
+
+  /// The result's cell: a win lime, a loss pink, a draw as before.
+  static Color resultColor(MatchOutcome outcome) => switch (outcome) {
+    MatchOutcome.win => AppColors.accent,
+    MatchOutcome.lose => AppColors.opponent,
+    MatchOutcome.draw => AppColors.facetLight,
+  };
+
+  /// "vs 러너"; an arcade battle names its stage instead: "STAGE 8".
+  static String titleLine(MatchRecord match) {
+    final arcade = _arcade.firstMatch(match.opponentName);
+    if (arcade != null) return arcade.group(1)!;
+    return 'vs ${match.opponentName}';
+  }
+
+  /// The name an arcade battle keeps: "STAGE 8 · 물렁범" or
+  /// "STAGE 6 R1 · 물렁범" (`Opponent.arcadeName`).
+  static final _arcade = RegExp(r'^(STAGE \d+(?: R[12])?) · (.+)$');
+
+  /// "푸시업 · 온라인 · 16:04 · 상대 나감": the exercise, the kind when the
+  /// server said it, the time when kept, and the opponent leaving.
+  static String detailLine(MatchRecord match) {
+    final at = match.playedAt?.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return [
+      match.exercise.koreanName,
+      switch (match.isOnline) {
+        true => '온라인',
+        false => '아케이드',
+        null => null,
+      },
+      if (at != null) '${two(at.hour)}:${two(at.minute)}',
+      if (match.opponentLeft) '상대 나감',
+    ].nonNulls.join(' · ');
+  }
+
+  /// The score's words: "15점", or the reps for a battle without a score.
+  static String scoreWords(MatchRecord match) {
     final score = match.myScore;
-    if (score != null) {
-      return Text('$score', semanticsLabel: '$score점', style: style);
-    }
-    return Text.rich(
-      TextSpan(
-        text: '${match.myReps}',
-        children: [
-          TextSpan(
-            text: '회',
-            style: text.bodySmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ],
-      ),
-      style: style,
-    );
+    return score == null ? '${match.myReps}회' : '$score점';
   }
-}
-
-/// "↑55" in ink on a lime band: the battle set a new best by 55 points.
-class _GainChip extends StatelessWidget {
-  const _GainChip({required this.gain});
-
-  final int gain;
-
-  static const _radius = 6.0;
-  static const _arrowSize = 12.0;
-  static const _strength = 0.6;
 
   @override
   Widget build(BuildContext context) {
+    final gain = bestGain;
+    final score = match.myScore;
+    final result = chipLabel(match);
+    // One node for a screen reader: the row's words and its tap.
     return Semantics(
-      label: '최고 기록 $gain점 경신',
-      child: ExcludeSemantics(
-        child: DecoratedBox(
-          key: const ValueKey('archive-gain-chip'),
-          decoration: BoxDecoration(
-            color: AppColors.accent.withValues(alpha: _strength),
-            borderRadius: const BorderRadius.all(Radius.circular(_radius)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.arrow_upward_rounded,
-                  size: _arrowSize,
-                  color: AppColors.ink,
-                ),
-                Text(
-                  '$gain',
-                  style: Theme.of(context).textTheme.archiveRowGain
-                      .copyWith(color: AppColors.ink),
-                ),
-              ],
-            ),
-          ),
-        ),
+      container: true,
+      button: onTap != null,
+      label: [
+        result,
+        titleLine(match),
+        detailLine(match),
+        scoreWords(match),
+        if (score != null) '인정 ${match.myReps}회',
+        if (gain != null) '${_BestCrown.label}, 최고 기록 $gain점 경신',
+      ].join('\n'),
+      onTap: onTap,
+      excludeSemantics: true,
+      child: _ArchiveRowFrame(
+        pictogram: exercisePictogram(match.exercise),
+        title: titleLine(match),
+        detail: detailLine(match),
+        number: '${score ?? match.myReps}',
+        unit: score == null ? '회' : '점',
+        under: score == null ? '' : '${match.myReps}회',
+        result: result,
+        resultColor: resultColor(match.outcome),
+        badge: gain == null ? null : const _BestCrown(),
+        onTap: onTap,
       ),
     );
   }
 }
 
-/// "오늘 14:30 · vs RepBot 고수": the time, a dot and the opponent on one line
-/// when they fit; otherwise the opponent goes under the time and the dot is
-/// left out, so no line ends in it. Each is cut with "…" only when it alone
-/// is wider than the line.
-///
-/// A render object rather than a [LayoutBuilder], so the archive's page can
-/// still measure its height ([IntrinsicHeight] in [LobbyPage]).
-class ArchiveWhenAndOpponent extends MultiChildRenderObjectWidget {
-  ArchiveWhenAndOpponent({
-    super.key,
-    required Widget time,
-    required Widget dot,
-    required Widget opponent,
-  }) : super(children: [time, dot, opponent]);
+/// The crown beside a battle's title when it raised the exercise's best:
+/// an ink crown on an amber disc with an ink edge.
+class _BestCrown extends StatelessWidget {
+  const _BestCrown();
+
+  static const label = '개인 최고';
+  static const _size = 20.0;
+  static const _edge = 1.5;
+  static const _crown = 12.0;
 
   @override
-  RenderArchiveWhenAndOpponent createRenderObject(BuildContext context) =>
-      RenderArchiveWhenAndOpponent();
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('archive-best-badge'),
+    width: _size,
+    height: _size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: AppColors.warning,
+      shape: BoxShape.circle,
+      border: Border.all(color: AppColors.ink, width: _edge),
+    ),
+    child: const ArchivePictogramView(
+      ArchivePictogram.crown,
+      size: _crown,
+      crownFill: AppColors.ink,
+    ),
+  );
 }
 
-class _PartParentData extends ContainerBoxParentData<RenderBox> {}
+/// One played hold in the journal's 경기 tab (A18 spec 5): its pose's
+/// picture, "STAGE 3 · 하이 플랭크", "버티기 · 21:10 · 경고 2", the time held
+/// and its stars, and the result's cell ("클리어" lime, "실패" pink).
+/// Tappable when [onTap] is set: the hold's report.
+class ArchiveHoldRow extends StatelessWidget {
+  const ArchiveHoldRow({super.key, required this.hold, this.onTap});
 
-/// Lays out [ArchiveWhenAndOpponent]'s three parts.
-class RenderArchiveWhenAndOpponent extends RenderBox
-    with
-        ContainerRenderObjectMixin<RenderBox, _PartParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _PartParentData> {
-  /// Whether the last layout put the opponent under the time.
-  bool get split => _split;
-  bool _split = false;
+  final HoldRecord hold;
+  final VoidCallback? onTap;
 
-  @override
-  void setupParentData(RenderBox child) {
-    if (child.parentData is! _PartParentData) {
-      child.parentData = _PartParentData();
-    }
+  /// "STAGE 3", as an arcade battle names its stage.
+  static String titleLine(HoldRecord hold) => 'STAGE ${hold.stage}';
+
+  /// "하이 플랭크 · 21:10": the pose first, as a battle's exercise is (A18
+  /// spec 5); the pose says it was a hold. The warnings are heard only
+  /// ([warningWords]): the line fits a 360 wide phone without them.
+  static String detailLine(HoldRecord hold) {
+    final at = hold.endedAt.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${hold.pose.label} · ${two(at.hour)}:${two(at.minute)}';
   }
 
-  /// The time, the dot and the opponent.
-  List<RenderBox> get _parts => getChildrenAsList();
+  /// "버티기 · 경고 2", or "버티기": what a screen reader hears after the line.
+  static String warningWords(HoldRecord hold) => [
+    '버티기',
+    if (hold.warnings.isNotEmpty) '경고 ${hold.warnings.length}',
+  ].join(' · ');
 
-  double _oneLineWidth(double height) =>
-      _parts.fold(0, (sum, part) => sum + part.getMaxIntrinsicWidth(height));
-
-  bool _fits(double width) => _oneLineWidth(double.infinity) <= width;
+  /// "24.6".
+  static String heldWords(HoldRecord hold) {
+    final tenths = (hold.held.inMilliseconds / 100).round() / 10;
+    return tenths == tenths.roundToDouble()
+        ? tenths.toStringAsFixed(0)
+        : tenths.toStringAsFixed(1);
+  }
 
   @override
-  double computeMinIntrinsicWidth(double height) {
-    final [time, _, opponent] = _parts;
-    return math.max(
-      time.getMinIntrinsicWidth(height),
-      opponent.getMinIntrinsicWidth(height),
+  Widget build(BuildContext context) {
+    final cleared = hold.stars > 0;
+    final result = cleared ? '클리어' : '실패';
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      label: [
+        result,
+        titleLine(hold),
+        detailLine(hold),
+        warningWords(hold),
+        '${heldWords(hold)}초 버팀',
+        '별 ${hold.stars}/${hold.starSeconds.length}',
+      ].join('\n'),
+      onTap: onTap,
+      excludeSemantics: true,
+      child: _ArchiveRowFrame(
+        pictogram: holdPictogram(hold.pose),
+        title: titleLine(hold),
+        detail: detailLine(hold),
+        number: heldWords(hold),
+        unit: '초',
+        under: '',
+        stars: (earned: hold.stars, of: hold.starSeconds.length),
+        result: result,
+        resultColor: cleared ? AppColors.accent : AppColors.opponent,
+        onTap: onTap,
+      ),
     );
-  }
-
-  @override
-  double computeMaxIntrinsicWidth(double height) => _oneLineWidth(height);
-
-  @override
-  double computeMinIntrinsicHeight(double width) => _heightFor(width);
-
-  @override
-  double computeMaxIntrinsicHeight(double width) => _heightFor(width);
-
-  double _heightFor(double width) {
-    final [time, dot, opponent] = _parts;
-    if (_fits(width)) {
-      return [
-        for (final part in [time, dot, opponent])
-          part.getMaxIntrinsicHeight(width),
-      ].reduce(math.max);
-    }
-    return time.getMaxIntrinsicHeight(width) +
-        opponent.getMaxIntrinsicHeight(width);
-  }
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) {
-    final [time, dot, opponent] = _parts;
-    final loose = BoxConstraints(maxWidth: constraints.maxWidth);
-    if (_fits(constraints.maxWidth)) {
-      final sizes = [
-        for (final part in [time, dot, opponent]) part.getDryLayout(loose),
-      ];
-      return constraints.constrain(
-        Size(
-          sizes.fold(0, (sum, size) => sum + size.width),
-          sizes.map((size) => size.height).reduce(math.max),
-        ),
-      );
-    }
-    final top = time.getDryLayout(loose);
-    final bottom = opponent.getDryLayout(loose);
-    return constraints.constrain(
-      Size(math.max(top.width, bottom.width), top.height + bottom.height),
-    );
-  }
-
-  @override
-  void performLayout() {
-    final [time, dot, opponent] = _parts;
-    final width = constraints.maxWidth;
-    _split = !_fits(width);
-    if (_split) {
-      final loose = BoxConstraints(maxWidth: width);
-      time.layout(loose, parentUsesSize: true);
-      dot.layout(loose);
-      opponent.layout(loose, parentUsesSize: true);
-      _place(time, Offset.zero);
-      _place(dot, Offset.zero);
-      _place(opponent, Offset(0, time.size.height));
-      size = constraints.constrain(
-        Size(
-          math.max(time.size.width, opponent.size.width),
-          time.size.height + opponent.size.height,
-        ),
-      );
-      return;
-    }
-    var x = 0.0;
-    var height = 0.0;
-    for (final part in [time, dot, opponent]) {
-      part.layout(
-        BoxConstraints(maxWidth: math.max(0, width - x)),
-        parentUsesSize: true,
-      );
-      _place(part, Offset(x, 0));
-      x += part.size.width;
-      height = math.max(height, part.size.height);
-    }
-    size = constraints.constrain(Size(x, height));
-  }
-
-  static void _place(RenderBox part, Offset offset) =>
-      (part.parentData! as _PartParentData).offset = offset;
-
-  /// The dot only shows on one line.
-  bool _shows(RenderBox part) => !_split || part != childAfter(firstChild!);
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    for (final part in _parts) {
-      if (!_shows(part)) continue;
-      context.paintChild(
-        part,
-        (part.parentData! as _PartParentData).offset + offset,
-      );
-    }
-  }
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
-
-  @override
-  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
-    for (final part in _parts) {
-      if (_shows(part)) visitor(part);
-    }
   }
 }

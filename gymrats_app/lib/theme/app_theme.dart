@@ -105,6 +105,38 @@ abstract final class AppColors {
   /// hip and shoulder lines at the bottom of a rep, and both setup
   /// silhouettes once the pose fits. A fill or a line, never a text color.
   static const statusGood = Color(0xFF1FC95B);
+
+  // The arcade (P16 design `ArcMap`, `ArcResult`, `P16Boss`).
+
+  /// The arcade map's floor bands and its side walls.
+  static const arcadeBand = Color(0xFF2E3646);
+
+  /// A star got, on the map, the stage sheet and the results.
+  static const starOn = warning;
+
+  /// A star not got; also a locked floor's rule chip.
+  static const starOff = Color(0xFFE3E6EC);
+
+  /// The edge of a locked stage and of its lock badge.
+  static const lockedEdge = Color(0xFF8A93A5);
+
+  /// The arcade's pink tags: "PLAY / ARCADE", "STAGE 6 · 1F BOSS".
+  static const arcadeTag = Color(0xFFC4134F);
+
+  /// "1F 체육관 관장" on the boss intro.
+  static const bossRole = Color(0xFF2B3242);
+
+  /// 5F 공사중: the wall, its beams and ledge, the cones, and the result's
+  /// card.
+  static const wipWall = Color(0xFFE9E4DA);
+  static const wipBeam = Color(0xFFC9BFAE);
+  static const wipLedge = Color(0xFFB9AE9C);
+  static const wipCone = Color(0xFFFF8A3D);
+  static const wipCard = Color(0xFFF3EEE4);
+
+  /// A boss round not played: its dashed edge and its fill.
+  static const roundLockedEdge = Color(0xFFB8BFCC);
+  static const roundLockedFill = Color(0xFFF3F4F7);
 }
 
 /// RepBot, the robot doing push-ups in the lobby, as designed: its own
@@ -229,7 +261,7 @@ extension LobbyText on TextTheme {
     letterSpacing: -1,
   );
 
-  /// A card's or an option's slanted name, e.g. "온라인 1v1", "푸쉬업".
+  /// A card's or an option's slanted name, e.g. "온라인 1v1", "푸시업".
   TextStyle get lobbyCardTitle => headlineSmall!.copyWith(
     fontFamily: AppFonts.body,
     fontWeight: FontWeight.w600,
@@ -527,6 +559,58 @@ extension CharacterText on TextTheme {
     fontSize: 13,
     fontWeight: FontWeight.w700,
     height: 16 / 13,
+    color: AppColors.ink,
+  );
+
+  // 캐릭터 선택 as a hero select (A18 spec 3, design Ui12CharFinal).
+
+  /// "02 / CHARACTER" beside the back button: Oxanium 700, 12, spaced 3.
+  TextStyle get characterPageTag => bodySmall!.copyWith(
+    fontFamily: AppFonts.number,
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 3,
+    height: 1.2,
+    color: AppColors.ink,
+  );
+
+  /// "01 / 05" over the name: Oxanium 800, 13, spaced 3.
+  TextStyle get characterNumber => bodySmall!.copyWith(
+    fontFamily: AppFonts.number,
+    fontSize: 13,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 3,
+    height: 1.2,
+    color: AppColors.ink,
+  );
+
+  /// The picked character's name at the top right: Do Hyeon 50, line 1.
+  TextStyle get characterBigName => headlineSmall!.copyWith(
+    fontFamily: AppFonts.display,
+    fontSize: 50,
+    fontWeight: FontWeight.w400,
+    height: 1,
+    letterSpacing: 0,
+    color: AppColors.ink,
+  );
+
+  /// The picked cell's name tag: Do Hyeon 13.
+  TextStyle get characterTagName => bodySmall!.copyWith(
+    fontFamily: AppFonts.display,
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    height: 1,
+    letterSpacing: 0,
+    color: AppColors.ink,
+  );
+
+  /// "이 캐릭터로 하기" on its pill: Do Hyeon 22.
+  TextStyle get characterButton => titleLarge!.copyWith(
+    fontFamily: AppFonts.display,
+    fontSize: 22,
+    fontWeight: FontWeight.w400,
+    height: 1,
+    letterSpacing: 0,
     color: AppColors.ink,
   );
 }
@@ -1259,4 +1343,1455 @@ extension GoalText on TextTheme {
 
   /// The stamp of what was left, "1회 / 남음", on two lines: Do Hyeon 26.
   TextStyle get goalStampSmall => goalStamp.copyWith(fontSize: 26);
+}
+
+/// The text styles of the arcade (P16): 게임 시작's two cards, the map, the
+/// stage sheet, the boss match and the arcade's results, with the design's
+/// sizes. Ink unless a style says otherwise; lines are spaced like the
+/// design's CSS, the extra height split above and below the letters.
+extension ArcadeText on TextTheme {
+  TextStyle _arcade({
+    required String family,
+    required double size,
+    required FontWeight weight,
+    double? height,
+    double spacing = 0,
+    Color color = AppColors.ink,
+  }) => bodyMedium!.copyWith(
+    fontFamily: family,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: spacing,
+    color: color,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// A 게임 시작 card's name, "온라인 대결", "아케이드": Do Hyeon 30 (A11,
+  /// `FrPlay` nameSize; 26 before).
+  TextStyle get arcadeCardName => _arcade(
+    family: AppFonts.display,
+    size: 30,
+    weight: FontWeight.w400,
+    height: 1,
+  );
+
+  /// "VS" on its ink chip between the online card's two players.
+  TextStyle get arcadeVsChip => _arcade(
+    family: AppFonts.number,
+    size: 15,
+    weight: FontWeight.w800,
+    color: AppColors.onInk,
+  );
+
+  /// The pink tag over a title: "PLAY / ARCADE", "STAGE 6 · 1F BOSS".
+  TextStyle get arcadeTag => _arcade(
+    family: AppFonts.number,
+    size: 11,
+    weight: FontWeight.w700,
+    spacing: 3,
+    color: AppColors.arcadeTag,
+  );
+
+  /// The map's title, "아케이드": Do Hyeon 30.
+  TextStyle get arcadeTitle => _arcade(
+    family: AppFonts.display,
+    size: 30,
+    weight: FontWeight.w400,
+    height: 1.05,
+  );
+
+  /// The stars got in all, "17", in the map's header.
+  TextStyle get arcadeStarSum =>
+      _arcade(family: AppFonts.number, size: 15, weight: FontWeight.w800);
+
+  /// "/ 72" after it.
+  TextStyle get arcadeStarMax => _arcade(
+    family: AppFonts.body,
+    size: 11,
+    weight: FontWeight.w400,
+    color: AppColors.textSecondary,
+  );
+
+  /// A floor's tag on its picture while its band is out of sight, "4F".
+  TextStyle get arcadeFloorTag => _arcade(
+    family: AppFonts.number,
+    size: 11,
+    weight: FontWeight.w800,
+    spacing: 2,
+    color: AppColors.textMuted,
+  );
+
+  /// "공사중" on 5F's sign: Do Hyeon 40.
+  TextStyle get arcadeWipSign => _arcade(
+    family: AppFonts.display,
+    size: 40,
+    weight: FontWeight.w400,
+    height: 1.1,
+  );
+
+  /// A band's floor chip, "2F": ink on lime, amber on 5F's.
+  TextStyle get arcadeBandFloor =>
+      _arcade(family: AppFonts.number, size: 15, weight: FontWeight.w800);
+
+  /// A band's floor name, white on the band: Do Hyeon 19.
+  TextStyle get arcadeBandName => _arcade(
+    family: AppFonts.display,
+    size: 19,
+    weight: FontWeight.w400,
+    color: AppColors.onInk,
+  );
+
+  /// A floor's rule chip, "피버 15초부터", on the band.
+  TextStyle get arcadeRuleChip =>
+      _arcade(family: AppFonts.body, size: 12, weight: FontWeight.w700);
+
+  /// "BOSS" and "HOLD" over a stage on the map.
+  TextStyle get arcadeNodeTag => _arcade(
+    family: AppFonts.number,
+    size: 11,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// A stage's number under it on the map.
+  TextStyle get arcadeNodeNumber => _arcade(
+    family: AppFonts.number,
+    size: 12,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// "나" beside the user's character on the map.
+  TextStyle get arcadeMeTag => _arcade(
+    family: AppFonts.body,
+    size: 11,
+    weight: FontWeight.w700,
+    height: 18 / 11,
+  );
+
+  /// "STAGE 8 · 2F" in the map's bottom bar.
+  TextStyle get arcadeBarTag => _arcade(
+    family: AppFonts.number,
+    size: 11,
+    weight: FontWeight.w700,
+    spacing: 2,
+    color: AppColors.textMuted,
+  );
+
+  /// The stage's title in the bottom bar, "물렁범 · 스쿼트": Do Hyeon 21.
+  TextStyle get arcadeBarTitle => _arcade(
+    family: AppFonts.display,
+    size: 21,
+    weight: FontWeight.w400,
+    height: 1.15,
+  );
+
+  /// A dark button's label, "도전", "다음 스테이지": white 17.
+  TextStyle get arcadeAction => _arcade(
+    family: AppFonts.body,
+    size: 17,
+    weight: FontWeight.w600,
+    color: AppColors.onInk,
+  );
+
+  /// The stage sheet's "도전": white 18.
+  TextStyle get arcadeSheetAction => arcadeAction.copyWith(fontSize: 18);
+
+  /// The boss match's "자세 잡기": white 19.
+  TextStyle get arcadeBossAction => arcadeAction.copyWith(fontSize: 19);
+
+  /// A light button's label, "닫기", "리포트 보기": 14 bold.
+  TextStyle get arcadeSecondary =>
+      _arcade(family: AppFonts.body, size: 14, weight: FontWeight.w700);
+
+  /// "STAGE 8" on its ink chip on the stage sheet, lime.
+  TextStyle get arcadeStageChip => _arcade(
+    family: AppFonts.number,
+    size: 13,
+    weight: FontWeight.w800,
+    color: AppColors.accent,
+  );
+
+  /// "2F · AI LV 6" beside it.
+  TextStyle get arcadeSheetMeta => _arcade(
+    family: AppFonts.number,
+    size: 10,
+    weight: FontWeight.w700,
+    spacing: 2,
+    color: AppColors.textMuted,
+  );
+
+  /// The opponent's name on the stage sheet: Do Hyeon 32.
+  TextStyle get arcadeSheetName => _arcade(
+    family: AppFonts.display,
+    size: 32,
+    weight: FontWeight.w400,
+    height: 1.05,
+  );
+
+  /// The stage sheet's chips, "스쿼트 · 30초", and "별 조건": 13 bold.
+  TextStyle get arcadeSheetChip =>
+      _arcade(family: AppFonts.body, size: 13, weight: FontWeight.w700);
+
+  /// A star condition, "콤보 5 이상", on the stage sheet.
+  TextStyle get arcadeGoal =>
+      _arcade(family: AppFonts.body, size: 14, weight: FontWeight.w600);
+
+  /// A star condition on the boss intro: 13.5.
+  TextStyle get arcadeBossGoal => arcadeGoal.copyWith(fontSize: 13.5);
+
+  /// The results' tag, "STAGE 8 · 2F".
+  TextStyle get arcadeResultTag => _arcade(
+    family: AppFonts.number,
+    size: 12,
+    weight: FontWeight.w700,
+    spacing: 3,
+    color: AppColors.textMuted,
+  );
+
+  /// The results' title on its band, "실패", "1층 클리어!": Do Hyeon 44.
+  TextStyle get arcadeBanner => _arcade(
+    family: AppFonts.display,
+    size: 44,
+    weight: FontWeight.w400,
+    height: 1.1,
+  );
+
+  /// A fight's "클리어!": Do Hyeon 48.
+  TextStyle get arcadeBannerLarge => arcadeBanner.copyWith(fontSize: 48);
+
+  /// The break's "1라운드 승리!": Do Hyeon 40.
+  TextStyle get arcadeBannerSmall => arcadeBanner.copyWith(fontSize: 40);
+
+  /// A star's condition under it on the results, 12 bold.
+  TextStyle get arcadeStarLabel => _arcade(
+    family: AppFonts.body,
+    size: 12,
+    weight: FontWeight.w700,
+    height: 1.3,
+  );
+
+  /// The results' scores: the bigger one 40, the other 28, and the colon.
+  TextStyle get arcadeScoreBig => _arcade(
+    family: AppFonts.number,
+    size: 40,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+  TextStyle get arcadeScoreSmall => arcadeScoreBig.copyWith(fontSize: 28);
+  TextStyle get arcadeScoreColon => _arcade(
+    family: AppFonts.number,
+    size: 20,
+    weight: FontWeight.w700,
+    color: AppColors.textMuted,
+  );
+
+  /// "R1" on a boss round's row and on the battle's round pip.
+  TextStyle get arcadeRoundTag => _arcade(
+    family: AppFonts.number,
+    size: 12,
+    weight: FontWeight.w800,
+    spacing: 1,
+    color: AppColors.textMuted,
+  );
+
+  /// A round row's "푸시업 · 패배".
+  TextStyle get arcadeRoundText => arcadeSecondary;
+
+  /// A round row's score, "88 : 132".
+  TextStyle get arcadeRoundScore =>
+      _arcade(family: AppFonts.number, size: 15, weight: FontWeight.w800);
+
+  /// The next stage card's "STAGE 9".
+  TextStyle get arcadeNextTag => _arcade(
+    family: AppFonts.body,
+    size: 12,
+    weight: FontWeight.w700,
+    color: AppColors.textSecondary,
+  );
+
+  /// A next card's title, "펭뚱이 · 하이 플랭크", "시립 체육관": Do Hyeon 20.
+  TextStyle get arcadeNextTitle => _arcade(
+    family: AppFonts.display,
+    size: 20,
+    weight: FontWeight.w400,
+    height: 1.2,
+  );
+
+  /// The next card's kind, "HOLD", and the next floor's "OPEN".
+  TextStyle get arcadeNextKind => _arcade(
+    family: AppFonts.number,
+    size: 12,
+    weight: FontWeight.w800,
+    spacing: 1,
+    color: AppColors.textSecondary,
+  );
+
+  /// The next floor's "체육관 관장 · 펭뚱이".
+  TextStyle get arcadeNextOwner => _arcade(
+    family: AppFonts.body,
+    size: 12,
+    weight: FontWeight.w600,
+    color: AppColors.textSecondary,
+  );
+
+  /// The floor chip on a result's card, "2F", "5F".
+  TextStyle get arcadeCardFloor =>
+      _arcade(family: AppFonts.number, size: 14, weight: FontWeight.w800);
+
+  /// "공사중" on the last floor's card: Do Hyeon 24.
+  TextStyle get arcadeWipCard =>
+      _arcade(family: AppFonts.display, size: 24, weight: FontWeight.w400);
+
+  /// A text button under the results, "아케이드로", "그만하기".
+  TextStyle get arcadeLink => _arcade(
+    family: AppFonts.body,
+    size: 13,
+    weight: FontWeight.w700,
+    color: AppColors.textSecondary,
+  ).copyWith(decoration: TextDecoration.underline);
+
+  /// The boss intro's title, "보스 매치": 28, slanted by the screen.
+  TextStyle get arcadeBossTitle => _arcade(
+    family: AppFonts.body,
+    size: 28,
+    weight: FontWeight.w600,
+    height: 1.05,
+    spacing: -0.5,
+  );
+
+  /// The boss card's "BOSS" tag.
+  TextStyle get arcadeBossChip =>
+      _arcade(family: AppFonts.number, size: 12, weight: FontWeight.w800);
+
+  /// The boss's name on the intro: Do Hyeon 40.
+  TextStyle get arcadeBossName => _arcade(
+    family: AppFonts.display,
+    size: 40,
+    weight: FontWeight.w400,
+    height: 1.05,
+  );
+
+  /// "1F 체육관 관장" under it.
+  TextStyle get arcadeBossRole => _arcade(
+    family: AppFonts.body,
+    size: 13,
+    weight: FontWeight.w600,
+    color: AppColors.bossRole,
+  );
+
+  /// "AI LV 4" on its ink chip, white.
+  TextStyle get arcadeLevelChip => _arcade(
+    family: AppFonts.number,
+    size: 11,
+    weight: FontWeight.w800,
+    spacing: 1,
+    color: AppColors.onInk,
+  );
+
+  /// "ROUND 1", "NEXT · ROUND 2".
+  TextStyle get arcadeRoundLabel => _arcade(
+    family: AppFonts.number,
+    size: 12,
+    weight: FontWeight.w800,
+    spacing: 2,
+    color: AppColors.textMuted,
+  );
+
+  /// A round's exercise on the boss intro, "푸시업": 19, slanted by the
+  /// screen.
+  TextStyle get arcadeRoundName =>
+      _arcade(family: AppFonts.body, size: 19, weight: FontWeight.w600);
+
+  /// A round's length, "30초".
+  TextStyle get arcadeRoundTime => _arcade(
+    family: AppFonts.number,
+    size: 13,
+    weight: FontWeight.w700,
+    color: AppColors.textSecondary,
+  );
+
+  /// The break's next round, "스쿼트 30초": 20, slanted by the screen.
+  TextStyle get arcadeNextRound => arcadeRoundName.copyWith(fontSize: 20);
+
+  /// "R2" on the break's round disc.
+  TextStyle get arcadeRoundDisc =>
+      _arcade(family: AppFonts.number, size: 16, weight: FontWeight.w800);
+}
+
+/// The arcade hold stage's own colors (A4: the P16Hold and ArcResult
+/// designs), where the palette above has none of the value. The rest of
+/// the stage uses [AppColors].
+abstract final class HoldColors {
+  /// "STAGE n · nF" over the briefing's title.
+  static const stageTag = Color(0xFFC4134F);
+
+  /// The owner's title and the warning rule on the briefing.
+  static const softInk = Color(0xFF2B3242);
+
+  /// A star time's tile on the briefing.
+  static const tile = Color(0xFFF7F8FA);
+
+  /// An unlit star, and the briefing's divider.
+  static const starOff = Color(0xFFE3E6EC);
+
+  /// The failed result's title band.
+  static const failBand = AppColors.facetDark;
+
+  /// The briefing's owner card.
+  static const ownerCard = AppColors.facetLight;
+
+  /// The camera box's figure, where the camera picture is not: the box, its
+  /// floor, the figure, its feet, and the plank's body under the shoulders.
+  static const cameraBox = Color(0xFFB4B9C2);
+  static const cameraFloor = Color(0xFF9FA5AF);
+  static const figure = Color(0xFF646A74);
+  static const figureFeet = Color(0xFF585E68);
+  static const figureBody = Color(0xFF7E848E);
+
+  /// A failed hold's reason chip (the hold effects spec 5, `ArcResult`
+  /// holdFail `why=list`).
+  static const reasonChip = Color(0xFFFFE9E7);
+}
+
+/// The text styles of the arcade hold stage and its result (A4: P16Hold,
+/// ArcResult), at the design's sizes. Screens change only their color.
+extension HoldText on TextTheme {
+  TextStyle _hold({
+    required String family,
+    required double size,
+    required FontWeight weight,
+    double? height,
+    double spacing = 0,
+    Color color = AppColors.ink,
+  }) => bodyMedium!.copyWith(
+    fontFamily: family,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: spacing,
+    color: color,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// The briefing's "STAGE 3 · 1F": Oxanium 700, 11, spaced.
+  TextStyle get holdBriefTag => _hold(
+    family: AppFonts.number,
+    size: 11,
+    weight: FontWeight.w700,
+    spacing: 3,
+    color: HoldColors.stageTag,
+  );
+
+  /// The briefing's title, "버티기": 28, semibold, slanted by the screen.
+  TextStyle get holdBriefTitle => _hold(
+    family: AppFonts.body,
+    size: 28,
+    weight: FontWeight.w600,
+    height: 1.05,
+    spacing: -0.5,
+  );
+
+  /// "COACH" on its ink tag: Oxanium 800, 12, lime.
+  TextStyle get holdCoachTag => _hold(
+    family: AppFonts.number,
+    size: 12,
+    weight: FontWeight.w800,
+    spacing: 2,
+    color: AppColors.accent,
+  );
+
+  /// The owner's name on the briefing: Do Hyeon 40.
+  TextStyle get holdOwnerName => _hold(
+    family: AppFonts.display,
+    size: 40,
+    weight: FontWeight.w400,
+    height: 1.05,
+  );
+
+  /// "1F 체육관 관장" and "경고 2번이면 실패": 13, semibold.
+  TextStyle get holdNote => _hold(
+    family: AppFonts.body,
+    size: 13,
+    weight: FontWeight.w600,
+    color: HoldColors.softInk,
+  );
+
+  /// The pose's name on the briefing: 21, semibold, slanted by the screen.
+  TextStyle get holdPoseName => _hold(
+    family: AppFonts.body,
+    size: 21,
+    weight: FontWeight.w600,
+    height: 1.15,
+  );
+
+  /// "최대 30초": Oxanium 700, 13.
+  TextStyle get holdMaxTime => _hold(
+    family: AppFonts.number,
+    size: 13,
+    weight: FontWeight.w700,
+    color: AppColors.textSecondary,
+  );
+
+  /// A star time's seconds on the briefing: Oxanium 800, 17.
+  TextStyle get holdGoalSeconds =>
+      _hold(family: AppFonts.number, size: 17, weight: FontWeight.w800);
+
+  /// "판정", before the check chips: 12, bold.
+  TextStyle get holdChecksLabel => _hold(
+    family: AppFonts.body,
+    size: 12,
+    weight: FontWeight.w700,
+    color: AppColors.textSecondary,
+  );
+
+  /// A check chip's words, e.g. "팔 펴기": 12, bold.
+  TextStyle get holdCheck =>
+      _hold(family: AppFonts.body, size: 12, weight: FontWeight.w700);
+
+  /// The briefing's "자세 잡기": 19, semibold, white, slanted by the screen.
+  TextStyle get holdStartButton => _hold(
+    family: AppFonts.body,
+    size: 19,
+    weight: FontWeight.w600,
+    color: AppColors.onInk,
+  );
+
+  /// "STAGE 3 · 1F" on its ink tag over the stage: Oxanium 800, 12, lime.
+  TextStyle get holdStageTag => _hold(
+    family: AppFonts.number,
+    size: 12,
+    weight: FontWeight.w800,
+    color: AppColors.accent,
+  );
+
+  /// "버틴 시간" or "멈춤" over the clock: 11, bold.
+  TextStyle get holdClockLabel => _hold(
+    family: AppFonts.body,
+    size: 11,
+    weight: FontWeight.w700,
+    color: AppColors.textSecondary,
+  );
+
+  /// The clock, e.g. "0:22": Oxanium 800, 46.
+  TextStyle get holdClock => _hold(
+    family: AppFonts.number,
+    size: 46,
+    weight: FontWeight.w800,
+    height: 1,
+    spacing: -1,
+  );
+
+  /// A star mark's seconds under the bar: Oxanium 700, 11.
+  TextStyle get holdMarkSeconds => _hold(
+    family: AppFonts.number,
+    size: 11,
+    weight: FontWeight.w700,
+    color: AppColors.textSecondary,
+  );
+
+  /// The owner's "삐익!": Do Hyeon 34, red.
+  TextStyle get holdWhistle => _hold(
+    family: AppFonts.display,
+    size: 34,
+    weight: FontWeight.w400,
+    height: 1.1,
+    color: AppColors.danger,
+  );
+
+  /// The owner's start words after GO, in the whistle's bubble: Do Hyeon 30
+  /// (the hold effects spec 3).
+  TextStyle get holdStartBubble => _hold(
+    family: AppFonts.display,
+    size: 30,
+    weight: FontWeight.w400,
+    height: 1.1,
+  );
+
+  /// The owner's big cheer and "실패!": Do Hyeon 54 (effects spec 4, 5).
+  TextStyle get holdBigBubble => _hold(
+    family: AppFonts.display,
+    size: 54,
+    weight: FontWeight.w400,
+    height: 1.05,
+  );
+
+  /// A failed hold's reason chip: Do Hyeon 20 (effects spec 5).
+  TextStyle get holdReasonChip => _hold(
+    family: AppFonts.display,
+    size: 20,
+    weight: FontWeight.w400,
+    height: 1.1,
+  );
+
+  /// The warning's two big lines in the camera box: Do Hyeon 66.
+  TextStyle get holdCue => _hold(
+    family: AppFonts.display,
+    size: 66,
+    weight: FontWeight.w400,
+    height: 0.98,
+  );
+
+  /// The result's "STAGE 9 · 2F": Oxanium 700, 12, spaced.
+  TextStyle get holdResultTag => _hold(
+    family: AppFonts.number,
+    size: 12,
+    weight: FontWeight.w700,
+    spacing: 3,
+    color: AppColors.textMuted,
+  );
+
+  /// The result's "클리어!" or "실패": Do Hyeon 44.
+  TextStyle get holdResultTitle => _hold(
+    family: AppFonts.display,
+    size: 44,
+    weight: FontWeight.w400,
+    height: 1.1,
+  );
+
+  /// The result's "버틴 시간": 12, bold.
+  TextStyle get holdResultTimeLabel => holdChecksLabel;
+
+  /// The result's time: Oxanium 800, 48.
+  TextStyle get holdResultTime => _hold(
+    family: AppFonts.number,
+    size: 48,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// A star's label under it on the result, e.g. "20초": 12, bold.
+  TextStyle get holdStarLabel => _hold(
+    family: AppFonts.body,
+    size: 12,
+    weight: FontWeight.w700,
+    height: 1.3,
+  );
+
+  /// "경고 2번" on the failed result: 14, bold.
+  TextStyle get holdStrikes =>
+      _hold(family: AppFonts.body, size: 14, weight: FontWeight.w700);
+
+  /// The next stage card's "STAGE 10": Oxanium 700, 11.
+  TextStyle get holdNextTag => _hold(
+    family: AppFonts.number,
+    size: 11,
+    weight: FontWeight.w700,
+    spacing: 1,
+    color: AppColors.textSecondary,
+  );
+
+  /// The next stage card's "곰탱이 · 푸시업": Do Hyeon 20.
+  TextStyle get holdNextName => _hold(
+    family: AppFonts.display,
+    size: 20,
+    weight: FontWeight.w400,
+    height: 1.2,
+  );
+
+  /// The result's left button, e.g. "다시 하기": 14, bold.
+  TextStyle get holdResultButton => holdStrikes;
+
+  /// The result's right button, e.g. "다음 스테이지": 17, semibold, white,
+  /// slanted by the screen.
+  TextStyle get holdResultAction => _hold(
+    family: AppFonts.body,
+    size: 17,
+    weight: FontWeight.w600,
+    color: AppColors.onInk,
+  );
+}
+
+/// The login and first sign-up screens' colors that the shared palette
+/// lacks (P8, `LoginS.dc.html`). Everything else there is an [AppColors]
+/// value.
+abstract final class AuthColors {
+  /// The Google button's words while it logs in, and a field's placeholder.
+  static const busyText = Color(0xFF8A93A6);
+
+  /// The "아이디로 로그인" link while a login runs.
+  static const busyLink = Color(0xFFA3AABA);
+
+  /// The lime button's fill while it works (계정을 만드는 중…).
+  static const busyLime = Color(0xFFE3F7B0);
+
+  /// The id sheet's handle.
+  static const sheetHandle = Color(0xFFC9CED8);
+
+  /// Over the screen behind the id sheet: ink at 45 %.
+  static const scrim = Color(0x73141A26);
+}
+
+/// The login and first sign-up screens' sizes (P8, `LoginB.dc.html` and
+/// `LoginS.dc.html`) that [AppSpacing] and [AppRadius] lack.
+abstract final class AuthLayout {
+  /// The logo's top under the status bar: 50 in the design, less its 24
+  /// high status bar.
+  static const double logoTop = 26;
+  static const double logoRow = 50;
+  static const double logoBarWidth = 13;
+  static const double logoBarHeight = 42;
+
+  /// The lime bar's and the logo's slant in degrees, top to the right
+  /// (CSS skewX(-14deg), skewX(-10deg)).
+  static const double logoBarSkew = 14;
+  static const double logoSkew = 10;
+
+  /// Between the logo and the line under it, and between the controls at
+  /// the bottom.
+  static const double gap = 10;
+
+  /// Between "1V1" and the words after it; between an icon and its words.
+  static const double tagGap = 8;
+  static const double iconGap = 6;
+  static const double googleHeight = 54;
+  static const double googleRadius = 16;
+  static const double markBox = 22;
+  static const double linkHeight = 44;
+  static const double sheetLinkHeight = 40;
+  static const double edge = 2;
+  static const double thinEdge = 1.5;
+  static const double noticeIcon = 16;
+
+  /// Under the cancel line, before the gap to the button.
+  static const double noticeBelow = 2;
+  static const double errorPadV = 10;
+  static const double errorPadH = 12;
+  static const double errorRadius = 14;
+  static const double errorMark = 34;
+  static const double errorMarkRadius = 10;
+  static const double errorMarkIcon = 20;
+  static const double errorLineGap = 1;
+  static const double fieldMark = 18;
+  static const double fieldMarkRadius = 6;
+  static const double fieldMarkIcon = 12;
+  static const double fieldHeight = 54;
+  static const double nicknameHeight = 56;
+  static const double fieldRadius = 14;
+  static const double limeHeight = 58;
+  static const double limeIcon = 26;
+  static const double spinner = 22;
+  static const double sheetPadTop = 10;
+  static const double handleWidth = 44;
+  static const double handleHeight = 5;
+  static const double handleRadius = 3;
+  static const double sheetTitleTop = 4;
+  static const double closeButton = 40;
+  static const double closeIcon = 18;
+  static const double backButton = 44;
+  static const double backIcon = 22;
+
+  /// The sign-up title row's top under the status bar (32 less 24).
+  static const double titleTop = 8;
+}
+
+/// The login and first sign-up screens' text styles (P8). Like the rest of
+/// the app they follow the system text size.
+extension AuthText on TextTheme {
+  /// "GYMMOUSE": Oxanium 800, 46, slanted by the screen.
+  TextStyle get authLogo => bodyMedium!.copyWith(
+    fontFamily: AppFonts.number,
+    fontSize: 46,
+    fontWeight: FontWeight.w800,
+    height: 1,
+    letterSpacing: 1,
+    color: AppColors.ink,
+  );
+
+  /// "1V1" before the line under the logo: Oxanium 700, 13 on 18, spaced.
+  TextStyle get authTagMark => bodyMedium!.copyWith(
+    fontFamily: AppFonts.number,
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    height: 18 / 13,
+    letterSpacing: 2,
+    color: AppColors.ink,
+  );
+
+  /// The line under the logo, a help line, a field error's detail: 13 on 18.
+  TextStyle get authSmall => bodyMedium!.copyWith(
+    fontFamily: AppFonts.body,
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    height: 18 / 13,
+    letterSpacing: 0,
+    color: AppColors.textSecondary,
+  );
+
+  /// A field's name, the cancel line, a field error: 13 on 18, bold.
+  TextStyle get authLabel =>
+      authSmall.copyWith(fontWeight: FontWeight.w700, color: AppColors.ink);
+
+  /// The Google button's words: 16 on 22, bold.
+  TextStyle get authButton => bodyMedium!.copyWith(
+    fontFamily: AppFonts.body,
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    height: 22 / 16,
+    letterSpacing: 0,
+    color: AppColors.ink,
+  );
+
+  /// The "G" before it: 18, bold, tight.
+  TextStyle get authMark => authButton.copyWith(fontSize: 18, height: 1);
+
+  /// A link: 14 on 20, semibold, underlined.
+  TextStyle get authLink => bodyMedium!.copyWith(
+    fontFamily: AppFonts.body,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 20 / 14,
+    letterSpacing: 0,
+    color: AppColors.textSecondary,
+    decoration: TextDecoration.underline,
+  );
+
+  /// An error box's first sentence: 14 on 20, bold.
+  TextStyle get authErrorTitle => authLink.copyWith(
+    fontWeight: FontWeight.w700,
+    color: AppColors.ink,
+    decoration: TextDecoration.none,
+  );
+
+  /// Typed text: 17, semibold.
+  TextStyle get authField => bodyMedium!.copyWith(
+    fontFamily: AppFonts.body,
+    fontSize: 17,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.ink,
+  );
+
+  /// A hidden password's dots: 17, bold, spaced 3.
+  TextStyle get authSecret =>
+      authField.copyWith(fontWeight: FontWeight.w700, letterSpacing: 3);
+
+  /// The nickname's count: Oxanium 700, 13.
+  TextStyle get authCount => bodyMedium!.copyWith(
+    fontFamily: AppFonts.number,
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    color: AppColors.textMuted,
+  );
+
+  /// The lime button's words: Do Hyeon 24 on 28.
+  TextStyle get authLime => bodyMedium!.copyWith(
+    fontFamily: AppFonts.display,
+    fontSize: 24,
+    fontWeight: FontWeight.w400,
+    height: 28 / 24,
+    letterSpacing: 0,
+    color: AppColors.ink,
+  );
+
+  /// The id sheet's title: Do Hyeon 28 on 32.
+  TextStyle get authSheetTitle =>
+      authLime.copyWith(fontSize: 28, height: 32 / 28);
+
+  /// The sign-up screen's title: Do Hyeon 30 on 36.
+  TextStyle get authTitle => authLime.copyWith(fontSize: 30, height: 36 / 30);
+}
+
+/// The friend battle screens' colors (A11, `FrPlay`, `FrFriends`,
+/// `FrWait`, `FrAlert`) that [AppColors] lacks.
+abstract final class FriendColors {
+  /// The shade under the slanted edge of 친구와의 대전's sky panel, under
+  /// [AppColors.fever].
+  static const skyShade = Color(0xFF22D3EE);
+
+  /// The quiet gray: a time bar's and the ring's track, the lines between
+  /// friends, an ended wait's lower cell and its band.
+  static const quiet = Color(0xFFE3E6EC);
+}
+
+/// The friend battle screens' text styles (A11). Like the rest of the app
+/// they follow the system text size, but for the sticker.
+extension FriendText on TextTheme {
+  TextStyle _friend({
+    required String family,
+    required double size,
+    FontWeight weight = FontWeight.w400,
+    double? height,
+    double spacing = 0,
+    Color color = AppColors.ink,
+  }) => bodyMedium!.copyWith(
+    fontFamily: family,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: spacing,
+    color: color,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// "친구와의 / 대전" on 게임 시작's friend card: Do Hyeon 31 on 1.08.
+  TextStyle get friendCardName =>
+      _friend(family: AppFonts.display, size: 31, height: 1.08);
+
+  /// "수락 대기!" on its orange sticker: Do Hyeon 19.
+  TextStyle get friendSticker =>
+      _friend(family: AppFonts.display, size: 19, height: 1);
+
+  /// The inviter in an invite card and the alert ("deadlift님이"): Do Hyeon
+  /// 24 on 28.
+  TextStyle get friendInviteName =>
+      _friend(family: AppFonts.display, size: 24, height: 28 / 24);
+
+  /// The time left, "0:48": Oxanium 700, 15 on 20.
+  TextStyle get friendClock => _friend(
+    family: AppFonts.number,
+    size: 15,
+    weight: FontWeight.w700,
+    height: 20 / 15,
+  );
+
+  /// "스쿼트 대결을 신청했어요" in the alert: 15 bold on 22.
+  TextStyle get friendInviteLine => _friend(
+    family: AppFonts.body,
+    size: 15,
+    weight: FontWeight.w700,
+    height: 22 / 15,
+  );
+
+  /// "스쿼트 대결" on its pill: 13 bold on 20; also "나", "친구" in the
+  /// waiting room.
+  TextStyle get friendPill => _friend(
+    family: AppFonts.body,
+    size: 13,
+    weight: FontWeight.w700,
+    height: 20 / 13,
+  );
+
+  /// 거절, 요청, 친구 목록으로: 15 bold.
+  TextStyle get friendButton =>
+      _friend(family: AppFonts.body, size: 15, weight: FontWeight.w700);
+
+  /// 수락 on its lime button: Do Hyeon 20.
+  TextStyle get friendAccept =>
+      _friend(family: AppFonts.display, size: 20, height: 1);
+
+  /// A friend's nickname in the list: Do Hyeon 21 on 26.
+  TextStyle get friendRowName =>
+      _friend(family: AppFonts.display, size: 21, height: 26 / 21);
+
+  /// A friend's code under it: Oxanium 600, 12 on 16, gray.
+  TextStyle get friendRowCode => _friend(
+    family: AppFonts.number,
+    size: 12,
+    weight: FontWeight.w600,
+    height: 16 / 12,
+    color: AppColors.textMuted,
+  );
+
+  /// 대결 on a friend's row: Do Hyeon 19.
+  TextStyle get friendChallenge =>
+      _friend(family: AppFonts.display, size: 19, height: 1);
+
+  /// "내 친구 코드": 12 on 16, gray.
+  TextStyle get friendCodeLabel => _friend(
+    family: AppFonts.body,
+    size: 12,
+    height: 16 / 12,
+    color: AppColors.textSecondary,
+  );
+
+  /// My code itself: 18 bold on 24.
+  TextStyle get friendCode => _friend(
+    family: AppFonts.body,
+    size: 18,
+    weight: FontWeight.w700,
+    height: 24 / 18,
+  );
+
+  /// My code's tag, "#0042": [friendCode] in [AppFonts.number].
+  TextStyle get friendCodeTag =>
+      friendCode.copyWith(fontFamily: AppFonts.number);
+
+  /// What is typed in the code field, and its hint: 15.
+  TextStyle get friendCodeInput => _friend(family: AppFonts.body, size: 15);
+
+  /// The waiting room's 신청 취소 / 나가기: 14 bold.
+  TextStyle get friendWaitBack =>
+      _friend(family: AppFonts.body, size: 14, weight: FontWeight.w700);
+
+  /// Its band, "CHALLENGE": Oxanium 700, 15 on 20, spaced 3.
+  TextStyle get friendWaitTag => _friend(
+    family: AppFonts.number,
+    size: 15,
+    weight: FontWeight.w700,
+    height: 20 / 15,
+    spacing: 3,
+  );
+
+  /// "스쿼트 · 30초" under the band: 14 bold on 20, gray.
+  TextStyle get friendWaitInfo => _friend(
+    family: AppFonts.body,
+    size: 14,
+    weight: FontWeight.w700,
+    height: 20 / 14,
+    color: AppColors.textSecondary,
+  );
+
+  /// Its "30": [friendWaitInfo] in [AppFonts.number].
+  TextStyle get friendWaitInfoNumber =>
+      friendWaitInfo.copyWith(fontFamily: AppFonts.number);
+
+  /// The two-line title: Do Hyeon 30 on 36.
+  TextStyle get friendWaitTitle =>
+      _friend(family: AppFonts.display, size: 30, height: 36 / 30);
+
+  /// A player's nickname on the board: Do Hyeon 28 on 34.
+  TextStyle get friendWaitName =>
+      _friend(family: AppFonts.display, size: 28, height: 34 / 28);
+
+  /// The friend's "?": Oxanium 800, 150 (white over [friendMysteryEdge]).
+  TextStyle get friendMystery => _friend(
+    family: AppFonts.number,
+    size: 150,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// The "?"'s 7 ink edge, drawn under its fill (`FrWait`'s `stroke-width
+  /// 7`, `paint-order: stroke`).
+  TextStyle get friendMysteryEdge => friendMystery.copyWith(
+    foreground: Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..strokeJoin = StrokeJoin.round
+      ..color = AppColors.ink,
+  );
+
+  /// The seconds in the ring: Oxanium 800, 32, tight.
+  TextStyle get friendSeconds => _friend(
+    family: AppFonts.number,
+    size: 32,
+    weight: FontWeight.w800,
+    height: 1,
+    spacing: -1,
+  );
+
+  /// "VS" in the circle once the friend accepted: Oxanium 800, 34, tight.
+  TextStyle get friendVs => _friend(
+    family: AppFonts.number,
+    size: 34,
+    weight: FontWeight.w800,
+    height: 1,
+    spacing: -1,
+  );
+
+  /// "기다리는 동안 자리를 준비해 두세요": 15 bold on 22.
+  TextStyle get friendPrepTitle => friendInviteLine;
+
+  /// The exercise's placement words under it: 14 on 21, gray.
+  TextStyle get friendPrepTip => _friend(
+    family: AppFonts.body,
+    size: 14,
+    height: 21 / 14,
+    color: AppColors.textSecondary,
+  );
+
+  /// "deadlift님에게 다시 신청": Do Hyeon 24 on 30.
+  TextStyle get friendRetry =>
+      _friend(family: AppFonts.display, size: 24, height: 30 / 24);
+}
+
+/// The text styles of the weekly rankings screen and its rules sheet (A13
+/// design `RankD1`, `RankRules`), made from the theme's body style. The
+/// rankings' big numbers use the number styles that already have their
+/// sizes: [StatsText.statsAverage] (40), [ArchiveText.archiveTotal] (32),
+/// [ArchiveText.archiveGain] (26), [StatsText.statsCount] (20) and
+/// [ArchiveText.archiveScore] (18). Ink unless the screen colors them.
+extension RankingText on TextTheme {
+  TextStyle _ranking({
+    required String family,
+    required double size,
+    FontWeight weight = FontWeight.w400,
+    double? height,
+  }) => bodyMedium!.copyWith(
+    fontFamily: family,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: 0,
+    color: AppColors.ink,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// The week on the ink banner, "11월 4주차": Do Hyeon 21, tight.
+  TextStyle get rankingWeekName =>
+      _ranking(family: AppFonts.display, size: 21, height: 1);
+
+  /// The list's name, "TOP 50", "나와 친구 4명": Do Hyeon 18.
+  TextStyle get rankingListTitle =>
+      _ranking(family: AppFonts.display, size: 18);
+
+  /// "점수 규칙" on the rules sheet: Do Hyeon 28.
+  TextStyle get rankingSheetTitle =>
+      _ranking(family: AppFonts.display, size: 28);
+
+  /// A two-digit rank in a row's rank cell: Oxanium 800, 17 (one digit is
+  /// [StatsText.statsCount], 20).
+  TextStyle get rankingRowRankWide =>
+      _ranking(family: AppFonts.number, size: 17, weight: FontWeight.w800);
+
+  /// The points in the goal line, "3" of "3위까지 3점": Oxanium 800, 11.5.
+  TextStyle get rankingGoalNumber =>
+      _ranking(family: AppFonts.number, size: 11.5, weight: FontWeight.w800);
+
+  /// 전체 and 친구 on the scope tab, and "위" after my rank: 15 (bold when
+  /// chosen).
+  TextStyle get rankingScopeTab =>
+      _ranking(family: AppFonts.body, size: 15, weight: FontWeight.w500);
+
+  /// 푸시업 and 스쿼트 on the exercise tab, and the time left on the orange
+  /// flag: 13.5 (bold when chosen).
+  TextStyle get rankingExerciseTab =>
+      _ranking(family: AppFonts.body, size: 13.5, weight: FontWeight.w500);
+
+  /// A player's name in my card and in a row: 14 bold on 18.
+  TextStyle get rankingName => _ranking(
+    family: AppFonts.body,
+    size: 14,
+    weight: FontWeight.w700,
+    height: 18 / 14,
+  );
+
+  /// A record line, "4전 2승 · KO 1", and my card's goal line without a bar:
+  /// 11 on 14.
+  TextStyle get rankingRecord =>
+      _ranking(family: AppFonts.body, size: 11, height: 14 / 11);
+
+  /// The scope over my rank ("전체"), the goal line beside its bar and the
+  /// "점" on the rules sheet: 10.5 bold.
+  TextStyle get rankingTiny =>
+      _ranking(family: AppFonts.body, size: 10.5, weight: FontWeight.w700);
+
+  /// The week's dates, the list's right-hand note and the "점" after a row's
+  /// points: 11.5.
+  TextStyle get rankingSmall => _ranking(family: AppFonts.body, size: 11.5);
+
+  /// A rule's description on the rules sheet: 11.5 on 15.
+  TextStyle get rankingRuleDetail =>
+      _ranking(family: AppFonts.body, size: 11.5, height: 15 / 11.5);
+
+  /// The "점" after my points, and the rules sheet's lead line: 13.
+  TextStyle get rankingLead => _ranking(family: AppFonts.body, size: 13);
+
+  /// The "나" mark after my name in my row: 9.5 bold.
+  TextStyle get rankingMeMark =>
+      _ranking(family: AppFonts.body, size: 9.5, weight: FontWeight.w700);
+
+  /// The rules sheet's four notes: 12.5 on 17.
+  TextStyle get rankingRuleNote =>
+      _ranking(family: AppFonts.body, size: 12.5, height: 17 / 12.5);
+
+  /// A rule's name on the rules sheet, "KO승": 15 bold.
+  TextStyle get rankingRuleName =>
+      _ranking(family: AppFonts.body, size: 15, weight: FontWeight.w700);
+
+  /// "아직 비교할 친구가 없어요" on the no-friends card: 15 bold on 20.
+  TextStyle get rankingEmptyTitle => _ranking(
+    family: AppFonts.body,
+    size: 15,
+    weight: FontWeight.w700,
+    height: 20 / 15,
+  );
+
+  /// The no-friends card's second line: 12 on 17.
+  TextStyle get rankingEmptyLine =>
+      _ranking(family: AppFonts.body, size: 12, height: 17 / 12);
+
+  /// "친구 추가하러 가기" on its white button: 14.5 bold.
+  TextStyle get rankingButton =>
+      _ranking(family: AppFonts.body, size: 14.5, weight: FontWeight.w700);
+
+  // The rank ladder over an online battle's report and its rank chip (A15).
+  // A two-character rank is [rankingRowRankWide], the chip's 위 and the
+  // row's 나 [rankingMeMark], a row's name [rankingName].
+
+  /// A ladder row's week points and a one-character rank: Oxanium 800, 19.
+  TextStyle get ladderNumber =>
+      _ranking(family: AppFonts.number, size: 19, weight: FontWeight.w800);
+
+  /// A ladder rank of three characters or more ("803", "1,204"): Oxanium
+  /// 800, 15.
+  TextStyle get ladderRankNarrow =>
+      _ranking(family: AppFonts.number, size: 15, weight: FontWeight.w800);
+
+  /// My "+10" in my ladder row: Oxanium 800, 13.
+  TextStyle get ladderGain =>
+      _ranking(family: AppFonts.number, size: 13, weight: FontWeight.w800);
+
+  /// The rank chip's rank and week points: Oxanium 800, 14.
+  TextStyle get rankChipNumber =>
+      _ranking(family: AppFonts.number, size: 14, weight: FontWeight.w800);
+
+  /// The rank chip's "+10": Oxanium 800, 11.
+  TextStyle get rankChipGain =>
+      _ranking(family: AppFonts.number, size: 11, weight: FontWeight.w800);
+
+  /// The "점" after the rank chip's points: 10 bold.
+  TextStyle get rankChipUnit =>
+      _ranking(family: AppFonts.body, size: 10, weight: FontWeight.w700);
+}
+
+/// The text styles of 운동일지 (A18 spec 5, designs `Ui12LogA_All` and
+/// `Ui12LogA_Match`) that the theme lacks. Screens change only their color
+/// or weight.
+extension LogText on TextTheme {
+  TextStyle _log({
+    required String family,
+    required double size,
+    FontWeight weight = FontWeight.w400,
+    double? height,
+    double letterSpacing = 0,
+  }) => bodyMedium!.copyWith(
+    fontFamily: family,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: letterSpacing,
+    color: AppColors.ink,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// "03 / ARCHIVE" beside the back button: Oxanium 700, 12, spaced 3.
+  TextStyle get logPageTag => _log(
+    family: AppFonts.number,
+    size: 12,
+    weight: FontWeight.w700,
+    height: 1.2,
+    letterSpacing: 3,
+  );
+
+  /// The pale "ARCHIVE" behind the title: Oxanium 800, 78 (spec 12.2).
+  TextStyle get logWatermark => _log(
+    family: AppFonts.number,
+    size: 78,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// "운동일지": Do Hyeon 44.
+  TextStyle get logTitle =>
+      _log(family: AppFonts.display, size: 44, height: 1.05);
+
+  /// The 전체 | 경기 tabs: 15 (bold when chosen).
+  TextStyle get logTab =>
+      _log(family: AppFonts.body, size: 15, weight: FontWeight.w500);
+
+  /// The periods: 14 (bold when chosen).
+  TextStyle get logPeriod =>
+      _log(family: AppFonts.body, size: 14, weight: FontWeight.w500);
+
+  /// The chips: 13 bold.
+  TextStyle get logChip =>
+      _log(family: AppFonts.body, size: 13, weight: FontWeight.w700);
+
+  /// The 점수 | 인정 switch: 12.5 (bold when chosen).
+  TextStyle get logSwitch =>
+      _log(family: AppFonts.body, size: 12.5, weight: FontWeight.w500);
+
+  /// A section's title, e.g. "이번 주 운동량": Do Hyeon 22.
+  TextStyle get logSectionTitle =>
+      _log(family: AppFonts.display, size: 22, height: 1.15);
+
+  /// The summary's names over the numbers: 11.5 bold.
+  TextStyle get logSummaryName =>
+      _log(family: AppFonts.body, size: 11.5, weight: FontWeight.w700);
+
+  /// The summary's numbers: Oxanium 800, 34.
+  TextStyle get logSummaryNumber => _log(
+    family: AppFonts.number,
+    size: 34,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// The units after the summary's and the bests' numbers: 14 bold.
+  TextStyle get logUnit =>
+      _log(family: AppFonts.body, size: 14, weight: FontWeight.w700);
+
+  /// The legend, the chart's days and the small quiet words: 11.5, 600.
+  TextStyle get logSmall =>
+      _log(family: AppFonts.body, size: 11.5, weight: FontWeight.w600);
+
+  /// 운동량's numbers: Oxanium 800, 26.
+  TextStyle get logVolumeNumber => _log(
+    family: AppFonts.number,
+    size: 26,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// The units after 운동량's numbers: 13 bold.
+  TextStyle get logVolumeUnit =>
+      _log(family: AppFonts.body, size: 13, weight: FontWeight.w700);
+
+  /// The change chips, e.g. "▲ 877 kg": Oxanium 700, 12.
+  TextStyle get logChange =>
+      _log(family: AppFonts.number, size: 12, weight: FontWeight.w700);
+
+  /// The weight note under 운동량 and the bests' lines: 12, 500.
+  TextStyle get logNote => _log(
+    family: AppFonts.body,
+    size: 12,
+    weight: FontWeight.w500,
+    height: 16 / 12,
+  );
+
+  /// The value over a bar: Oxanium 800, 15.
+  TextStyle get logBarValue => _log(
+    family: AppFonts.number,
+    size: 15,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// "평균 380" on the chart: Oxanium 700, 11.5.
+  TextStyle get logAverage =>
+      _log(family: AppFonts.number, size: 11.5, weight: FontWeight.w700);
+
+  /// A best's exercise on its ink band: Do Hyeon 17.
+  TextStyle get logBestName =>
+      _log(family: AppFonts.display, size: 17, height: 1);
+
+  /// A best's number: Oxanium 800, 30.
+  TextStyle get logBestNumber => _log(
+    family: AppFonts.number,
+    size: 30,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// A problem's or a battle's title: 14 bold.
+  TextStyle get logRowTitle =>
+      _log(family: AppFonts.body, size: 14, weight: FontWeight.w700);
+
+  /// A problem's count: Oxanium 800, 16.
+  TextStyle get logIssueNumber => _log(
+    family: AppFonts.number,
+    size: 16,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// A day's name, "어제" or "11.29": Do Hyeon 19.
+  TextStyle get logDayName =>
+      _log(family: AppFonts.display, size: 19, height: 1.2);
+
+  /// A day's date beside its name, "11.30 (월)": 13, 600.
+  TextStyle get logDayDate =>
+      _log(family: AppFonts.body, size: 13, weight: FontWeight.w600);
+
+  /// How many on a day, "2경기": 12.5, 600.
+  TextStyle get logDayCount =>
+      _log(family: AppFonts.body, size: 12.5, weight: FontWeight.w600);
+
+  /// A battle's line under its title, "스쿼트 · 온라인 · 13:52": 11.5.
+  TextStyle get logRowDetail => _log(family: AppFonts.body, size: 11.5);
+
+  /// A battle's score: Oxanium 800, 19.
+  TextStyle get logRowScore => _log(
+    family: AppFonts.number,
+    size: 19,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// The unit after a battle's score and its reps: 11 bold.
+  TextStyle get logRowUnit =>
+      _log(family: AppFonts.body, size: 11, weight: FontWeight.w700);
+
+  /// The result's word, "승": Do Hyeon 19; "KO패" and longer words take
+  /// [logResultLong], 16.
+  TextStyle get logResult =>
+      _log(family: AppFonts.display, size: 19, height: 1);
+  TextStyle get logResultLong =>
+      _log(family: AppFonts.display, size: 16, height: 1);
+}
+
+/// The redrawn reports' text styles that no other style has (A20): the
+/// game report, the detailed report, its form analysis screen and the hold
+/// report. Everything else on them reuses a style of the same values; the
+/// screens change only the color (white or grey on an ink band).
+extension ReportPageText on TextTheme {
+  TextStyle _report({
+    required String family,
+    required double size,
+    FontWeight weight = FontWeight.w400,
+    double? height,
+    double letterSpacing = 0,
+  }) => bodyMedium!.copyWith(
+    fontFamily: family,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: letterSpacing,
+    color: AppColors.ink,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// A report section's title, e.g. "자세 분석": Black Han Sans 22.
+  TextStyle get reportSectionTitle =>
+      _report(family: AppFonts.headline, size: 22, height: 1.2);
+
+  /// The battle's pace type, e.g. "후반 강세형": Black Han Sans 20.
+  TextStyle get reportPaceName =>
+      _report(family: AppFonts.headline, size: 20, height: 1.2);
+
+  /// "REPORT" on the ink band: Oxanium 800, 15, spaced 3.
+  TextStyle get reportBandTitle => _report(
+    family: AppFonts.number,
+    size: 15,
+    weight: FontWeight.w800,
+    height: 1.2,
+    letterSpacing: 3,
+  );
+
+  /// A lime tag on ink, e.g. "FORM SCORE", "DETAIL REPORT": Oxanium 700,
+  /// 11, spaced 2.5.
+  TextStyle get reportTag => _report(
+    family: AppFonts.number,
+    size: 11,
+    weight: FontWeight.w700,
+    height: 1.2,
+    letterSpacing: 2.5,
+  );
+
+  /// The form or hold score on the ink band: Oxanium 800, 56.
+  TextStyle get reportFormScore => _report(
+    family: AppFonts.number,
+    size: 56,
+    weight: FontWeight.w800,
+    height: 0.9,
+  );
+
+  /// The user's score on the game report: Oxanium 800, 60.
+  TextStyle get reportBigScore => _report(
+    family: AppFonts.number,
+    size: 60,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// The opponent's score beside it: Oxanium 800, 36.
+  TextStyle get reportBigTheirScore => _report(
+    family: AppFonts.number,
+    size: 36,
+    weight: FontWeight.w800,
+    height: 1,
+  );
+
+  /// A chart's axis numbers, e.g. "0", "10": Oxanium 10 (the lightest
+  /// Oxanium the app has, 700).
+  TextStyle get reportChartLabel => _report(
+    family: AppFonts.number,
+    size: 10,
+    weight: FontWeight.w700,
+    height: 1.2,
+  );
 }

@@ -605,4 +605,343 @@ void main() {
       );
     });
   });
+  group('the arcade (P16): its design values as tokens', () {
+    test('colors from the designs ArcMap, ArcResult and P16Boss', () {
+      expect(AppColors.arcadeBand, const Color(0xFF2E3646));
+      expect(AppColors.starOn, AppColors.warning);
+      expect(AppColors.starOff, const Color(0xFFE3E6EC));
+      expect(AppColors.lockedEdge, const Color(0xFF8A93A5));
+      expect(AppColors.arcadeTag, const Color(0xFFC4134F));
+      expect(AppColors.bossRole, const Color(0xFF2B3242));
+      expect(AppColors.wipWall, const Color(0xFFE9E4DA));
+      expect(AppColors.wipBeam, const Color(0xFFC9BFAE));
+      expect(AppColors.wipLedge, const Color(0xFFB9AE9C));
+      expect(AppColors.wipCone, const Color(0xFFFF8A3D));
+      expect(AppColors.wipCard, const Color(0xFFF3EEE4));
+      expect(AppColors.roundLockedEdge, const Color(0xFFB8BFCC));
+      expect(AppColors.roundLockedFill, const Color(0xFFF3F4F7));
+    });
+
+    test('text: the families and sizes of the designs', () {
+      final text = theme.textTheme;
+      for (final (style, family, size) in [
+        (text.arcadeCardName, AppFonts.display, 30.0),
+        (text.arcadeTitle, AppFonts.display, 30.0),
+        (text.arcadeTag, AppFonts.number, 11.0),
+        (text.arcadeBandName, AppFonts.display, 19.0),
+        (text.arcadeBarTitle, AppFonts.display, 21.0),
+        (text.arcadeAction, AppFonts.body, 17.0),
+        (text.arcadeSheetAction, AppFonts.body, 18.0),
+        (text.arcadeBossAction, AppFonts.body, 19.0),
+        (text.arcadeSheetName, AppFonts.display, 32.0),
+        (text.arcadeBanner, AppFonts.display, 44.0),
+        (text.arcadeBannerLarge, AppFonts.display, 48.0),
+        (text.arcadeBannerSmall, AppFonts.display, 40.0),
+        (text.arcadeScoreBig, AppFonts.number, 40.0),
+        (text.arcadeScoreSmall, AppFonts.number, 28.0),
+        (text.arcadeBossName, AppFonts.display, 40.0),
+        (text.arcadeBossGoal, AppFonts.body, 13.5),
+        (text.arcadeWipSign, AppFonts.display, 40.0),
+      ]) {
+        expect(style.fontFamily, family, reason: '$size');
+        expect(style.fontSize, size);
+      }
+      expect(text.arcadeTag.color, AppColors.arcadeTag);
+      expect(text.arcadeAction.color, AppColors.onInk);
+      expect(text.arcadeBandName.color, AppColors.onInk);
+      expect(text.arcadeStageChip.color, AppColors.accent);
+      expect(text.arcadeLink.decoration, TextDecoration.underline);
+    });
+  });
+
+  group('the login screens (P8)', () {
+    test('the colors LoginS adds to the palette', () {
+      expect(AuthColors.busyText, const Color(0xFF8A93A6));
+      expect(AuthColors.busyLink, const Color(0xFFA3AABA));
+      expect(AuthColors.busyLime, const Color(0xFFE3F7B0));
+      expect(AuthColors.sheetHandle, const Color(0xFFC9CED8));
+      // rgba(20, 26, 38, 0.45): the ink at 45 %.
+      expect(AuthColors.scrim.withValues(alpha: 1), AppColors.ink);
+      expect(AuthColors.scrim.a, closeTo(0.45, 0.005));
+    });
+
+    test('the text styles of LoginB and LoginS', () {
+      final text = theme.textTheme;
+      expect(
+        (
+          text.authLogo.fontFamily,
+          text.authLogo.fontSize,
+          text.authLogo.fontWeight,
+        ),
+        (AppFonts.number, 46, FontWeight.w800),
+      );
+      expect(text.authTagMark.letterSpacing, 2);
+      expect((text.authSmall.fontSize, text.authSmall.height), (13, 18 / 13));
+      expect(text.authLabel.fontWeight, FontWeight.w700);
+      expect((text.authButton.fontSize, text.authButton.height), (16, 22 / 16));
+      expect(text.authLink.decoration, TextDecoration.underline);
+      expect(
+        (text.authField.fontSize, text.authField.fontWeight),
+        (17, FontWeight.w600),
+      );
+      expect(text.authSecret.letterSpacing, 3);
+      expect(text.authCount.fontFamily, AppFonts.number);
+      for (final (style, size) in [
+        (text.authLime, 24.0),
+        (text.authSheetTitle, 28.0),
+        (text.authTitle, 30.0),
+      ]) {
+        expect((style.fontFamily, style.fontSize), (AppFonts.display, size));
+      }
+      for (final style in [text.authLogo, text.authButton, text.authLime]) {
+        expect(style.color, AppColors.ink);
+      }
+    });
+  });
+
+  group('the friend battle screens (A11)', () {
+    test('the colors FrPlay, FrFriends and FrWait add', () {
+      expect(FriendColors.skyShade, const Color(0xFF22D3EE));
+      expect(FriendColors.quiet, const Color(0xFFE3E6EC));
+      // The sky panel's own fill is the palette's cyan.
+      expect(AppColors.fever, const Color(0xFF3DE8FF));
+    });
+
+    test('the text styles: the designs\' families, sizes and weights', () {
+      final text = theme.textTheme;
+      for (final (style, family, size, weight) in [
+        (text.friendCardName, AppFonts.display, 31.0, FontWeight.w400),
+        (text.friendSticker, AppFonts.display, 19.0, FontWeight.w400),
+        (text.friendInviteName, AppFonts.display, 24.0, FontWeight.w400),
+        (text.friendClock, AppFonts.number, 15.0, FontWeight.w700),
+        (text.friendInviteLine, AppFonts.body, 15.0, FontWeight.w700),
+        (text.friendPill, AppFonts.body, 13.0, FontWeight.w700),
+        (text.friendButton, AppFonts.body, 15.0, FontWeight.w700),
+        (text.friendAccept, AppFonts.display, 20.0, FontWeight.w400),
+        (text.friendRowName, AppFonts.display, 21.0, FontWeight.w400),
+        (text.friendRowCode, AppFonts.number, 12.0, FontWeight.w600),
+        (text.friendChallenge, AppFonts.display, 19.0, FontWeight.w400),
+        (text.friendCodeLabel, AppFonts.body, 12.0, FontWeight.w400),
+        (text.friendCode, AppFonts.body, 18.0, FontWeight.w700),
+        (text.friendCodeInput, AppFonts.body, 15.0, FontWeight.w400),
+        (text.friendWaitBack, AppFonts.body, 14.0, FontWeight.w700),
+        (text.friendWaitTag, AppFonts.number, 15.0, FontWeight.w700),
+        (text.friendWaitInfo, AppFonts.body, 14.0, FontWeight.w700),
+        (text.friendWaitTitle, AppFonts.display, 30.0, FontWeight.w400),
+        (text.friendWaitName, AppFonts.display, 28.0, FontWeight.w400),
+        (text.friendMystery, AppFonts.number, 150.0, FontWeight.w800),
+        (text.friendSeconds, AppFonts.number, 32.0, FontWeight.w800),
+        (text.friendVs, AppFonts.number, 34.0, FontWeight.w800),
+        (text.friendPrepTitle, AppFonts.body, 15.0, FontWeight.w700),
+        (text.friendPrepTip, AppFonts.body, 14.0, FontWeight.w400),
+        (text.friendRetry, AppFonts.display, 24.0, FontWeight.w400),
+      ]) {
+        expect(
+          (style.fontFamily, style.fontSize, style.fontWeight),
+          (family, size, weight),
+        );
+      }
+      // The number font parts and the "?"'s edge are named styles too, so
+      // the screens use them as they are (Design Documentation 2.5.1).
+      expect(
+        (text.friendCodeTag.fontFamily, text.friendCodeTag.fontSize),
+        (AppFonts.number, 18),
+      );
+      expect(text.friendCodeTag.fontWeight, FontWeight.w700);
+      expect(
+        (
+          text.friendWaitInfoNumber.fontFamily,
+          text.friendWaitInfoNumber.fontSize,
+          text.friendWaitInfoNumber.color,
+        ),
+        (AppFonts.number, 14, AppColors.textSecondary),
+      );
+      final edge = text.friendMysteryEdge.foreground!;
+      expect(edge.style, PaintingStyle.stroke);
+      expect(edge.strokeWidth, 7);
+      expect(edge.strokeJoin, StrokeJoin.round);
+      expect(edge.color.toARGB32(), AppColors.ink.toARGB32());
+      expect(text.friendMysteryEdge.fontSize, 150);
+      expect(text.friendCardName.height, 1.08);
+      expect(text.friendWaitTitle.height, 36 / 30);
+      expect(text.friendRowName.height, 26 / 21);
+      expect(text.friendWaitTag.letterSpacing, 3);
+      expect(text.friendSeconds.letterSpacing, -1);
+      expect(text.friendRowCode.color, AppColors.textMuted);
+      for (final style in [
+        text.friendCodeLabel,
+        text.friendWaitInfo,
+        text.friendPrepTip,
+      ]) {
+        expect(style.color, AppColors.textSecondary);
+      }
+      for (final style in [
+        text.friendCardName,
+        text.friendClock,
+        text.friendWaitTitle,
+        text.friendAccept,
+      ]) {
+        expect(style.color, AppColors.ink);
+      }
+    });
+  });
+
+  group('the weekly rankings screen (A13)', () {
+    test('the text styles: the designs\' families, sizes and weights', () {
+      final text = theme.textTheme;
+      for (final (style, family, size, weight, height) in [
+        (text.rankingWeekName, AppFonts.display, 21.0, FontWeight.w400, 1.0),
+        (text.rankingListTitle, AppFonts.display, 18.0, FontWeight.w400, null),
+        (text.rankingSheetTitle, AppFonts.display, 28.0, FontWeight.w400, null),
+        (text.rankingRowRankWide, AppFonts.number, 17.0, FontWeight.w800, null),
+        (text.rankingGoalNumber, AppFonts.number, 11.5, FontWeight.w800, null),
+        (text.rankingScopeTab, AppFonts.body, 15.0, FontWeight.w500, null),
+        (text.rankingExerciseTab, AppFonts.body, 13.5, FontWeight.w500, null),
+        (text.rankingName, AppFonts.body, 14.0, FontWeight.w700, 18 / 14),
+        (text.rankingRecord, AppFonts.body, 11.0, FontWeight.w400, 14 / 11),
+        (text.rankingTiny, AppFonts.body, 10.5, FontWeight.w700, null),
+        (text.rankingSmall, AppFonts.body, 11.5, FontWeight.w400, null),
+        (
+          text.rankingRuleDetail,
+          AppFonts.body,
+          11.5,
+          FontWeight.w400,
+          15 / 11.5,
+        ),
+        (text.rankingLead, AppFonts.body, 13.0, FontWeight.w400, null),
+        (text.rankingMeMark, AppFonts.body, 9.5, FontWeight.w700, null),
+        (text.rankingRuleNote, AppFonts.body, 12.5, FontWeight.w400, 17 / 12.5),
+        (text.rankingRuleName, AppFonts.body, 15.0, FontWeight.w700, null),
+        (text.rankingEmptyTitle, AppFonts.body, 15.0, FontWeight.w700, 20 / 15),
+        (text.rankingEmptyLine, AppFonts.body, 12.0, FontWeight.w400, 17 / 12),
+        (text.rankingButton, AppFonts.body, 14.5, FontWeight.w700, null),
+        // The rank ladder and its chip (A15).
+        (text.ladderNumber, AppFonts.number, 19.0, FontWeight.w800, null),
+        (text.ladderRankNarrow, AppFonts.number, 15.0, FontWeight.w800, null),
+        (text.ladderGain, AppFonts.number, 13.0, FontWeight.w800, null),
+        (text.rankChipNumber, AppFonts.number, 14.0, FontWeight.w800, null),
+        (text.rankChipGain, AppFonts.number, 11.0, FontWeight.w800, null),
+        (text.rankChipUnit, AppFonts.body, 10.0, FontWeight.w700, null),
+      ]) {
+        expect(
+          (style.fontFamily, style.fontSize, style.fontWeight, style.height),
+          (family, size, weight, height),
+        );
+        expect(style.color, AppColors.ink);
+        expect(style.letterSpacing, 0);
+      }
+    });
+
+    test('the big numbers reuse the number styles of their sizes', () {
+      final text = theme.textTheme;
+      for (final (style, size) in [
+        (text.statsAverage, 40.0),
+        (text.archiveTotal, 32.0),
+        (text.archiveGain, 26.0),
+        (text.statsCount, 20.0),
+        (text.archiveScore, 18.0),
+      ]) {
+        expect(
+          (style.fontFamily, style.fontSize, style.fontWeight),
+          (AppFonts.number, size, FontWeight.w800),
+        );
+      }
+    });
+  });
+
+  test('캐릭터 선택 as a hero select (A18): Oxanium for the tag and the '
+      'number, spaced 3; Do Hyeon for the name, the cell tag and the button; '
+      'all ink', () {
+    final text = AppTheme.light.textTheme;
+    for (final (style, family, size, weight, spacing) in [
+      (text.characterPageTag, AppFonts.number, 12.0, FontWeight.w700, 3.0),
+      (text.characterNumber, AppFonts.number, 13.0, FontWeight.w800, 3.0),
+      (text.characterBigName, AppFonts.display, 50.0, FontWeight.w400, 0.0),
+      (text.characterTagName, AppFonts.display, 13.0, FontWeight.w400, 0.0),
+      (text.characterButton, AppFonts.display, 22.0, FontWeight.w400, 0.0),
+    ]) {
+      expect(
+        (
+          style.fontFamily,
+          style.fontSize,
+          style.fontWeight,
+          style.letterSpacing,
+        ),
+        (family, size, weight, spacing),
+      );
+      expect(style.color, AppColors.ink);
+    }
+    expect(text.characterBigName.height, 1);
+  });
+
+  test('운동일지 (A18): Do Hyeon titles, Oxanium numbers, Plex words; all '
+      'ink', () {
+    final text = AppTheme.light.textTheme;
+    for (final (style, family, size, weight) in [
+      (text.logPageTag, AppFonts.number, 12.0, FontWeight.w700),
+      (text.logWatermark, AppFonts.number, 78.0, FontWeight.w800),
+      (text.logTitle, AppFonts.display, 44.0, FontWeight.w400),
+      (text.logTab, AppFonts.body, 15.0, FontWeight.w500),
+      (text.logPeriod, AppFonts.body, 14.0, FontWeight.w500),
+      (text.logChip, AppFonts.body, 13.0, FontWeight.w700),
+      (text.logSwitch, AppFonts.body, 12.5, FontWeight.w500),
+      (text.logSectionTitle, AppFonts.display, 22.0, FontWeight.w400),
+      (text.logSummaryName, AppFonts.body, 11.5, FontWeight.w700),
+      (text.logSummaryNumber, AppFonts.number, 34.0, FontWeight.w800),
+      (text.logUnit, AppFonts.body, 14.0, FontWeight.w700),
+      (text.logSmall, AppFonts.body, 11.5, FontWeight.w600),
+      (text.logVolumeNumber, AppFonts.number, 26.0, FontWeight.w800),
+      (text.logVolumeUnit, AppFonts.body, 13.0, FontWeight.w700),
+      (text.logChange, AppFonts.number, 12.0, FontWeight.w700),
+      (text.logNote, AppFonts.body, 12.0, FontWeight.w500),
+      (text.logBarValue, AppFonts.number, 15.0, FontWeight.w800),
+      (text.logAverage, AppFonts.number, 11.5, FontWeight.w700),
+      (text.logBestName, AppFonts.display, 17.0, FontWeight.w400),
+      (text.logBestNumber, AppFonts.number, 30.0, FontWeight.w800),
+      (text.logRowTitle, AppFonts.body, 14.0, FontWeight.w700),
+      (text.logIssueNumber, AppFonts.number, 16.0, FontWeight.w800),
+      (text.logDayName, AppFonts.display, 19.0, FontWeight.w400),
+      (text.logDayDate, AppFonts.body, 13.0, FontWeight.w600),
+      (text.logDayCount, AppFonts.body, 12.5, FontWeight.w600),
+      (text.logRowDetail, AppFonts.body, 11.5, FontWeight.w400),
+      (text.logRowScore, AppFonts.number, 19.0, FontWeight.w800),
+      (text.logRowUnit, AppFonts.body, 11.0, FontWeight.w700),
+      (text.logResult, AppFonts.display, 19.0, FontWeight.w400),
+      (text.logResultLong, AppFonts.display, 16.0, FontWeight.w400),
+    ]) {
+      expect(
+        (style.fontFamily, style.fontSize, style.fontWeight),
+        (family, size, weight),
+      );
+      expect(style.color, AppColors.ink);
+    }
+    expect(text.logPageTag.letterSpacing, 3);
+    expect(text.logTitle.letterSpacing, 0);
+  });
+
+  test('리포트 (A20): Black Han Sans titles and Oxanium numbers only where '
+      'no style had the values; all ink', () {
+    final text = AppTheme.light.textTheme;
+    for (final (style, family, size, weight, spacing) in [
+      (text.reportSectionTitle, AppFonts.headline, 22.0, FontWeight.w400, 0.0),
+      (text.reportPaceName, AppFonts.headline, 20.0, FontWeight.w400, 0.0),
+      (text.reportBandTitle, AppFonts.number, 15.0, FontWeight.w800, 3.0),
+      (text.reportTag, AppFonts.number, 11.0, FontWeight.w700, 2.5),
+      (text.reportFormScore, AppFonts.number, 56.0, FontWeight.w800, 0.0),
+      (text.reportBigScore, AppFonts.number, 60.0, FontWeight.w800, 0.0),
+      (text.reportBigTheirScore, AppFonts.number, 36.0, FontWeight.w800, 0.0),
+      (text.reportChartLabel, AppFonts.number, 10.0, FontWeight.w700, 0.0),
+    ]) {
+      expect(
+        (
+          style.fontFamily,
+          style.fontSize,
+          style.fontWeight,
+          style.letterSpacing,
+        ),
+        (family, size, weight, spacing),
+      );
+      expect(style.color, AppColors.ink);
+    }
+  });
 }

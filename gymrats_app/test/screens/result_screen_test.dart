@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymrats_app/viewmodels/arcade_viewmodel.dart';
+import 'package:gymrats_app/screens/arcade_boss_screen.dart';
+import 'package:gymrats_app/models/arcade_stage.dart';
+import 'package:gymrats_app/models/arcade_catalog.dart';
 import 'package:gymrats_app/main.dart';
 import 'package:gymrats_app/models/battle_result.dart';
 import 'package:gymrats_app/models/bot_difficulty.dart';
@@ -12,9 +16,11 @@ import 'package:gymrats_app/models/form_report.dart';
 import 'package:gymrats_app/models/game_score.dart';
 import 'package:gymrats_app/models/match_record.dart';
 import 'package:gymrats_app/models/matchup.dart';
+import 'package:gymrats_app/screens/coach_screen.dart';
 import 'package:gymrats_app/screens/result_screen.dart';
 import 'package:gymrats_app/services/feedback/feedback_stats.dart';
 import 'package:gymrats_app/services/feedback/goal_store.dart';
+import 'package:gymrats_app/services/feedback/report_metrics.dart';
 import 'package:gymrats_app/services/user/character_store.dart';
 import 'package:gymrats_app/services/user/user_repository.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
@@ -22,6 +28,9 @@ import 'package:gymrats_app/viewmodels/auth_viewmodel.dart';
 import 'package:gymrats_app/viewmodels/character_viewmodel.dart';
 import 'package:gymrats_app/viewmodels/coach_viewmodel.dart';
 import 'package:gymrats_app/viewmodels/result_viewmodel.dart';
+import 'package:gymrats_app/services/feedback/form_report_store.dart';
+import 'package:gymrats_app/viewmodels/feedback_viewmodel.dart';
+import 'package:gymrats_app/widgets/report_parts.dart';
 import 'package:gymrats_app/widgets/result_cards.dart';
 import 'package:gymrats_app/widgets/result_report.dart';
 import 'package:gymrats_app/widgets/victory_overlay.dart';
@@ -333,7 +342,7 @@ void main() {
 
     test('the talk\'s pill: exercise, opponent and result in the '
         'headline\'s words (task.md W10 decision 5)', () {
-      expect(ResultScreen.summaryOf(_state()), '푸쉬업 · 진영 · 승리');
+      expect(ResultScreen.summaryOf(_state()), '푸시업 · 진영 · 승리');
       expect(
         ResultScreen.summaryOf(
           _state(
@@ -346,14 +355,14 @@ void main() {
             ),
           ),
         ),
-        '푸쉬업 · RepBot 중수 · KO 패배',
+        '푸시업 · RepBot 중수 · KO 패배',
       );
       // A past battle keeps only the opponent's name.
       expect(
         ResultScreen.summaryOf(
           _state(outcome: MatchOutcome.draw, opponent: null),
         ),
-        '푸쉬업 · 진영 · 무승부',
+        '푸시업 · 진영 · 무승부',
       );
     });
 
@@ -480,7 +489,7 @@ void main() {
             expect(find.byType(ResultReport), findsOneWidget);
             expect(find.text(headline), findsOneWidget);
             expect(
-              find.text(squat ? '스쿼트 · vs ' : '푸쉬업 · vs '),
+              find.text(squat ? '스쿼트 · vs ' : '푸시업 · vs '),
               findsOneWidget,
             );
             expect(
@@ -494,7 +503,7 @@ void main() {
               expect(find.text('$opponentScore'), findsOneWidget);
             }
             expect(find.text(' · 30초'), findsOneWidget);
-            expect(find.text('인정 12회 · 무효 2회'), findsOneWidget);
+            expect(find.bySemanticsLabel('인정 12회 · 무효 2회'), findsOneWidget);
           });
         }
       }
@@ -556,9 +565,14 @@ void main() {
       testWidgets('a new best: the best card and the latest battles, as in '
           'the design', (tester) async {
         await open(tester, _result(), history: _earlier());
-        expect(find.text('개인 최고 기록 갱신'), findsOneWidget);
+        // A20 spec 2: the best is a chip heading the latest battles' card.
+        expect(find.text('개인 최고 갱신'), findsOneWidget);
+        expect(find.text('185점 → 240점', findRichText: true), findsOneWidget);
         expect(
-          find.text('185점 → 240점 · 55점 올랐어요', findRichText: true),
+          find.descendant(
+            of: find.byType(ResultRecentCard),
+            matching: find.byType(ResultBestChip),
+          ),
           findsOneWidget,
         );
         expect(find.text('최근 8판 중 이번 판'), findsOneWidget);
@@ -576,7 +590,7 @@ void main() {
         testWidgets('earlier best ${earlier.first}: not beaten, so no best '
             'card; the latest battles still show', (tester) async {
           await open(tester, _result(), history: _earlier(earlier));
-          expect(find.byType(ResultBestCard), findsNothing);
+          expect(find.byType(ResultBestChip), findsNothing);
           expect(find.byType(ResultRecentCard), findsOneWidget);
           expect(find.text('최근 ${earlier.length + 1}판 중 이번 판'), findsOneWidget);
           expect(find.text(chip), findsOneWidget);
@@ -588,12 +602,12 @@ void main() {
         final history = FakeFeedbackStatsSource();
         await open(tester, _result(form: _form), history: history);
         expect(history.calls.single.exercise, ExerciseType.pushUp);
-        expect(find.byType(ResultBestCard), findsNothing);
+        expect(find.byType(ResultBestChip), findsNothing);
         expect(find.textContaining('최고'), findsNothing);
         expect(find.byType(ResultRecentCard), findsNothing);
         expect(find.byType(ResultComparisonPlaceholder), findsNothing);
         expect(find.text('승리'), findsOneWidget);
-        expect(find.text('자세 기록 표로 보기'), findsOneWidget);
+        expect(find.text('상세 리포트 보기'), findsOneWidget);
       });
 
       testWidgets('while they load: the placeholder, no 0 and no chart; then '
@@ -603,18 +617,18 @@ void main() {
         final placeholder = find.byType(ResultComparisonPlaceholder);
         expect(placeholder, findsOneWidget);
         expect(find.text(ResultComparisonPlaceholder.text), findsOneWidget);
-        expect(find.byType(ResultBestCard), findsNothing);
+        expect(find.byType(ResultBestChip), findsNothing);
         expect(find.byType(ResultRecentCard), findsNothing);
         expect(find.text('0'), findsNothing);
         final top = tester.getRect(placeholder).top;
         // The feedback link does not wait for them.
-        expect(find.text('자세 기록 표로 보기'), findsOneWidget);
+        expect(find.text('상세 리포트 보기'), findsOneWidget);
 
         history.gate!.complete();
         await tester.pumpAndSettle();
         expect(placeholder, findsNothing);
         expect(
-          tester.getRect(find.byType(ResultBestCard)).top,
+          tester.getRect(find.byType(ResultRecentCard)).top,
           moreOrLessEquals(top, epsilon: 0.5),
         );
         expect(find.byType(ResultRecentCard), findsOneWidget);
@@ -629,12 +643,12 @@ void main() {
           history: history,
         );
         expect(find.byType(ResultComparisonPlaceholder), findsNothing);
-        expect(find.byType(ResultBestCard), findsNothing);
+        expect(find.byType(ResultBestChip), findsNothing);
         expect(find.byType(ResultRecentCard), findsNothing);
         expect(find.text('승리'), findsOneWidget);
         expect(find.text('240'), findsOneWidget);
         expect(find.byType(ResultCoachCard), findsOneWidget);
-        expect(find.text('자세 기록 표로 보기'), findsOneWidget);
+        expect(find.text('상세 리포트 보기'), findsOneWidget);
       });
 
       testWidgets('from the app\'s repository, of this battle\'s exercise', (
@@ -644,7 +658,7 @@ void main() {
         repository.stats.points = _earlier().points;
         await open(tester, _result(), repository: repository);
         expect(repository.stats.calls.single.exercise, ExerciseType.pushUp);
-        expect(find.byType(ResultBestCard), findsOneWidget);
+        expect(find.byType(ResultBestChip), findsOneWidget);
         expect(find.byType(ResultRecentCard), findsOneWidget);
       });
 
@@ -653,7 +667,7 @@ void main() {
         await open(tester, _result(), repository: FakeUserRepository());
         expect(tester.takeException(), isNull);
         expect(find.byType(ResultComparisonPlaceholder), findsNothing);
-        expect(find.byType(ResultBestCard), findsNothing);
+        expect(find.byType(ResultBestChip), findsNothing);
         expect(find.byType(ResultRecentCard), findsNothing);
         expect(find.text('승리'), findsOneWidget);
       });
@@ -668,16 +682,140 @@ void main() {
         history.gate!.complete();
         await tester.pumpAndSettle();
         expect(find.text('패배'), findsOneWidget);
-        expect(find.text('12'), findsOneWidget);
-        expect(find.text('14'), findsOneWidget);
-        expect(find.byType(ResultBestCard), findsNothing);
+        expect(find.bySemanticsLabel('내 점수 12점, 상대 점수 14점'), findsOneWidget);
+        expect(find.byType(ResultBestChip), findsNothing);
         expect(find.byType(ResultRecentCard), findsNothing);
+      });
+    });
+
+    group('the detailed report preview card (A20 spec 2)', () {
+      /// The battle's form report: 12 counted, 2 turned down, by account 7.
+      final form = sampleReport(
+        valid: 12,
+        rejected: 2,
+        endedAt: _endedAt,
+        accountId: 7,
+      );
+
+      testWidgets('a battle with a form report: the detailed report\'s own '
+          'numbers, and the card opens that report', (tester) async {
+        await open(tester, _result(form: form));
+        final metrics = FeedbackViewModel.fromReport(form).state.metrics!;
+        final card = tester.widget<ResultDetailCard>(
+          find.byType(ResultDetailCard),
+        );
+        expect(card.preview.score, metrics.score);
+        expect(card.preview.validReps, 12);
+        expect(card.preview.accuracy, 86);
+        // Nothing kept to compare with: no chips.
+        expect(card.preview.scoreChange, isNull);
+        expect(card.preview.repsChange, isNull);
+        expect(card.preview.accuracyChange, isNull);
+        expect(find.byType(ReportDeltaChip), findsNothing);
+        expect(
+          find.bySemanticsLabel(
+            '상세 리포트 보기, 자세 점수 ${metrics.score}점, 인정 12회, 정확도 86%',
+          ),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(find.text('DETAIL REPORT'));
+        await tester.tap(find.text('DETAIL REPORT'));
+        await tester.pumpAndSettle();
+        expect(routes.settings.last.name, GymRatsApp.feedbackRoute);
+        expect(routes.settings.last.arguments, same(form));
+      });
+
+      testWidgets('with earlier battles kept on the phone: the changes the '
+          'detailed report shows, with their units', (tester) async {
+        final store = InMemoryFormReportStore();
+        await store.save(
+          sampleReport(
+            valid: 7,
+            endedAt: _endedAt.subtract(const Duration(minutes: 5)),
+            accountId: 7,
+          ),
+        );
+        await open(
+          tester,
+          _result(form: form),
+          around: (app) =>
+              Provider<FormReportStore>.value(value: store, child: app),
+        );
+        final detail = FeedbackViewModel.fromReport(form, phoneReports: store);
+        await detail.load();
+        final state = detail.state;
+        final expected = ResultScreen.previewOf(state.metrics!, state.history);
+        final card = tester.widget<ResultDetailCard>(
+          find.byType(ResultDetailCard),
+        );
+        expect(card.preview.scoreChange, expected.scoreChange);
+        expect(card.preview.repsChange, 5);
+        expect(card.preview.accuracyChange, -14);
+        expect(find.text('+5회'), findsOneWidget);
+        expect(find.text('−14%p'), findsOneWidget);
+        expect(
+          find.text(reportSigned(expected.scoreChange!, unit: '점')),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('without a form report: no card', (tester) async {
+        await open(tester, _result());
+        expect(find.byType(ResultDetailCard), findsNothing);
+        expect(find.text('상세 리포트 보기'), findsNothing);
+      });
+
+      test('while the earlier battles are read the preview keeps its chips\' '
+          'room; once read, or with them in, it does not', () {
+        final state = FeedbackViewModel.fromReport(form).state;
+        final result = ResultViewModel.battle(
+          _result(form: form),
+          history: FakeFeedbackStatsSource(),
+        ).state;
+        expect(
+          ResultScreen.reportOf(
+            result,
+            detail: state,
+            detailComparing: true,
+          ).detail!.comparing,
+          isTrue,
+        );
+        expect(
+          ResultScreen.reportOf(result, detail: state).detail!.comparing,
+          isFalse,
+        );
+        final kept = ReportHistory.of(form, [
+          sampleReport(
+            valid: 7,
+            endedAt: _endedAt.subtract(const Duration(minutes: 5)),
+          ),
+        ]);
+        expect(
+          ResultScreen.previewOf(
+            state.metrics!,
+            kept,
+            comparing: true,
+          ).comparing,
+          isFalse,
+        );
+      });
+
+      test('previewOf: the form score and the accuracy as the report has '
+          'them; no change without a mean; "—" without a measure', () {
+        final empty = FeedbackViewModel.fromReport(_form).state;
+        final preview = ResultScreen.previewOf(empty.metrics!, empty.history);
+        expect(preview.score, isNull);
+        expect(preview.accuracy, isNull);
+        expect(preview.validReps, 0);
+        expect(preview.scoreChange, isNull);
+        expect(preview.repsChange, isNull);
+        expect(preview.accuracyChange, isNull);
       });
     });
 
     group('the character card (A10)', () {
       /// The label the card's sentence reads.
-      final cardLine = RegExp(r'^GYM마우스, 이번 판 이야기해 줄게찍! 할 말이 \d+개 있어\.$');
+      final cardLine = RegExp(r'^GYM마우스가 할 말이 \d+개 있어요$');
 
       testWidgets('a battle with a form report: the card in place of the '
           'tip, with the talk\'s line count (task.md W10 decision 4)', (
@@ -691,27 +829,22 @@ void main() {
           coach: (form) => made = CoachViewModel(
             report: form,
             characterId: 'seal',
-            summary: '푸쉬업 · RepBot 고수 · 승리',
+            summary: '푸시업 · RepBot 고수 · 승리',
           ),
         );
         expect(find.byType(ResultCoachCard), findsOneWidget);
         expect(find.text('다음 판 한 가지'), findsNothing);
         expect(find.text('가슴이 바닥에 가까워질 때까지 내려간 뒤 올라와요.'), findsNothing);
         expect(made.lineCount, greaterThanOrEqualTo(3));
-        expect(
-          find.bySemanticsLabel(
-            '물렁범, 이번 판 이야기해 줄게범! 할 말이 ${made.lineCount}개 있어.',
-          ),
-          findsOneWidget,
-        );
+        expect(find.text('물렁범이 할 말이 ${made.lineCount}개 있어요'), findsOneWidget);
       });
 
       testWidgets('nothing to fix: the card all the same, and its link', (
         tester,
       ) async {
         await open(tester, _result(form: sampleReport()), history: _earlier());
-        expect(find.bySemanticsLabel(cardLine), findsOneWidget);
-        expect(find.text('자세 기록 표로 보기'), findsOneWidget);
+        expect(find.textContaining(cardLine), findsOneWidget);
+        expect(find.text('상세 리포트 보기'), findsOneWidget);
       });
 
       testWidgets('without a form report there is no card', (tester) async {
@@ -728,7 +861,7 @@ void main() {
         final talk = routes.settings.single.arguments! as CoachViewModel;
         expect(talk.state.index, 0);
         expect(talk.state.ended, isFalse);
-        expect(talk.summary, '푸쉬업 · RepBot 초보 · 승리');
+        expect(talk.summary, '푸시업 · RepBot 초보 · 승리');
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.byType(ResultScreen), findsOneWidget);
@@ -740,6 +873,41 @@ void main() {
         await tester.pumpAndSettle();
         final talk = routes.settings.single.arguments! as CoachViewModel;
         expect(talk.state.onQuestion, isTrue);
+      });
+
+      testWidgets("at the talk's end 상세 리포트로 puts this battle's report "
+          'in its place, so back comes here; 돌아가기 comes here at once '
+          '(P15)', (tester) async {
+        Future<void> toEnd() async {
+          await tester.tap(find.text('건너뛰기'));
+          await tester.pumpAndSettle();
+          final talk = routes.settings.last.arguments! as CoachViewModel;
+          talk.setInstant(true);
+          await talk.choose(null);
+          for (var i = 0; i < 6 && !talk.state.ended; i++) {
+            talk.tap();
+          }
+          await tester.pumpAndSettle();
+          expect(talk.state.ended, isTrue);
+        }
+
+        await open(tester, _result(form: _form), history: _earlier());
+        await toEnd();
+        await tester.tap(find.text('상세 리포트로'));
+        await tester.pumpAndSettle();
+        expect(routes.names, [GymRatsApp.coachRoute, GymRatsApp.feedbackRoute]);
+        expect(routes.settings.last.arguments, same(_form));
+        expect(find.byType(CoachScreen), findsNothing);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(ResultScreen), findsOneWidget);
+
+        await toEnd();
+        await tester.tap(find.text('돌아가기'));
+        await tester.pumpAndSettle();
+        expect(find.byType(CoachScreen), findsNothing);
+        expect(find.byType(ResultScreen), findsOneWidget);
+        expect(routes.names.last, GymRatsApp.coachRoute);
       });
 
       testWidgets('with reduced motion the talk shows each line whole', (
@@ -785,7 +953,7 @@ void main() {
           ),
         );
         expect(
-          find.bySemanticsLabel(RegExp('^펭뚱이, 이번 판 이야기해 줄게펭!')),
+          find.textContaining(RegExp('^펭뚱이가 할 말이 \\d+개 있어요\$')),
           findsOneWidget,
         );
         await tester.tap(find.text('건너뛰기'));
@@ -859,10 +1027,10 @@ void main() {
         expect(routes.names, [GymRatsApp.matchingRoute]);
       });
 
-      testWidgets('자세 기록 표로 보기 opens this battle\'s feedback on top; '
+      testWidgets('상세 리포트 보기 opens this battle\'s feedback on top; '
           'back comes here again', (tester) async {
         await open(tester, _result(form: _form));
-        await tester.tap(find.text('자세 기록 표로 보기'));
+        await tester.tap(find.text('상세 리포트 보기'));
         await tester.pumpAndSettle();
         expect(routes.names, [GymRatsApp.feedbackRoute]);
         expect(routes.settings.single.arguments, same(_form));
@@ -875,7 +1043,7 @@ void main() {
         tester,
       ) async {
         await open(tester, _result());
-        expect(find.text('자세 기록 표로 보기'), findsNothing);
+        expect(find.text('상세 리포트 보기'), findsNothing);
       });
 
       testWidgets('leaving while the earlier battles load: the late answer '
@@ -1106,13 +1274,12 @@ void main() {
       });
     }
 
-    for (final (outcome, character, endMs) in const [
-      (MatchOutcome.lose, 'bear', 760),
-      (MatchOutcome.draw, 'seal', 820),
+    for (final (outcome, character, words) in const [
+      (MatchOutcome.lose, 'bear', '패배'),
+      (MatchOutcome.draw, 'seal', '무승부'),
     ]) {
-      testWidgets('a ${outcome.name}: no cut-in and no band; $character '
-          'frustrates once on the seat on a white stand, then the end look '
-          'stays ($endMs ms)', (tester) async {
+      testWidgets('a ${outcome.name}: the A7 cut-in with the band $words, no '
+          'confetti; $character ends on the seat at 2000 ms', (tester) async {
         final semantics = tester.ensureSemantics();
         final scene = outcome == MatchOutcome.lose
             ? VictoryResult.lose
@@ -1128,22 +1295,47 @@ void main() {
         );
         expect(tester.widget<VictoryOverlay>(sceneOverlay).result, scene);
         expect(find.bySemanticsLabel(VictoryOverlay.skipLabel), findsOneWidget);
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 900));
         final frame = frameNow(tester);
-        expect(frame.panel, isNull);
-        expect(frame.band, isNull);
+        expect(frame.panel, isNotNull);
+        expect(frame.band!.text, words);
         expect(frame.confetti, isEmpty);
-        expect(frame.stand!.color, AppColors.card);
-        expect(frame.figure!.foot, seatPlace(tester) + const Offset(86, 132));
-        expect(frame.figure!.scale, closeTo(0.66, 0.001));
 
-        await tester.pump(Duration(milliseconds: endMs - 301));
+        await tester.pump(const Duration(milliseconds: 1099));
         expect(sceneOverlay, findsOneWidget);
         await tester.pump(const Duration(milliseconds: 1));
         expectSeat(tester, scene, character);
         semantics.dispose();
       });
     }
+
+    testWidgets('the scene gets the battle\'s opponent: a draw draws them '
+        'beside my character (A7)', (tester) async {
+      const opponent = Opponent(
+        name: '진영',
+        isBot: false,
+        characterId: 'penguin',
+      );
+      await openScene(
+        tester,
+        _result(
+          matchup: const Matchup(
+            exercise: ExerciseType.pushUp,
+            playerName: '우현',
+            opponent: opponent,
+          ),
+          outcome: MatchOutcome.draw,
+          opponentScore: 240,
+        ),
+        character: 'bear',
+      );
+      expect(tester.widget<VictoryOverlay>(sceneOverlay).opponent, opponent);
+      await tester.pump(const Duration(milliseconds: 560));
+      expect(
+        [for (final fighter in frameNow(tester).fighters) fighter.characterId],
+        ['penguin', 'bear'],
+      );
+    });
 
     testWidgets('a tap anywhere skips to the end look on the seat; that tap '
         'does not reach the report\'s button, the next one does', (
@@ -1459,6 +1651,89 @@ void main() {
       (widget) => widget is VictoryOverlay && widget.play,
     );
 
+    MatchRecord online({required bool early, bool feedback = false}) =>
+        MatchRecord(
+          id: 9,
+          exercise: ExerciseType.pushUp,
+          opponentName: '진영',
+          myReps: feedback ? 2 : 0,
+          opponentReps: 3,
+          playedAt: _endedAt,
+          isOnline: true,
+          decidedOutcome: MatchOutcome.lose,
+          endedEarly: early,
+          feedbackSummary: feedback
+              ? const FeedbackSummary(
+                  validReps: 2,
+                  invalidReps: 0,
+                  issueCount: 0,
+                )
+              : null,
+        );
+
+    testWidgets('a past online battle that ended early without a report says '
+        'so where the talk would be (2026-11-29)', (tester) async {
+      await openPast(tester, online(early: true));
+      await tester.pumpAndSettle();
+      expect(find.text(ResultNoReportLine.text), findsOneWidget);
+      expect(find.byType(ResultCoachCard), findsNothing);
+      expect(find.text(ResultDetailCard.label), findsNothing);
+    });
+
+    testWidgets('one that ended early with a report shows the talk and the '
+        'detailed report, as one that ran to its end does', (tester) async {
+      final repository = FakeUserRepository()..reports = {9: sampleReport()};
+      await openPast(
+        tester,
+        online(early: true, feedback: true),
+        repository: repository,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ResultCoachCard), findsOneWidget);
+      expect(find.text(ResultDetailCard.label), findsOneWidget);
+      expect(find.text(ResultNoReportLine.text), findsNothing);
+    });
+
+    testWidgets('one that ended early with a report never says it has none: '
+        'not while the report loads, not when loading fails', (tester) async {
+      final gate = Completer<void>();
+      final repository = FakeUserRepository()
+        ..reports = {9: sampleReport()}
+        ..feedbackGate = gate;
+      await openPast(
+        tester,
+        online(early: true, feedback: true),
+        repository: repository,
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(ResultNoReportLine.text), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(ResultNoReportLine.text), findsNothing);
+    });
+
+    testWidgets('a failed load of that report does not say it has none', (
+      tester,
+    ) async {
+      final failing = FakeUserRepository()
+        ..feedbackError = Exception('offline');
+      await openPast(
+        tester,
+        online(early: true, feedback: true),
+        repository: failing,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(ResultNoReportLine.text), findsNothing);
+    });
+
+    testWidgets('one that ran to its end without a report says nothing of it', (
+      tester,
+    ) async {
+      await openPast(tester, online(early: false));
+      await tester.pumpAndSettle();
+      expect(find.text(ResultNoReportLine.text), findsNothing);
+    });
+
     for (final (name, record, scene) in [
       (
         'a KO win',
@@ -1563,7 +1838,7 @@ void main() {
       // The character card comes with the form report (A10).
       expect(find.byType(ResultCoachCard), findsOneWidget);
       routes.settings.clear();
-      await tester.tap(find.text('자세 기록 표로 보기'));
+      await tester.tap(find.text('상세 리포트 보기'));
       await tester.pumpAndSettle();
       expect(routes.names, [GymRatsApp.feedbackRoute]);
       expect(routes.settings.single.arguments, same(report));
@@ -1611,7 +1886,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(seatCharacter(tester), 'bear');
         expect(cardCharacter(tester), 'bear');
-        expect(find.text('곰탱이'), findsWidgets);
+        expect(find.textContaining('곰탱이'), findsWidgets);
       });
 
       testWidgets('while its form report is coming no character is drawn, '
@@ -1795,5 +2070,198 @@ void main() {
         expect(find.text('archive'), findsNothing);
       });
     }
+  });
+
+  group('an arcade battle\'s report (P16 spec 13.3 and 13.4)', () {
+    late _Routes routes;
+
+    /// The arcade's map (a stand-in) with [result]'s report over it, as
+    /// 상세 리포트 보기 opens it.
+    Future<void> openArcade(WidgetTester tester, BattleResult result) async {
+      tester.view
+        ..physicalSize = const Size(360, 780)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      routes = _Routes();
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider<UserRepository>.value(value: FakeUserRepository()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            navigatorObservers: [routes],
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () =>
+                      Navigator.pushNamed(context, GymRatsApp.arcadeRoute),
+                  child: const Text('home'),
+                ),
+              ),
+            ),
+            onGenerateRoute: (settings) => MaterialPageRoute<void>(
+              settings: settings,
+              builder: (context) => Scaffold(
+                body: settings.name == GymRatsApp.arcadeRoute
+                    ? TextButton(
+                        onPressed: () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ResultScreen(result: result),
+                          ),
+                        ),
+                        child: const Text('arcade map'),
+                      )
+                    : Text('${settings.name}'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('home'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('arcade map'));
+      await tester.pump();
+    }
+
+    BattleResult arcadeResult(Matchup matchup) => BattleResult(
+      matchup: matchup,
+      myReps: 12,
+      myInvalidReps: 1,
+      opponentReps: 7,
+      myScore: 180,
+      opponentScore: 90,
+      decidedOutcome: MatchOutcome.win,
+      endedAt: _endedAt,
+    );
+
+    final fight = arcadeResult(
+      ArcadeMatchups.fight(
+        ArcadeCatalog.stage(8) as ArcadeFightStage,
+        playerName: '우현',
+      ),
+    );
+
+    testWidgets('no victory scene plays, and the opponent is the record\'s '
+        'name', (tester) async {
+      await openArcade(tester, fight);
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is VictoryOverlay && widget.play,
+        ),
+        findsNothing,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('STAGE 8 · 물렁범', findRichText: true),
+        findsWidgets,
+      );
+      expect(find.textContaining('RepBot', findRichText: true), findsNothing);
+    });
+
+    testWidgets('홈으로 goes back to the arcade\'s map', (tester) async {
+      await openArcade(tester, fight);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('홈으로'));
+      await tester.pumpAndSettle();
+      expect(find.text('arcade map'), findsOneWidget);
+    });
+
+    testWidgets('back goes back to the arcade\'s map', (tester) async {
+      await openArcade(tester, fight);
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('arcade map'), findsOneWidget);
+    });
+
+    testWidgets('다시 대결 plays the fight again from its versus, over the map', (
+      tester,
+    ) async {
+      await openArcade(tester, fight);
+      await tester.pumpAndSettle();
+      routes.settings.clear();
+      await tester.tap(find.text('다시 대결'));
+      await tester.pumpAndSettle();
+      expect(routes.names, [GymRatsApp.versusRoute]);
+      final matchup = routes.settings.single.arguments! as Matchup;
+      expect(matchup.opponent.arcadeStage, 8);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('arcade map'), findsOneWidget);
+    });
+
+    testWidgets('a boss round\'s 다시 대결 opens the boss intro', (tester) async {
+      await openArcade(
+        tester,
+        arcadeResult(
+          ArcadeMatchups.boss(
+            ArcadeCatalog.stage(6) as ArcadeBossStage,
+            2,
+            playerName: '우현',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('STAGE 6 R2 · 물렁범', findRichText: true),
+        findsWidgets,
+      );
+      await tester.tap(find.text('다시 대결'));
+      // The owner on the intro breathes, so it never settles.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(ArcadeBossScreen), findsOneWidget);
+    });
+
+    testWidgets('a past arcade battle\'s 다시 대결 opens the arcade from home', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(360, 780)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final archive = _Routes();
+      await tester.pumpWidget(
+        Provider<UserRepository>.value(
+          value: FakeUserRepository(),
+          child: MaterialApp(
+            theme: AppTheme.light,
+            navigatorObservers: [archive],
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: reportTap(
+                    context,
+                    const MatchRecord(
+                      exercise: ExerciseType.squat,
+                      opponentName: 'STAGE 8 · 물렁범',
+                      myReps: 12,
+                      opponentReps: 7,
+                      isOnline: false,
+                    ),
+                  ),
+                  child: const Text('archive'),
+                ),
+              ),
+            ),
+            onGenerateRoute: (settings) => MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => Scaffold(body: Text('${settings.name}')),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('archive'));
+      await tester.pumpAndSettle();
+      archive.settings.clear();
+      await tester.tap(find.text('다시 대결'));
+      await tester.pumpAndSettle();
+      expect(archive.names, [GymRatsApp.arcadeRoute]);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('archive'), findsOneWidget);
+    });
   });
 }

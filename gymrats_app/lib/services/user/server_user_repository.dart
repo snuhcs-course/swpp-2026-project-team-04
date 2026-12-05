@@ -48,6 +48,8 @@ class ServerUserRepository implements UserRepository, FeedbackStatsSource {
         bests: _bests(json['bests'] as Map<String, Object?>?),
         lastMatch: last == null ? null : _match(last as Map<String, Object?>),
         unsentMatches: _queuedForMe.where((q) => q.record != null).length,
+        weightKg: (json['weight_kg'] as num?)?.toDouble(),
+        heightCm: (json['height_cm'] as num?)?.toDouble(),
       );
     });
   }
@@ -259,6 +261,10 @@ class ServerUserRepository implements UserRepository, FeedbackStatsSource {
       opponentLeft:
           outcome == MatchOutcome.win &&
           const {'forfeit', 'disconnect_timeout'}.contains(json['reason']),
+      endedEarly: const {
+        'forfeit',
+        'disconnect_timeout',
+      }.contains(json['reason']),
       feedbackSummary: summary == null
           ? null
           : FeedbackSummary.fromJson((summary as Map).cast<String, Object?>()),

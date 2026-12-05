@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymrats_app/main.dart';
+import 'package:gymrats_app/screens/body_info_screen.dart';
 import 'package:gymrats_app/screens/help_screen.dart';
 import 'package:gymrats_app/screens/history_screen.dart';
 import 'package:gymrats_app/screens/home_screen.dart';
+import 'package:gymrats_app/widgets/auth_form.dart';
 import 'package:gymrats_app/screens/login_screen.dart';
 import 'package:gymrats_app/screens/settings_screen.dart';
+import 'package:gymrats_app/screens/social_signup_screen.dart';
+import 'package:gymrats_app/services/auth/auth_repository.dart';
 import 'package:gymrats_app/services/auth/in_memory_auth_repository.dart';
 import 'package:gymrats_app/services/auth/token_store.dart';
 import 'package:gymrats_app/services/user/in_memory_user_repository.dart';
 import 'package:gymrats_app/services/user/rules_seen_store.dart';
 import 'package:gymrats_app/widgets/help_rules.dart';
 
+import 'support/auth_fakes.dart';
 import 'support/fakes.dart';
 import 'support/help_fakes.dart';
 
@@ -23,6 +28,7 @@ void main() {
     WidgetTester tester,
     InMemoryAuthRepository auth, {
     RulesSeenStore? rules,
+    SocialSignInService? google,
   }) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1;
@@ -36,15 +42,36 @@ void main() {
         authRepository: auth,
         userRepository: InMemoryUserRepository(),
         rulesSeenStore: rules,
+        googleSignIn: google,
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  Finder field(String label) => find.widgetWithText(TextField, label);
+  /// A field by its name: the id sign-up screen's labeled ones, or (P8)
+  /// the id sheet's and the nickname step's, named on [AuthInputField].
+  Finder field(String label) {
+    final named = find.descendant(
+      of: find.byWidgetPredicate(
+        (w) => w is AuthInputField && w.label == label,
+      ),
+      matching: find.byType(TextField),
+    );
+    return named.evaluate().isEmpty
+        ? find.widgetWithText(TextField, label)
+        : named;
+  }
 
-  /// From login: creates the account [loginId] and submits.
+  /// P8: id login and the sign-up link are in the sheet "아이디로 로그인".
+  Future<void> openIdSheet(WidgetTester tester) async {
+    await tester.tap(find.text('아이디로 로그인'));
+    await tester.pumpAndSettle();
+  }
+
+  /// From login: creates the account [loginId], submits, and skips the
+  /// body info step that follows (P7).
   Future<void> signUp(WidgetTester tester, {String loginId = 'woohyun'}) async {
+    await openIdSheet(tester);
     await tester.tap(find.text('처음이신가요? 회원가입'));
     await tester.pumpAndSettle();
     await tester.enterText(field('닉네임'), '우현');
@@ -53,9 +80,13 @@ void main() {
     await tester.enterText(field('비밀번호 확인'), 'password1');
     await tester.tap(find.text('가입하기'));
     await tester.pumpAndSettle();
+    expect(find.byType(BodyInfoScreen), findsOneWidget);
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
   }
 
   Future<void> logIn(WidgetTester tester, String loginId) async {
+    await openIdSheet(tester);
     await tester.enterText(field('아이디'), loginId);
     await tester.enterText(field('비밀번호'), 'password1');
     await tester.tap(find.text('로그인'));
@@ -212,6 +243,7 @@ void main() {
     await start(tester, InMemoryAuthRepository(), rules: rules);
     final read = rules.holdRead();
     final write = rules.holdWrite();
+    await openIdSheet(tester);
     await tester.tap(find.text('처음이신가요? 회원가입'));
     await tester.pumpAndSettle();
     await tester.enterText(field('닉네임'), '우현');
@@ -220,6 +252,13 @@ void main() {
     await tester.enterText(field('비밀번호 확인'), 'password1');
     await tester.tap(find.text('가입하기'));
     // Every frame of the sign-up screen closing, with nothing saved yet.
+    for (var frame = 0; frame < 20; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(HomeScreen), findsNothing);
+    }
+    // The body info step first (P7), then still the rules, not home.
+    expect(find.byType(BodyInfoScreen), findsOneWidget);
+    await tester.tap(find.text('건너뛰기'));
     for (var frame = 0; frame < 20; frame++) {
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.byType(HomeScreen), findsNothing);
@@ -241,6 +280,7 @@ void main() {
       ..addAccount(loginId: 'woohyun', nickname: '우현', password: 'password1');
     await start(tester, auth, rules: rules);
     final read = rules.holdRead();
+    await openIdSheet(tester);
     await tester.enterText(field('아이디'), 'woohyun');
     await tester.enterText(field('비밀번호'), 'password1');
     await tester.tap(find.text('로그인'));
@@ -261,6 +301,7 @@ void main() {
     final auth = InMemoryAuthRepository()
       ..addAccount(loginId: 'woohyun', nickname: '우현', password: 'password1');
     await start(tester, auth);
+    await openIdSheet(tester);
     await tester.enterText(field('아이디'), 'woohyun');
     await tester.enterText(field('비밀번호'), 'password2');
     await tester.tap(find.text('로그인'));
@@ -307,7 +348,7 @@ void main() {
   ) async {
     final auth = signedInAuth();
     await start(tester, auth);
-    await tester.tap(find.text('기록보관소'));
+    await tester.tap(find.text('운동일지'));
     await tester.pumpAndSettle();
     expect(find.byType(HistoryScreen), findsOneWidget);
 
@@ -315,17 +356,131 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.byType(HistoryScreen), findsNothing);
-    expect(find.text('로그인이 만료됐어요. 다시 로그인해 주세요.'), findsOneWidget);
+    // P8: the box shows the first sentence in bold, the rest under it.
+    expect(find.text('로그인이 만료됐어요.'), findsOneWidget);
+    expect(find.text('다시 로그인해 주세요.'), findsOneWidget);
   });
 
   // Updated for the game lobby (W1): the 홈 | 기록 tabs are gone, and the
   // lobby's 기록보관소 opens the history as a page with a back button.
-  testWidgets('"기록보관소" opens the history as a page', (tester) async {
+  testWidgets('"운동일지" opens the history as a page', (tester) async {
     await start(tester, signedInAuth());
-    await tester.tap(find.text('기록보관소'));
+    await tester.tap(find.text('운동일지'));
     await tester.pumpAndSettle();
     expect(find.byType(HistoryScreen), findsOneWidget);
-    expect(find.text('기록보관소'), findsOneWidget);
+    expect(find.text('운동일지'), findsOneWidget);
     expect(find.byTooltip('뒤로'), findsOneWidget);
+  });
+
+  group('Google (P7)', () {
+    testWidgets('a new Google account gives height and weight, reads the '
+        'rules, then gets home', (tester) async {
+      final auth = InMemoryAuthRepository();
+      final google = FakeSocialSignIn(SocialProvider.google, token: 'g-1');
+      await start(tester, auth, google: google);
+      await tester.tap(find.text('Google로 시작하기'));
+      await tester.pumpAndSettle();
+      // A new provider account picks its nickname first.
+      expect(find.byType(SocialSignupScreen), findsOneWidget);
+      await tester.enterText(field('닉네임'), '우현');
+      await tester.tap(find.text('시작하기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BodyInfoScreen), findsOneWidget);
+      expect(find.text('더 정확한 피드백 정보를 드리는 데 도움이 됩니다.'), findsOneWidget);
+
+      await tester.enterText(field('키 (cm)'), '175');
+      await tester.enterText(field('몸무게 (kg)'), '70.5');
+      await tester.tap(find.text('개인정보(키·몸무게) 수집·이용 동의'));
+      await tester.tap(find.text('다음'));
+      await tester.pumpAndSettle();
+      expect(auth.bodyInfo.values.single, (heightCm: 175.0, weightKg: 70.5));
+      expect(find.byType(HelpScreen), findsOneWidget);
+      await tapStart(tester);
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('the same Google account later logs in straight to home', (
+      tester,
+    ) async {
+      final auth = InMemoryAuthRepository();
+      final google = FakeSocialSignIn(SocialProvider.google, token: 'g-2');
+      await start(tester, auth, google: google);
+      await tester.tap(find.text('Google로 시작하기'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('닉네임'), '현우');
+      await tester.tap(find.text('시작하기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('건너뛰기'));
+      await tester.pumpAndSettle();
+      expect(auth.bodyInfo, isEmpty);
+      await tapStart(tester);
+      await logOut(tester);
+
+      await tester.tap(find.text('Google로 시작하기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BodyInfoScreen), findsNothing);
+      expect(find.byType(HelpScreen), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('backing out of the nickname step creates no account', (
+      tester,
+    ) async {
+      final auth = InMemoryAuthRepository();
+      final google = FakeSocialSignIn(SocialProvider.google, token: 'g-1');
+      await start(tester, auth, google: google);
+      await tester.tap(find.text('Google로 시작하기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('뒤로'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+      await expectLater(
+        auth.signInWith(SocialProvider.google, 'g-1'),
+        throwsA(isA<SocialSignUpRequiredException>()),
+      );
+    });
+
+    testWidgets('backing out of Google stays on login without an error', (
+      tester,
+    ) async {
+      final google = FakeSocialSignIn(
+        SocialProvider.google,
+        error: const SocialSignInCancelledException(),
+      );
+      await start(tester, InMemoryAuthRepository(), google: google);
+      await tester.tap(find.text('Google로 시작하기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.textContaining('실패'), findsNothing);
+      expect(google.calls, 1);
+    });
+
+    testWidgets('a Google session is restored after a restart', (tester) async {
+      final tokens = MemoryTokenStore();
+      final google = FakeSocialSignIn(SocialProvider.google, token: 'g-1');
+      await start(
+        tester,
+        InMemoryAuthRepository(store: tokens),
+        google: google,
+      );
+      await tester.tap(find.text('Google로 시작하기'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('닉네임'), '우현');
+      await tester.tap(find.text('시작하기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('건너뛰기'));
+      await tester.pumpAndSettle();
+      await tapStart(tester);
+
+      await tester.pumpWidget(const SizedBox());
+      await start(
+        tester,
+        InMemoryAuthRepository(store: tokens),
+        google: google,
+      );
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(BodyInfoScreen), findsNothing);
+      expect(google.calls, 1);
+    });
   });
 }

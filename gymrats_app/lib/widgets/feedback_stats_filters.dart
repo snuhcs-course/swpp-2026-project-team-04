@@ -88,7 +88,7 @@ class FeedbackStatsPeriodTabs extends StatelessWidget {
   }
 }
 
-/// 푸쉬업 · 스쿼트 · 둘 다 (W7-STATS 2): pill chips 32 high in a 44 high tap
+/// 푸시업 · 스쿼트 · 둘 다 (W7-STATS 2): pill chips 32 high in a 44 high tap
 /// row; the picked one lime with an ink edge. Both exercises are null.
 class FeedbackStatsExerciseChips extends StatelessWidget {
   const FeedbackStatsExerciseChips({

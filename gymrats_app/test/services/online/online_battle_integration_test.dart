@@ -12,6 +12,8 @@ import 'package:gymrats_app/services/online/pose_wire.dart';
 // Sibling standalone server is intentionally exercised through real sockets.
 // ignore: avoid_relative_lib_imports
 import '../../../../server/lib/battle_server.dart';
+// ignore: avoid_relative_lib_imports
+import '../../../../server/lib/result_store.dart';
 
 // The same library the server imports: by package: it would be another type.
 // ignore: avoid_relative_lib_imports
@@ -87,7 +89,34 @@ class Wire {
   Future<void> close() => socket.close();
 }
 
+class _FailedWriteSocket extends Fake implements WebSocket {
+  _FailedWriteSocket(this.error);
+
+  final Object error;
+  int writes = 0;
+
+  @override
+  int get readyState => WebSocket.open;
+
+  @override
+  void add(dynamic data) {
+    writes++;
+    throw error;
+  }
+}
+
 void main() {
+  test('a failed socket write drops only that frame without retrying', () {
+    for (final error in [
+      StateError('StreamSink is closed'),
+      const SocketException('Connection closed'),
+    ]) {
+      final socket = _FailedWriteSocket(error);
+      sendBattleFrame(socket, {'type': 'session.pong'});
+      expect(socket.writes, 1);
+    }
+  });
+
   test('production battle server defaults to thirty seconds', () async {
     final s = BattleServer(authenticate: (_) => null);
     expect(s.durationMs, 30000);
@@ -137,8 +166,12 @@ void main() {
     },
   );
 
-  Future<(Wire, Wire)> paired(BattleServer s) async {
-    final a = await Wire.open(s, 'alpha'), b = await Wire.open(s, 'beta');
+  Future<(Wire, Wire)> paired(
+    BattleServer s, {
+    String first = 'alpha',
+    String second = 'beta',
+  }) async {
+    final a = await Wire.open(s, first), b = await Wire.open(s, second);
     addTearDown(a.close);
     addTearDown(b.close);
     a.send('queue.join', {'exercise': 'push_up', 'avatar_id': 'avatar_02'});
@@ -919,7 +952,8 @@ void main() {
     expect((await a.next('error'))['payload']['code'], 'INVALID_PAYLOAD');
     final result = await b.next('match.finished');
     expect(result['payload']['winner_id'], 'a');
-    expect((result['payload']['players'] as List).first['valid_reps'], 1);
+    final players = result['payload']['players'] as List;
+    expect(players.singleWhere((p) => p['player_id'] == 'a')['valid_reps'], 1);
   });
   test(
     'ready timeout cancels; leaving preparation never fabricates a win',
@@ -966,6 +1000,48 @@ void main() {
       );
       again.send('match.leave', {'reason': 'user_exit'});
       expect((await b.next('match.finished'))['payload']['winner_id'], 'b');
+    },
+  );
+  test(
+    'a disconnect in one match lets a second match score and finish',
+    () async {
+      final s = await server(duration: 1800);
+      final (a, b) = await paired(s);
+      final (c, d) = await paired(s, first: 'third', second: 'fourth');
+      expect(c.match, isNot(a.match));
+      await Future.wait([ready(a, b), ready(c, d)]);
+
+      await a.close();
+      final notice = await b.next('match.connection_state');
+      expect(notice['payload']['player_id'], 'a');
+      expect(notice['payload']['state'], 'disconnected');
+
+      c.send('rep.submit', {
+        'rep_seq': 1,
+        'elapsed_ms': 120,
+        'valid': true,
+        'reason': null,
+      });
+      expect((await c.next('rep.accepted'))['payload']['valid_reps'], 1);
+      expect((await d.next('rep.updated'))['payload']['player_id'], 'c');
+
+      final forfeited = await b.next('match.finished');
+      expect(forfeited['payload']['reason'], 'disconnect_timeout');
+      for (final peer in [c, d]) {
+        final result = await peer.next('match.finished');
+        expect(result['match_id'], c.match);
+        expect(result['payload']['reason'], 'time_up');
+        expect(result['payload']['winner_id'], 'c');
+        expect(
+          result['payload']['players'],
+          contains(
+            allOf(
+              containsPair('player_id', 'c'),
+              containsPair('valid_reps', 1),
+            ),
+          ),
+        );
+      }
     },
   );
   test(
@@ -1277,7 +1353,7 @@ void main() {
           index: 3,
           valid: false,
           at: Duration.zero,
-          reason: RejectReason.kneesDown,
+          reason: RejectReason.armsStraight,
           minElbowAngle: 90,
         ),
       );
@@ -1288,6 +1364,30 @@ void main() {
       expect(a.myLastScore, isNull);
       expect(b.opponentLastScore, isNull);
       expect(b.opponentReps, 0);
+    });
+
+    test('a knee push-up earns zero on both phones even in fever', () async {
+      final s = await server(
+        duration: 5000,
+        rules: const BattleRules(feverStart: Duration.zero),
+      );
+      final (a, b) = await playing(s);
+      a.submitRep(
+        const RepEvent(
+          index: 1,
+          valid: false,
+          at: Duration.zero,
+          reason: RejectReason.kneesDown,
+        ),
+      );
+      expect(a.myLastScore, isNull);
+      await until(() => b.opponentMisses == 1 && a.myInvalidReps == 1);
+      expect(a.myScore, 0);
+      expect(b.opponentScore, 0);
+      expect(b.opponentLastScore, isNull);
+      expect(b.opponentReps, 0);
+      expect(a.myInvalidReps, 1);
+      expect(a.myReps, 0);
     });
 
     test('fever doubles the points on both phones', () async {
@@ -1755,6 +1855,546 @@ void main() {
       expect(session.connected, false);
     },
   );
+
+  group('the setup time (P12)', () {
+    /// A server whose setup time is [setup] ms and whose ready time from
+    /// `match.found` is [ready] ms (long by default, so only the setup time
+    /// can end a match).
+    Future<(BattleServer, _Stored)> setupServer({
+      int setup = 300,
+      int tick = 50,
+      int ready = 20000,
+    }) async {
+      final stored = _Stored();
+      final s = BattleServer(
+        authenticate: (token) => switch (token) {
+          'alpha' => const BattleIdentity('a', 'Alpha'),
+          'beta' => const BattleIdentity('b', 'Beta'),
+          _ => null,
+        },
+        durationMs: 1500,
+        countdownMs: 80,
+        readyTimeoutMs: ready,
+        setupTimeoutMs: setup,
+        tickMs: tick,
+        results: stored,
+      );
+      await s.start();
+      addTearDown(s.close);
+      return (s, stored);
+    }
+
+    int count(Wire wire, String type) =>
+        wire.events.where((e) => e['type'] == type).length;
+
+    /// The next setup state on [wire] whose payload passes [ok].
+    Future<Map<String, dynamic>> setupState(
+      Wire wire,
+      bool Function(Map<String, dynamic> payload) ok,
+    ) async {
+      while (true) {
+        final p =
+            (await wire.next('match.setup_state'))['payload']
+                as Map<String, dynamic>;
+        if (ok(p)) return p;
+      }
+    }
+
+    test("the production setup time is the protocol's 30 seconds "
+        '(2026-11-29)', () async {
+      final s = BattleServer(authenticate: (_) => null);
+      expect(s.setupTimeoutMs, battleSetupTimeout.inMilliseconds);
+      expect(s.setupTimeoutMs, 30000);
+      await s.close();
+    });
+
+    test('both setups open: each player has the whole setup time, running '
+        'for both, in the setup state', () async {
+      final (s, _) = await setupServer(setup: 2000);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      final both = await setupState(a, (p) => p['setup_left_ms'] != null);
+      final left = both['setup_left_ms'] as Map;
+      expect(left.keys, unorderedEquals(['a', 'b']));
+      // The whole time, less the milliseconds before the message went out.
+      for (final ms in left.values) {
+        expect(ms, inInclusiveRange(1950, 2000));
+      }
+      expect(both['setup_running_ids'], unorderedEquals(['a', 'b']));
+      final at = both['setup_at_ms'] as int;
+      expect(both['setup_deadline_ms'], at + (left['a'] as int));
+    });
+
+    test("a ready player's setup time stands still and runs again when "
+        'they are no longer ready (2026-11-29)', () async {
+      final (s, _) = await setupServer(setup: 3000);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      await setupState(b, (p) => p['setup_left_ms'] != null);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      a.send('match.ready', {'ready': true});
+      final paused = await setupState(
+        b,
+        (p) => (p['setup_running_ids'] as List?)?.length == 1,
+      );
+      expect(paused['setup_running_ids'], ['b']);
+      final aLeft = paused['setup_left_ms']['a'] as int;
+      expect(aLeft, inInclusiveRange(2400, 2750));
+      // Only b's time ends the match now.
+      expect(paused['setup_deadline_ms'], greaterThan(paused['setup_at_ms']));
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      a.send('match.ready', {'ready': false});
+      final again = await setupState(
+        b,
+        (p) => (p['setup_running_ids'] as List?)?.length == 2,
+      );
+      // a's time did not run while ready.
+      expect(again['setup_left_ms']['a'], aLeft);
+      expect(again['setup_running_ids'], unorderedEquals(['a', 'b']));
+      expect(count(a, 'match.cancelled'), 0);
+    });
+
+    test('green before the hold that sends ready stops the time at once; '
+        'losing it lets the time run again (2026-11-29)', () async {
+      final (s, _) = await setupServer(setup: 3000);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      await setupState(b, (p) => p['setup_left_ms'] != null);
+      a.send('match.setup_ok', {'ok': true});
+      final green = await setupState(
+        b,
+        (p) => (p['setup_running_ids'] as List?)?.length == 1,
+      );
+      expect(green['setup_running_ids'], ['b']);
+      final aLeft = green['setup_left_ms']['a'] as int;
+      // Ready after the hold keeps it stopped; green lost while ready too.
+      a.send('match.ready', {'ready': true});
+      await a.next('match.ready_state');
+      a.send('match.setup_ok', {'ok': false});
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      a.send('match.ready', {'ready': false});
+      final running = await setupState(
+        b,
+        (p) => (p['setup_running_ids'] as List?)?.length == 2,
+      );
+      expect(running['setup_left_ms']['a'], aLeft);
+      expect(count(a, 'match.cancelled'), 0);
+    });
+
+    test('with both clocks paused and ready never coming, the server ends '
+        'the setup at three setup times: setup_timeout (2026-11-30)', () async {
+      final (s, _) = await setupServer(setup: 300);
+      expect(s.setupLimitMs, 900);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      final both = await setupState(a, (p) => p['setup_at_ms'] != null);
+      final opened = both['setup_at_ms'] as int;
+      // Both green, then the hold that sends ready stalls on both phones.
+      a.send('match.setup_ok', {'ok': true});
+      b.send('match.setup_ok', {'ok': true});
+      final paused = await setupState(
+        a,
+        (p) => (p['setup_running_ids'] as List?)?.isEmpty ?? false,
+      );
+      expect(paused['setup_deadline_ms'], isNull);
+      // Past every player's own time, the match still waits.
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      expect(count(a, 'match.cancelled'), 0);
+      final cancelled = await a.next('match.cancelled');
+      expect(cancelled['payload']['reason'], battleSetupTimeoutReason);
+      expect(
+        cancelled['payload']['ended_at_ms'],
+        greaterThanOrEqualTo(opened + 900),
+      );
+      expect((await b.next('match.cancelled'))['payload'], cancelled['payload']);
+    });
+
+    test('one player ready and the other green, with ready never coming, '
+        'also ends at the setup limit (2026-11-30)', () async {
+      final (s, _) = await setupServer(setup: 300);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      final both = await setupState(a, (p) => p['setup_at_ms'] != null);
+      final opened = both['setup_at_ms'] as int;
+      a.send('match.ready', {'ready': true});
+      b.send('match.setup_ok', {'ok': true});
+      final cancelled = await b.next('match.cancelled');
+      expect(cancelled['payload']['reason'], battleSetupTimeoutReason);
+      expect(
+        cancelled['payload']['ended_at_ms'],
+        greaterThanOrEqualTo(opened + 900),
+      );
+    });
+
+    test('match.setup_ok needs a bool and a match being prepared', () async {
+      final (s, _) = await setupServer();
+      final (a, _) = await paired(s);
+      a.send('match.setup_ok', {'ok': 'yes'});
+      final error = await a.next('error');
+      expect(error['payload']['code'], 'INVALID_STATE');
+    });
+
+    test("with one player ready, the match ends when the other player's "
+        'time runs out: setup_timeout, not before', () async {
+      final (s, _) = await setupServer(setup: 600);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      final both = await setupState(a, (p) => p['setup_at_ms'] != null);
+      final opened = both['setup_at_ms'] as int;
+      a.send('match.ready', {'ready': true});
+      final cancelled = await b.next('match.cancelled');
+      expect(cancelled['payload']['reason'], battleSetupTimeoutReason);
+      expect(
+        cancelled['payload']['ended_at_ms'],
+        greaterThanOrEqualTo(opened + 600),
+      );
+    });
+
+    test('a player ready the whole time has no deadline of their own: with '
+        'both ready the match starts however long it took', () async {
+      final (s, _) = await setupServer(setup: 500);
+      final (a, b) = await paired(s);
+      a.send('match.ready', {'ready': true});
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      final both = await setupState(b, (p) => p['setup_left_ms'] != null);
+      expect(both['setup_running_ids'], ['b']);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      b.send('match.ready', {'ready': true});
+      await a.next('match.start');
+      expect(count(a, 'match.cancelled'), 0);
+    });
+
+    test('the setup time counts from both setups open, not from '
+        'match.found', () async {
+      final (s, _) = await setupServer();
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      final first = await b.next('match.setup_state');
+      expect(first['payload']['setup_player_ids'], ['a']);
+      expect(first['payload']['setup_deadline_ms'], isNull);
+      expect((await a.next('match.setup_state'))['payload'], first['payload']);
+      // Past the setup time with one setup open: the match waits.
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      expect(count(a, 'match.cancelled'), 0);
+      final opened = s.now;
+      b.send('match.setup', {});
+      final both = await a.next('match.setup_state');
+      expect(both['payload']['setup_player_ids'], unorderedEquals(['a', 'b']));
+      final deadline = both['payload']['setup_deadline_ms'] as int;
+      expect(deadline - opened, inInclusiveRange(300, 550));
+      final cancelled = await a.next('match.cancelled');
+      expect(cancelled['payload']['reason'], battleSetupTimeoutReason);
+      expect(
+        cancelled['payload']['ended_at_ms'],
+        greaterThanOrEqualTo(deadline),
+      );
+    });
+
+    test('both ready just before the setup time ends: the match starts and '
+        'is not cancelled', () async {
+      final (s, _) = await setupServer(setup: 2000);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      await a.next('match.setup_state');
+      await a.next('match.setup_state');
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      a.send('match.ready', {'ready': true});
+      b.send('match.ready', {'ready': true});
+      await a.next('match.start');
+      await b.next('match.start');
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(count(a, 'match.cancelled'), 0);
+      expect(count(b, 'match.cancelled'), 0);
+    });
+
+    test('both setups open just before the ready time ends: the announced '
+        'setup deadline replaces it, and both ready after the ready time '
+        'start the match', () async {
+      final (s, _) = await setupServer(ready: 1500, setup: 3000);
+      final (a, b) = await paired(s);
+      final found = s.now;
+      a.send('match.setup', {});
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      b.send('match.setup', {});
+      await a.next('match.setup_state');
+      final both = await a.next('match.setup_state');
+      final deadline = both['payload']['setup_deadline_ms'] as int;
+      expect(deadline, greaterThan(found + 1500));
+      // Past the ready time, before the setup deadline: still preparing.
+      while (s.now < found + 1700) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(s.now, lessThan(deadline));
+      expect(count(a, 'match.cancelled'), 0);
+      a.send('match.ready', {'ready': true});
+      b.send('match.ready', {'ready': true});
+      await a.next('match.start');
+      await b.next('match.start');
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(count(a, 'match.cancelled'), 0);
+      expect(count(b, 'match.cancelled'), 0);
+    });
+
+    test('both setups open just before the ready time ends and nobody gets '
+        'ready: setup_timeout at the announced deadline, once, never '
+        'ready_timeout', () async {
+      final (s, stored) = await setupServer(ready: 1500, setup: 3000);
+      final (a, b) = await paired(s);
+      final found = s.now;
+      a.send('match.setup', {});
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      b.send('match.setup', {});
+      await a.next('match.setup_state');
+      final deadline =
+          (await a.next('match.setup_state'))['payload']['setup_deadline_ms']
+              as int;
+      expect(deadline, greaterThan(found + 1500));
+      final forA = await a.next('match.cancelled');
+      final forB = await b.next('match.cancelled');
+      for (final cancelled in [forA, forB]) {
+        expect(cancelled['payload']['reason'], battleSetupTimeoutReason);
+        expect(
+          cancelled['payload']['ended_at_ms'],
+          greaterThanOrEqualTo(deadline),
+        );
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(count(a, 'match.cancelled'), 1);
+      expect(count(b, 'match.cancelled'), 1);
+      expect(stored.calls, isEmpty);
+    });
+
+    test('until both setups are open the ready time still ends the match as '
+        'ready_timeout', () async {
+      final (s, _) = await setupServer(ready: 300, setup: 2000);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      final cancelled = await b.next('match.cancelled');
+      expect(cancelled['payload']['reason'], 'ready_timeout');
+      expect(count(b, 'match.cancelled'), 1);
+    });
+
+    test('requests follow the same rule before any check: a ready after the '
+        'ready time but before the setup deadline starts the match; with one '
+        'setup open it is too late', () async {
+      // No deadline check runs during these tests: only requests can end them.
+      // The first half guards against a wrong fix that would put the ready
+      // deadline back into request handling; the second half fails on the
+      // code before the fix.
+      final (s, _) = await setupServer(ready: 1000, setup: 3000, tick: 60000);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      await a.next('match.setup_state');
+      await a.next('match.setup_state');
+      await Future<void>.delayed(const Duration(milliseconds: 1300));
+      a.send('match.ready', {'ready': true});
+      b.send('match.ready', {'ready': true});
+      await a.next('match.start');
+      expect(count(a, 'match.cancelled'), 0);
+
+      final (s2, _) = await setupServer(ready: 300, setup: 2000, tick: 60000);
+      final (c, d) = await paired(s2);
+      c.send('match.setup', {});
+      await d.next('match.setup_state');
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      d.send('match.setup', {});
+      expect((await d.next('error'))['payload']['code'], 'INVALID_STATE');
+      final cancelled = await c.next('match.cancelled');
+      expect(cancelled['payload']['reason'], 'ready_timeout');
+      expect(count(c, 'match.start'), 0);
+    });
+
+    test('one ready, then the setup time ends: both are told once, nobody '
+        'wins or loses, and nothing is stored', () async {
+      final (s, stored) = await setupServer();
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      a.send('match.ready', {'ready': true});
+      await b.next('match.ready_state');
+      final forA = await a.next('match.cancelled');
+      final forB = await b.next('match.cancelled');
+      for (final cancelled in [forA, forB]) {
+        expect(cancelled['payload'].keys, {'reason', 'ended_at_ms'});
+        expect(cancelled['payload']['reason'], battleSetupTimeoutReason);
+      }
+      // A late ready, a leave and a lost connection change nothing.
+      b.send('match.ready', {'ready': true});
+      expect((await b.next('error'))['payload']['code'], 'INVALID_STATE');
+      a.send('match.leave', {'reason': 'user_exit'});
+      await a.next('request.accepted');
+      await b.close();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(count(a, 'match.cancelled'), 1);
+      expect(count(a, 'match.finished'), 0);
+      a.send('match.resume', {});
+      final snapshot = (await a.next('match.snapshot'))['payload'];
+      expect(snapshot['status'], 'cancelled');
+      expect(snapshot['result']['reason'], battleSetupTimeoutReason);
+      expect(snapshot['scores']['a']['valid_reps'], 0);
+      expect(stored.calls, isEmpty);
+    });
+
+    test('a ready or setup that comes after the deadline, before any check, '
+        'cancels the match instead of starting it', () async {
+      // No deadline check runs during this test: only the request can end it.
+      final (s, _) = await setupServer(setup: 200, tick: 60000);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      await a.next('match.setup_state');
+      await a.next('match.setup_state');
+      a.send('match.ready', {'ready': true});
+      await a.next('match.ready_state');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(count(a, 'match.cancelled'), 0);
+      b.send('match.ready', {'ready': true});
+      expect((await b.next('error'))['payload']['code'], 'INVALID_STATE');
+      final cancelled = await a.next('match.cancelled');
+      expect(cancelled['payload']['reason'], battleSetupTimeoutReason);
+      expect(count(a, 'match.start'), 0);
+      expect(count(b, 'match.start'), 0);
+    });
+
+    test('a setup sent again after the deadline also cancels, once', () async {
+      final (s, _) = await setupServer(setup: 200, tick: 60000);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      await b.next('match.setup_state');
+      await b.next('match.setup_state');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      a.send('match.setup', {});
+      expect((await a.next('error'))['payload']['code'], 'INVALID_STATE');
+      await b.next('match.cancelled');
+      a.send('match.setup', {});
+      await a.next('error');
+      expect(count(b, 'match.cancelled'), 1);
+    });
+
+    test('after a setup timeout both join again and get a new match', () async {
+      final (s, _) = await setupServer();
+      final (a, b) = await paired(s);
+      final firstMatch = a.match;
+      a.send('match.setup', {});
+      b.send('match.setup', {});
+      await a.next('match.cancelled');
+      await b.next('match.cancelled');
+      a.match = b.match = null;
+      a.send('queue.join', {'exercise': 'push_up', 'avatar_id': 'mouse'});
+      b.send('queue.join', {'exercise': 'push_up', 'avatar_id': 'bear'});
+      final found = await a.next('match.found');
+      await b.next('match.found');
+      expect(found['match_id'], isNot(firstMatch));
+      expect(rosterIds(found), unorderedEquals(['a', 'b']));
+    });
+
+    test(
+      'a snapshot carries the setup state; a setup open twice is one',
+      () async {
+        final (s, _) = await setupServer(setup: 5000);
+        final (a, b) = await paired(s);
+        a.send('match.setup', {});
+        await b.next('match.setup_state');
+        a.send('match.setup', {});
+        await a.next('request.accepted');
+        await a.next('request.accepted');
+        expect(count(b, 'match.setup_state'), 1);
+        b.send('match.resume', {});
+        final snapshot = (await b.next('match.snapshot'))['payload'];
+        expect(snapshot['setup_player_ids'], ['a']);
+        expect(snapshot['setup_deadline_ms'], isNull);
+      },
+    );
+
+    test('match.setup takes no fields and only while preparing', () async {
+      final (s, _) = await setupServer(setup: 5000);
+      final (a, b) = await paired(s);
+      a.send('match.setup', {'camera': 'on'});
+      expect((await a.next('error'))['payload']['code'], 'INVALID_PAYLOAD');
+      await ready(a, b);
+      a.send('match.setup', {});
+      expect((await a.next('error'))['payload']['code'], 'INVALID_STATE');
+    });
+
+    test(
+      'two apps: the setup time counts on both, its end cancels both as '
+      'a setup timeout with no outcome, and new sessions match again',
+      () async {
+        final (s, _) = await setupServer(setup: 400);
+        final endpoint = Uri.parse('ws://127.0.0.1:${s.port}/ws/v1/battle');
+        OnlineBattleSession open(String token) {
+          final session = OnlineBattleSession(
+            endpoint: endpoint,
+            accessToken: token,
+            allowInsecureLoopback: true,
+          );
+          addTearDown(session.dispose);
+          return session;
+        }
+
+        final a = open('alpha'), b = open('beta');
+        await a.connect();
+        await until(() => a.phase == OnlinePhase.queued);
+        await b.connect();
+        await until(
+          () =>
+              a.phase == OnlinePhase.preparing &&
+              b.phase == OnlinePhase.preparing,
+        );
+        a.setupOpened();
+        b.setupOpened();
+        await until(
+          () => a.setupDeadlineMs != null && b.setupDeadlineMs != null,
+        );
+        expect(a.setupDeadlineMs, b.setupDeadlineMs);
+        expect(a.setupSecondsLeft, inInclusiveRange(0, 1));
+        await until(() => a.terminal && b.terminal);
+        for (final session in [a, b]) {
+          expect(session.phase, OnlinePhase.cancelled);
+          expect(session.setupTimedOut, isTrue);
+          expect(session.outcome, isNull);
+          expect(session.error, isNull);
+          expect(session.setupSecondsLeft, isNull);
+        }
+        // 다시 매칭 in the app opens a new session from the lobby.
+        final again = [open('alpha'), open('beta')];
+        await again[0].connect();
+        await until(() => again[0].phase == OnlinePhase.queued);
+        await again[1].connect();
+        await until(
+          () =>
+              again.every((session) => session.phase == OnlinePhase.preparing),
+        );
+        expect(again[0].matchId, isNot(a.matchId));
+      },
+    );
+  });
+}
+
+/// Records what the battle server stores, to show a cancel stores nothing.
+class _Stored implements BattleResultStore {
+  final calls = <String>[];
+  @override
+  Future<void> started(String matchId, int startAtMs, List<String> ids) async =>
+      calls.add('started');
+  @override
+  Future<void> finished(Map<String, dynamic> result) async =>
+      calls.add('finished');
+  @override
+  Future<void> voided(String matchId, String reason) async =>
+      calls.add('voided');
+  @override
+  Future<Map<String, Set<String>>> recover(int bootedAtMs) async => {};
 }
 
 /// A battle server from before W3, as far as joining goes: it knows only

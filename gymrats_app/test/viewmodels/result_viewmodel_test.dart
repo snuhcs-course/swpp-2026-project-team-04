@@ -183,6 +183,8 @@ void main() {
       expect(model.state.departure, BattleDeparture.myConnectionLost);
       expect(model.state.opponentLeft, isFalse);
       expect(model.state.end, isNull);
+      // It kept its report (2026-11-29).
+      expect(model.state.endedWithoutReport, isFalse);
       await model.load();
       expect(model.state.departure, BattleDeparture.myConnectionLost);
       expect(model.state.opponentReps, 5);
@@ -195,6 +197,61 @@ void main() {
       ).state;
       expect(state.end, GameEnd.timeUp);
       expect(state.opponentLeft, isFalse);
+      expect(state.endedWithoutReport, isFalse);
+    });
+
+    test('a past battle a player left without a report ended without one, '
+        'from its record, before and after the comparison loads; one with a '
+        'report or that ran to its end did not (2026-11-29)', () async {
+      for (final (early, feedback, without) in [
+        (true, false, true),
+        (true, true, false),
+        (false, false, false),
+      ]) {
+        final model = ResultViewModel.record(
+          MatchRecord(
+            exercise: ExerciseType.pushUp,
+            opponentName: '진영',
+            myReps: 0,
+            opponentReps: 3,
+            playedAt: DateTime(2026, 11, 29, 20),
+            isOnline: true,
+            decidedOutcome: MatchOutcome.lose,
+            endedEarly: early,
+            feedbackSummary: feedback
+                ? const FeedbackSummary(
+                    validReps: 2,
+                    invalidReps: 0,
+                    issueCount: 0,
+                  )
+                : null,
+          ),
+          history: _history([100]),
+        );
+        expect(model.state.endedWithoutReport, without);
+        await model.load();
+        expect(model.state.endedWithoutReport, without);
+        model.dispose();
+      }
+    });
+
+    test('a battle a player left ended without a report only when it kept '
+        'none (2026-11-29)', () async {
+      for (final (withForm, without) in [(false, true), (true, false)]) {
+        final model = ResultViewModel.battle(
+          _battle(
+            opponent: _person,
+            end: GameEnd.timeUp,
+            departure: BattleDeparture.opponentLeft,
+            withForm: withForm,
+          ),
+          history: _history([100]),
+        );
+        expect(model.state.endedWithoutReport, without);
+        await model.load();
+        expect(model.state.endedWithoutReport, without);
+        model.dispose();
+      }
     });
   });
 

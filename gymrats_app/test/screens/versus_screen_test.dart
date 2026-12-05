@@ -4,6 +4,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymrats_app/viewmodels/arcade_viewmodel.dart';
+import 'package:gymrats_app/models/arcade_stage.dart';
+import 'package:gymrats_app/models/arcade_catalog.dart';
 import 'package:gymrats_app/main.dart';
 import 'package:gymrats_app/models/character_idle_motion.dart';
 import 'package:gymrats_app/models/character_rig.dart';
@@ -15,16 +18,19 @@ import 'package:gymrats_app/services/user/settings_store.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/viewmodels/character_viewmodel.dart';
 import 'package:gymrats_app/viewmodels/settings_viewmodel.dart';
+import 'package:gymrats_app/widgets/accent_button.dart';
 import 'package:gymrats_app/widgets/battle_fighter.dart';
 import 'package:gymrats_app/widgets/battle_fx_motion.dart';
 import 'package:gymrats_app/widgets/battle_stage_model.dart';
 import 'package:gymrats_app/widgets/character_figure.dart';
+import 'package:gymrats_app/widgets/character_idle_rig.dart';
 import 'package:gymrats_app/widgets/exercise_sheet.dart';
 import 'package:gymrats_app/widgets/exit_dialog.dart';
 import 'package:gymrats_app/widgets/exit_game_button.dart';
 import 'package:gymrats_app/widgets/grid_background.dart';
 import 'package:gymrats_app/widgets/player_avatar.dart';
 import 'package:gymrats_app/widgets/safe_warning_dialog.dart';
+import 'package:gymrats_app/widgets/safe_warning_picture.dart';
 import 'package:provider/provider.dart';
 import 'package:gymrats_app/models/feedback_goal.dart';
 import 'package:gymrats_app/services/feedback/goal_store.dart';
@@ -47,7 +53,7 @@ FeedbackGoal _goal(
   ExerciseType exercise, {
   GoalKind kind = GoalKind.reps,
   int target = 22,
-  String title = '푸쉬업 22회 인정받기',
+  String title = '푸시업 22회 인정받기',
   String characterId = 'kangaroo',
 }) => FeedbackGoal(
   exercise: exercise,
@@ -85,7 +91,7 @@ void main() {
 
   late PushLog pushes;
 
-  /// The safety warning's 확인 button, with or without a countdown.
+  /// The safety warning's 알겠어요 button.
   final warningButton = find.descendant(
     of: find.byType(SafeWarningDialog),
     matching: find.byType(FilledButton),
@@ -113,6 +119,9 @@ void main() {
     GoalStore? goals,
     AuthViewModel? auth,
     bool settle = true,
+    Duration? autoSetupIn,
+    Future<void> Function()? onStartSetup,
+    Future<void> Function()? onLeave,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -166,6 +175,9 @@ void main() {
                       matchup: matchup,
                       warningAutoClose: warningAutoClose,
                       characters: characters,
+                      autoSetupIn: autoSetupIn,
+                      onStartSetup: onStartSetup,
+                      onLeave: onLeave,
                     ),
                   ),
                 ),
@@ -314,7 +326,7 @@ void main() {
     expect(exitButton, findsOneWidget);
     expect(find.text('게임 나가기'), findsOneWidget);
     expect(find.text('MATCH FOUND'), findsOneWidget);
-    expect(find.text('푸쉬업 · 30초'), findsOneWidget);
+    expect(find.text('푸시업 · 30초'), findsOneWidget);
     expect(find.text('나'), findsOneWidget);
     expect(find.text('우현'), findsOneWidget);
     expect(find.text('VS'), findsOneWidget);
@@ -406,7 +418,7 @@ void main() {
           )
           .first,
     );
-    final exercise = tester.getRect(find.text('푸쉬업 · 30초'));
+    final exercise = tester.getRect(find.text('푸시업 · 30초'));
     expect(exit.left, 20);
     expect(found.left, greaterThan(exit.right));
     // Two lines, both ending at the right padding.
@@ -914,12 +926,33 @@ void main() {
       }
     }
 
+    /// The torso's numbers of the parts' frame on [figure]: enough to tell
+    /// two frames apart.
+    List<double> torsoOn(WidgetTester tester, Finder figure) => [
+      for (final move
+          in tester
+              .widget<CharacterFigure>(figure)
+              .idle!
+              .pose
+              .transform('torso'))
+        ...move.values,
+    ];
+
+    List<double> torsoOf(CharacterIdlePose pose) => [
+      for (final move in pose.pose.transform('torso')) ...move.values,
+    ];
+
     testWidgets('they move by their own idle motions from the moment the '
         "board shows, the opponent's running 230 ms later, as on the "
         'stage; the pedestals and the words stay', (tester) async {
       await openNow(tester);
       final rig = CharacterRig.standard;
-      final mouse = rig.art(CharacterRig.defaultId).idleMotion;
+      // GYM마우스 moves its parts (A18, the stage motion); RepBot moves the
+      // whole picture (W3).
+      final mouse = CharacterIdleRig.standard.motionOf(
+        CharacterRig.defaultId,
+        IdleKind.stage,
+      )!;
       final bot = rig.art(CharacterRig.botId).idleMotion;
       expect(rig.idleOpponentOffsetMs, 230);
       final mine = tester.getRect(pedestals.first);
@@ -931,17 +964,22 @@ void main() {
         now = ms;
         final me = motionOn(tester, character(BattleSide.me));
         expect(me.origin, BattleFighter.foot);
-        expectMatrix(me.transform, moved(mouse.sampleAt(ms * 1.0)), 'me $ms');
+        expectMatrix(me.transform, Matrix4.identity(), 'me $ms');
+        final want = torsoOf(mouse.frameAt(ms * 1.0));
+        final got = torsoOn(tester, character(BattleSide.me));
+        for (var i = 0; i < want.length; i++) {
+          expect(got[i], moreOrLessEquals(want[i], epsilon: 1e-9));
+        }
         expectMatrix(
           motionOn(tester, character(BattleSide.opponent)).transform,
           moved(bot.sampleAt(ms + 230.0)),
           'opponent $ms',
         );
         // The white edge moves with the character.
-        expectMatrix(
-          motionOn(tester, whiteCopies(BattleSide.me).first).transform,
-          me.transform,
-          'copy $ms',
+        expect(
+          torsoOn(tester, whiteCopies(BattleSide.me).first),
+          torsoOn(tester, character(BattleSide.me)),
+          reason: 'copy $ms',
         );
         expect(tester.getRect(pedestals.first), mine);
         expect(tester.getRect(find.text('우현')), words);
@@ -953,19 +991,20 @@ void main() {
       await openNow(tester, warning: true);
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(SafeWarningDialog), findsOneWidget);
-      final before = [
-        for (final side in BattleSide.values)
-          motionOn(tester, character(side)).transform.clone(),
-      ];
-      await tester.pump(const Duration(milliseconds: 400));
+      final mine = torsoOn(tester, character(BattleSide.me));
+      final theirs = motionOn(
+        tester,
+        character(BattleSide.opponent),
+      ).transform.clone();
+      // 200 ms on: the stage step of GYM마우스 is 400 ms, so 400 would land on
+      // the same pose.
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.byType(SafeWarningDialog), findsOneWidget);
-      for (final (i, side) in BattleSide.values.indexed) {
-        expect(
-          motionOn(tester, character(side)).transform,
-          isNot(before[i]),
-          reason: '$side',
-        );
-      }
+      expect(torsoOn(tester, character(BattleSide.me)), isNot(mine));
+      expect(
+        motionOn(tester, character(BattleSide.opponent)).transform,
+        isNot(theirs),
+      );
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -987,6 +1026,15 @@ void main() {
       expect(
         tester.widget<CharacterFigure>(character(BattleSide.me)).pose,
         BattlePose.idle,
+      );
+      // GYM마우스 stands in its stage motion's rest pose (A18).
+      expect(
+        tester.widget<CharacterFigure>(character(BattleSide.me)).idle,
+        same(
+          CharacterIdleRig.standard
+              .motionOf(CharacterRig.defaultId, IdleKind.stage)!
+              .rest,
+        ),
       );
     });
   });
@@ -1019,6 +1067,155 @@ void main() {
       expect(find.byType(VersusScreen), findsNothing);
     });
   }
+
+  group('온라인 자동 자세 세팅 (A6)', () {
+    const three = Duration(seconds: 3);
+    final notice = find.text('3초 후 자세 세팅을 시작해요');
+
+    testWidgets('no button: "3초 후 자세 세팅을 시작해요" counts 3, 2, 1, then '
+        'the setup opens once', (tester) async {
+      var starts = 0;
+      await open(
+        tester,
+        autoSetupIn: three,
+        onStartSetup: () async => starts++,
+      );
+      expect(find.text('자세 세팅 시작'), findsNothing);
+      expect(find.byType(AccentButton), findsNothing);
+      expect(notice, findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('2'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('1'), findsOneWidget);
+      expect(starts, 0);
+      await tester.pump(const Duration(seconds: 1));
+      expect(starts, 1);
+      // Nothing more fires afterwards.
+      await tester.pump(const Duration(seconds: 5));
+      expect(starts, 1);
+    });
+
+    testWidgets('a screen reader hears the sentence once, then each second', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, autoSetupIn: three, onStartSetup: () async {});
+      expect(find.bySemanticsLabel('3초 후 자세 세팅을 시작해요'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.bySemanticsLabel('2'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('자세 세팅을 시작해요')), findsNothing);
+      semantics.dispose();
+    });
+
+    testWidgets('back on the safety warning, then 계속하기: the warning comes '
+        'again and nothing counts until it is confirmed', (tester) async {
+      var starts = 0;
+      await open(
+        tester,
+        seeWarning: false,
+        autoSetupIn: three,
+        onStartSetup: () async => starts++,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('계속하기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SafeWarningDialog), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      expect(starts, 0);
+      await tester.tap(warningButton);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+      expect(starts, 1);
+    });
+
+    testWidgets('it waits for the safety warning to close', (tester) async {
+      var starts = 0;
+      await open(
+        tester,
+        seeWarning: false,
+        autoSetupIn: three,
+        onStartSetup: () async => starts++,
+      );
+      await tester.pump(const Duration(seconds: 5));
+      expect(starts, 0);
+      expect(find.text('3'), findsOneWidget);
+      await tester.tap(warningButton);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+      expect(starts, 1);
+    });
+
+    testWidgets('it waits while 게임 나가기 asks; 계속하기 goes on from where '
+        'it was', (tester) async {
+      var starts = 0;
+      await open(
+        tester,
+        autoSetupIn: three,
+        onStartSetup: () async => starts++,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(exitButton);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      expect(starts, 0);
+      expect(find.text('게임에서 나갈까요?'), findsOneWidget);
+      await tester.tap(find.text('계속하기'));
+      // The answer comes back as the dialog starts closing: from then on,
+      // a whole second again, not what was left of the old one.
+      await tester.pump();
+      expect(find.text('2'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.text('2'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('1'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(starts, 1);
+    });
+
+    testWidgets('leaving in the countdown never opens the setup', (
+      tester,
+    ) async {
+      var starts = 0, leaves = 0;
+      await open(
+        tester,
+        autoSetupIn: three,
+        onStartSetup: () async => starts++,
+        onLeave: () async => leaves++,
+      );
+      await tester.tap(exitButton);
+      await tester.pumpAndSettle();
+      await tester.tap(dialogExit);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      expect(leaves, 1);
+      expect(starts, 0);
+    });
+
+    testWidgets('closed in the countdown (the opponent left): nothing fires', (
+      tester,
+    ) async {
+      var starts = 0;
+      await open(
+        tester,
+        autoSetupIn: three,
+        onStartSetup: () async => starts++,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+      expect(starts, 0);
+    });
+
+    testWidgets('without it (bot and arcade) the button stays', (tester) async {
+      await open(tester);
+      expect(find.text('자세 세팅 시작'), findsOneWidget);
+      expect(notice, findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+      expect(battleOpens(), 0);
+    });
+  });
 
   testWidgets('the dialog names the opponent from the matchup', (tester) async {
     await open(
@@ -1099,25 +1296,64 @@ void main() {
         .onPressed!();
 
     testWidgets('opens over MATCH FOUND with the picture, the message and '
-        '확인', (tester) async {
+        '알겠어요', (tester) async {
       await open(tester, seeWarning: false);
       expect(find.byType(SafeWarningDialog), findsOneWidget);
-      expect(find.text('무리하지 마세요'), findsOneWidget);
+      expect(find.text('무리는 금물!'), findsOneWidget);
+      expect(find.text('숨이 차거나 아프면\n바로 멈춰요.'), findsOneWidget);
       expect(
-        find.text('무리해서 운동하면 몸을 다칠 수 있어요.\n몸 상태를 살피며 플레이해 주세요.'),
+        find.bySemanticsLabel(SafeWarningPicture.labelFor('mouse')),
         findsOneWidget,
       );
-      expect(
-        find.bySemanticsLabel(SafeWarningDialog.pictureLabel),
-        findsOneWidget,
-      );
-      expect(find.text('확인'), findsOneWidget);
-      expect(find.text('확인을 누르면 자세 세팅을 시작할 수 있어요'), findsOneWidget);
+      expect(find.text('알겠어요'), findsOneWidget);
+      expect(find.text('알겠어요를 누르면 자세 세팅을 시작해요'), findsOneWidget);
       // The screen is underneath, not replaced.
       expect(find.text('MATCH FOUND'), findsOneWidget);
     });
 
-    testWidgets('the pose setup starts only after 확인', (tester) async {
+    testWidgets("against RepBot it draws the user's chosen character", (
+      tester,
+    ) async {
+      final store = MemoryCharacterStore()..values[7] = 'bear';
+      final chosen = CharacterViewModel(store: store);
+      addTearDown(chosen.dispose);
+      await chosen.load(7);
+      await open(tester, chosen: chosen, seeWarning: false);
+      final picture = tester.widget<SafeWarningPicture>(
+        find.byType(SafeWarningPicture),
+      );
+      expect(picture.characterId, 'bear');
+      expect(find.bySemanticsLabel('곰탱이가 운동하다 힘들어 땀을 흘리는 모습'), findsOneWidget);
+    });
+
+    testWidgets("online it draws the user's character the lobby gives, not "
+        "the opponent's", (tester) async {
+      final store = MemoryCharacterStore()..values[7] = 'bear';
+      final chosen = CharacterViewModel(store: store);
+      addTearDown(chosen.dispose);
+      await chosen.load(7);
+      await open(
+        tester,
+        chosen: chosen,
+        seeWarning: false,
+        warningAutoClose: const Duration(seconds: 5),
+        matchup: const Matchup(
+          exercise: ExerciseType.squat,
+          playerName: '우현',
+          opponent: Opponent(name: '상대사용자', isBot: false),
+        ),
+        characters: const BattleCharacters(me: 'seal', opponent: 'kangaroo'),
+      );
+      expect(
+        tester
+            .widget<SafeWarningPicture>(find.byType(SafeWarningPicture))
+            .characterId,
+        'seal',
+      );
+      expect(find.bySemanticsLabel('물렁범이 운동하다 힘들어 땀을 흘리는 모습'), findsOneWidget);
+    });
+
+    testWidgets('the pose setup starts only after 알겠어요', (tester) async {
       await open(tester, seeWarning: false);
       pressSetup(tester);
       await tester.pumpAndSettle();
@@ -1198,18 +1434,18 @@ void main() {
       expect(find.byType(SafeWarningDialog), findsOneWidget);
     });
 
-    testWidgets('online: counts down from 5 on the button and closes by '
+    testWidgets('online: counts down from 5 under the button and closes by '
         'itself', (tester) async {
       await open(
         tester,
         seeWarning: false,
         warningAutoClose: const Duration(seconds: 5),
       );
-      expect(find.text('확인 (5)'), findsOneWidget);
+      expect(find.text('알겠어요'), findsOneWidget);
       expect(find.text('5초 뒤 자동으로 닫혀요'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('확인 (4)'), findsOneWidget);
+      expect(find.text('알겠어요'), findsOneWidget);
       expect(find.text('4초 뒤 자동으로 닫혀요'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 4));
@@ -1220,7 +1456,7 @@ void main() {
       expect(find.text('battle vs RepBot'), findsOneWidget);
     });
 
-    testWidgets('online: 확인 closes it before the countdown ends', (
+    testWidgets('online: 알겠어요 closes it before the countdown ends', (
       tester,
     ) async {
       await open(
@@ -1256,7 +1492,7 @@ void main() {
     setUp(() => settings = SettingsViewModel());
     tearDown(() => settings.dispose());
 
-    testWidgets('on, as designed: every match shows it, seen or not; 확인 '
+    testWidgets('on, as designed: every match shows it, seen or not; 알겠어요 '
         'counts as seen', (tester) async {
       await open(tester, settings: settings);
       expect(settings.safetyNotice.seen, isTrue);
@@ -1328,7 +1564,7 @@ void main() {
     });
 
     testWidgets('turned off while the warning is up, it still waits for '
-        '확인', (tester) async {
+        '알겠어요', (tester) async {
       await open(tester, settings: settings, seeWarning: false);
       settings.setSafetyNoticeEveryMatch(false);
       await tester.pumpAndSettle();
@@ -1390,7 +1626,7 @@ void main() {
         AppColors.warning,
       );
       expect(
-        find.text(CoachMarkedText.keepWords('푸쉬업 22회 인정받기')),
+        find.text(CoachMarkedText.keepWords('푸시업 22회 인정받기')),
         findsOneWidget,
       );
       // The card holds the title alone.
@@ -1413,7 +1649,7 @@ void main() {
         contains('bear'),
       );
       final title = tester.widget<Text>(
-        find.text(CoachMarkedText.keepWords('푸쉬업 22회 인정받기')),
+        find.text(CoachMarkedText.keepWords('푸시업 22회 인정받기')),
       );
       expect(title.style!.fontFamily, AppFonts.display);
       expect(title.style!.fontSize, 32);
@@ -1427,7 +1663,7 @@ void main() {
       final store = MemoryGoalStore()
         ..goals[(1, ExerciseType.pushUp)] = _goal(ExerciseType.pushUp);
       await open(tester, goals: store, auth: auth);
-      expect(find.bySemanticsLabel('이번 판 미션, 푸쉬업 22회 인정받기'), findsOneWidget);
+      expect(find.bySemanticsLabel('이번 판 미션, 푸시업 22회 인정받기'), findsOneWidget);
       expect(find.bySemanticsLabel('미션을 준 캐릭터 그루'), findsOneWidget);
       semantics.dispose();
     });
@@ -1564,6 +1800,138 @@ void main() {
       await tester.pumpAndSettle();
       expect(card, findsNothing);
       expect(find.text('경기 규칙'), findsOneWidget);
+    });
+  });
+
+  group('an arcade stage (P16 spec 6, design P16Found)', () {
+    final stage = ArcadeCatalog.stage(8) as ArcadeFightStage;
+    final arcadeMatchup = ArcadeMatchups.fight(stage, playerName: '우현');
+
+    /// Home, the arcade's map (a stand-in) over it, and the stage's versus
+    /// over the map, its safety warning closed.
+    Future<void> openStage(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      pushes = PushLog();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          navigatorObservers: [pushes],
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () =>
+                    Navigator.pushNamed(context, GymRatsApp.arcadeRoute),
+                child: const Text('home'),
+              ),
+            ),
+          ),
+          onGenerateRoute: (settings) => switch (settings.name) {
+            GymRatsApp.arcadeRoute => MaterialPageRoute<void>(
+              settings: settings,
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => VersusScreen(matchup: arcadeMatchup),
+                    ),
+                  ),
+                  child: const Text('arcade map'),
+                ),
+              ),
+            ),
+            GymRatsApp.battleRoute => MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => Scaffold(
+                body: Text(
+                  'battle vs ${(settings.arguments! as Matchup).opponent.name}',
+                ),
+              ),
+            ),
+            _ => null,
+          },
+        ),
+      );
+      await tester.tap(find.text('home'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('arcade map'));
+      await tester.pumpAndSettle();
+      await tester.tap(warningButton);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the header says STAGE n and the exit 아케이드로', (tester) async {
+      await openStage(tester);
+      expect(find.text('STAGE 8'), findsOneWidget);
+      expect(find.text('MATCH FOUND'), findsNothing);
+      expect(find.text('스쿼트 · 30초'), findsOneWidget);
+      expect(find.text('아케이드로'), findsOneWidget);
+      expect(find.text('게임 나가기'), findsNothing);
+    });
+
+    testWidgets('the opponent is the stage\'s character with its AI level', (
+      tester,
+    ) async {
+      await openStage(tester);
+      expect(find.text('물렁범'), findsOneWidget);
+      expect(find.text('AI LV 6'), findsOneWidget);
+      expect(find.text('STAGE 8 · 물렁범'), findsNothing);
+      expect(find.bySemanticsLabel('상대, 물렁범, AI LV 6'), findsOneWidget);
+      final opponents = tester
+          .widgetList<CharacterFigure>(find.byType(CharacterFigure))
+          .where((figure) => figure.side == BattleSide.opponent)
+          .map((figure) => figure.characterId)
+          .toSet();
+      expect(opponents, {'seal'});
+      // The rest is as before: the user's cell and the rules card.
+      expect(find.text('우현'), findsOneWidget);
+      expect(find.text('경기 규칙'), findsOneWidget);
+    });
+
+    testWidgets('자세 세팅 시작 opens the stage\'s battle', (tester) async {
+      await openStage(tester);
+      await tester.tap(find.text('자세 세팅 시작'));
+      await tester.pumpAndSettle();
+      expect(find.text('battle vs STAGE 8 · 물렁범'), findsOneWidget);
+    });
+
+    testWidgets('아케이드로 asks, then goes back to the arcade\'s map, not home', (
+      tester,
+    ) async {
+      await openStage(tester);
+      await tester.tap(find.text('아케이드로'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ExitDialog), findsOneWidget);
+      // The dialog names the character, not the record's name.
+      expect(
+        find.descendant(
+          of: find.byType(ExitDialog),
+          matching: find.textContaining('물렁범'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('STAGE 8 ·'), findsNothing);
+      await tester.tap(dialogExit);
+      await tester.pumpAndSettle();
+      expect(find.text('arcade map'), findsOneWidget);
+      expect(find.text('home'), findsNothing);
+    });
+
+    testWidgets('a bot outside the arcade keeps "AI" and 게임 나가기', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(find.text('MATCH FOUND'), findsOneWidget);
+      expect(find.text('게임 나가기'), findsOneWidget);
+      expect(find.text('AI'), findsOneWidget);
+      expect(find.textContaining('AI LV'), findsNothing);
     });
   });
 }

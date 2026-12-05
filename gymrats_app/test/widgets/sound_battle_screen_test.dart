@@ -11,6 +11,8 @@ import 'package:gymrats_app/services/pose/setup_checker.dart';
 import 'package:gymrats_app/theme/app_theme.dart';
 import 'package:gymrats_app/viewmodels/battle_viewmodel.dart';
 import 'package:gymrats_app/viewmodels/rep_counter_viewmodel.dart';
+import 'package:gymrats_app/widgets/battle_camera_view.dart'
+    show BattleGuideOverlay;
 
 import '../support/audio_fakes.dart';
 import '../support/fakes.dart';
@@ -32,11 +34,11 @@ void main() {
   late FakePoseEstimator estimator;
   late CadencedRepJudge judge;
   late Duration now;
+  late Size pushUpCrop;
   bool receivedPose = false;
 
   FakeBackgroundMusic music() => sound.music as FakeBackgroundMusic;
   FakeSoundEffects effects() => sound.effects as FakeSoundEffects;
-  FakeVoiceGuidance voice() => sound.voice as FakeVoiceGuidance;
 
   Future<void> pass(WidgetTester tester, int ms) async {
     for (var left = ms; left > 0; left -= 50) {
@@ -51,14 +53,14 @@ void main() {
     judge.holdVerdicts = true;
     while (receivedPose && target - now > const Duration(milliseconds: 500)) {
       now += const Duration(milliseconds: 500);
-      estimator.frames.add(standingFrame());
+      estimator.frames.add(alignedPushUpSetupFrame(crop: pushUpCrop));
       camera.emit();
       await tester.pump();
     }
     judge.holdVerdicts = false;
     now = target;
     receivedPose = true;
-    estimator.frames.add(standingFrame());
+    estimator.frames.add(alignedPushUpSetupFrame(crop: pushUpCrop));
     camera.emit();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 10));
@@ -108,10 +110,14 @@ void main() {
       ),
     );
     await pass(tester, 400);
+    final guide = tester.widget<BattleGuideOverlay>(
+      find.byType(BattleGuideOverlay),
+    );
+    pushUpCrop = Size(guide.share.width, guide.share.height);
   }
 
   testWidgets('setup music through the setup and 3-2-1, then the battle '
-      'music; my counted rep hits; no voice at all; leaving frees the '
+      'music; my counted rep hits; leaving frees the '
       'effects', (tester) async {
     await open(tester);
     expect(effects().prepares, 1);
@@ -132,7 +138,6 @@ void main() {
     await frame(tester, 6);
     await pass(tester, 500);
     expect(effects().played, contains(SoundEffect.good));
-    expect(voice().said, isEmpty, reason: 'the battle has no voice');
 
     await tester.pumpWidget(const SizedBox());
     expect(effects().releases, 1);

@@ -38,8 +38,9 @@ class BotOpponent implements OpponentSource {
   /// Every planned rep falls inside this.
   final Duration roundLength;
 
-  /// How many reps it makes, and how well.
-  final BotDifficulty difficulty;
+  /// How many reps it makes, and how well: a [BotDifficulty] or an arcade
+  /// AI level.
+  final BotPace difficulty;
 
   /// The pass depth of the exercise the bot plays. Its reps go that many times
   /// as deep, so they get the same grades in every exercise.
@@ -105,7 +106,7 @@ class BotOpponent implements OpponentSource {
     math.Random random,
     Duration roundLength, {
     double passDepth = _pushUpPassDepth,
-    BotDifficulty difficulty = BotDifficulty.expert,
+    BotPace difficulty = BotDifficulty.expert,
   }) {
     // Exactly 1 at the default, so push-up depths stay exactly as they are.
     final depthScale = passDepth / _pushUpPassDepth;
@@ -122,6 +123,14 @@ class BotOpponent implements OpponentSource {
     final slots = List.generate(count, (i) => i)..shuffle(random);
     final rejected = slots.take(rejectedCount).toSet();
     final span = (roundLength - _startDelay - _endMargin).inMicroseconds;
+    // Simulated misses have no observed movement to score as a knee rep.
+    final missReasons = RejectReason.forExercise(ExerciseType.pushUp)
+        .map(
+          (reason) => reason == RejectReason.kneesDown
+              ? RejectReason.insufficientDepth
+              : reason,
+        )
+        .toList();
     final plan = <RepEvent>[];
     for (var i = 0; i < count; i++) {
       // Where the slot lies in the round, from 0 to 1.
@@ -132,9 +141,7 @@ class BotOpponent implements OpponentSource {
       final gap = span / count * ((1 - _slowdown) + 2 * _slowdown * slot);
       final jitter = (random.nextDouble() * 2 - 1) * _jitter * gap;
       final reason = rejected.contains(i)
-          ? RejectReason.forExercise(ExerciseType.pushUp)[random.nextInt(
-              RejectReason.forExercise(ExerciseType.pushUp).length,
-            )]
+          ? missReasons[random.nextInt(missReasons.length)]
           : null;
       var at =
           _startDelay +

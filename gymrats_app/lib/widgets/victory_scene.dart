@@ -2,14 +2,22 @@ import 'dart:math' as math;
 import 'dart:ui' show Color, Offset, RRect, Radius, Rect, Size, lerpDouble;
 
 import '../models/battle_result.dart';
+import '../models/character_idle_motion.dart';
+import '../models/character_rig.dart';
 import '../models/game_score.dart';
 import '../models/match_record.dart';
+import 'battle_fx_motion.dart' show BattlePose;
+import 'battle_stage_model.dart' show BattleSide;
+import 'character_idle_rig.dart';
 import 'character_motion.dart';
+import 'victory_defeat.dart';
 import 'victory_motion.dart';
 
 /// How the battle ended for me, as the victory scene shows it: a win by KO,
 /// by time or because the opponent left gets the cut-in with its band
-/// (spec 1 and 4); a loss or a draw the frustration (spec 6).
+/// (spec 1 and 4); a loss the red cut-in with the frustration, a draw the
+/// lime and pink one with the two characters in guard (A7,
+/// [VictoryDefeat]).
 enum VictoryResult {
   koWin('ko'),
   timeWin('time'),
@@ -19,8 +27,9 @@ enum VictoryResult {
 
   const VictoryResult(this.bandKey);
 
-  /// The key of the band's words in the rig (`band.text`); null when the
-  /// scene has no band.
+  /// The key of the band's words in the rig (`band.text`): a win's. Null for
+  /// a loss and a draw, whose bands (패배, 무승부) are A7's
+  /// ([VictoryDefeat.loseWords], [VictoryDefeat.drawWords]).
   final String? bandKey;
 
   bool get isWin => bandKey != null;
@@ -174,7 +183,8 @@ class VictorySceneValues {
 
   final double winEndMs;
 
-  /// A frustration's end by character id.
+  /// A frustration's end by character id: the W5 loss's end. A7's loss and
+  /// draw end at [VictoryDefeat.endMs] instead.
   final Map<String, double> loseEndMs;
 
   final VictoryBandValues band;
@@ -239,7 +249,7 @@ class VictoryPanelValues {
 
 /// The stand under the seated character (spec 2): [rect] on the design's
 /// screen, corners [radius], an ink edge [border] inside; lime for a win,
-/// white for a loss or a draw.
+/// white for a loss (a draw's is half lime and half pink, A7).
 class VictoryStandValues {
   const VictoryStandValues({
     required this.rect,
@@ -308,9 +318,9 @@ class VictoryConfettoValues {
   final Color color;
 }
 
-/// The times of the win's and the loss's formulas (spec 3 and 6, written
-/// out in the rig's `scene.win` and `scene.lose`), in ms from the moment
-/// the report opens.
+/// The times of the win's formulas (spec 3, written out in the rig's
+/// `scene.win`), in ms from the moment the report opens. A loss's and a
+/// draw's are A7's, in [VictoryDefeat].
 abstract final class VictoryTimes {
   /// The panel sweeps in from the left over 0 to [wipeMs]; its edge leans
   /// [wipeLean] either way and ends [wipeLean] * 2 past the right side.
@@ -360,10 +370,19 @@ abstract final class VictoryTimes {
   static const standFromMs = 1900.0;
   static const standMs = 200.0;
 
-  /// A loss's white stand opens over [loseStandMs]; the character shows
-  /// within [loseFadeMs].
-  static const loseStandMs = 200.0;
-  static const loseFadeMs = 150.0;
+  /// The rank ladder's hold (A15, the design `SpScene` E): with a ladder to
+  /// play, the big moment is held [holdMs] longer from when the way out was
+  /// due ([outFromMs] for a win, `VictoryDefeat.outFromMs` for a loss and a
+  /// draw), and the way-out formulas run [holdMs] later
+  /// ([VictoryScene.heldTime]).
+  static const holdMs = 1200.0;
+
+  /// Meanwhile the band makes room for the ladder: from [bandLiftFromMs]
+  /// over [bandLiftMs] it rises [bandLift] and shrinks by [bandShrink].
+  static const bandLiftFromMs = 880.0;
+  static const bandLiftMs = 240.0;
+  static const bandLift = 124.0;
+  static const bandShrink = 0.28;
 }
 
 /// Where the scene is on a real screen: the overlay's [size] and the
@@ -406,13 +425,16 @@ class VictoryLayout {
 }
 
 /// The victory scene of one result and one character on one layout: what
-/// each layer shows at a time (spec 3 and 6), and the end look (spec 8).
+/// each layer shows at a time (spec 3 and 6; a loss and a draw in
+/// [VictoryDefeatScene]), and the end look (spec 8).
 class VictoryScene {
   VictoryScene({
     required this.rig,
     required this.character,
     required this.result,
     required this.layout,
+    this.opponentId = CharacterRig.defaultId,
+    this.hold = false,
   });
 
   final VictoryRig rig;
@@ -420,28 +442,64 @@ class VictoryScene {
   final VictoryResult result;
   final VictoryLayout layout;
 
+  /// The opponent's character in a draw, drawn as the battle stage draws
+  /// it (a `CharacterRig` id; an unknown one draws the default).
+  final String opponentId;
+
+  /// Whether the big moment is held for the rank ladder (A15,
+  /// [VictoryTimes.holdMs]); without it the scene is W5's and A7's.
+  final bool hold;
+
   VictorySceneValues get _values => rig.scene;
 
-  /// When it ends: 2100 ms for a win, the frustration's length for a loss
-  /// or a draw (760; 물렁범 820).
-  double get endMs => endMsOf(rig, character, result);
+  /// When it ends: 2100 ms for a win, 2000 ms for a loss or a draw; 1.2 s
+  /// later with [hold].
+  double get endMs => endMsOf(rig, result, hold: hold);
 
   /// [endMs] without a layout.
   static double endMsOf(
     VictoryRig rig,
-    VictoryCharacter character,
-    VictoryResult result,
-  ) => result.isWin
-      ? rig.scene.winEndMs
-      : rig.scene.loseEndMs[character.id] ?? character.frustrate.motion.durMs;
+    VictoryResult result, {
+    bool hold = false,
+  }) =>
+      (result.isWin ? rig.scene.winEndMs : VictoryDefeat.endMs) +
+      (hold ? VictoryTimes.holdMs : 0);
 
-  /// The scene [tMs] ms after the report opened. A win shows its end look
-  /// from [endMs] on; a loss's frustration stops by itself in its end pose.
-  VictoryFrame at(double tMs) => result.isWin ? _win(tMs) : _lose(tMs);
+  /// How long the big moment is held: [VictoryTimes.holdMs] with [hold].
+  double get holdMs => hold ? VictoryTimes.holdMs : 0;
+
+  /// When the way out starts: 1600 ms for a win, 1500 ms for a loss or a
+  /// draw, [holdMs] later.
+  double get outFromMs =>
+      (result.isWin ? VictoryTimes.outFromMs : VictoryDefeat.outFromMs) +
+      holdMs;
+
+  /// The time the way-out formulas read at [t] (the design's `bt`): [t]
+  /// until the way out was due, that time through the hold, then [t] less
+  /// the hold. The coming in, the band's slide and sag, the rain, the
+  /// confetti's flight and the motions' clocks read [t] itself. Without
+  /// [hold] it is [t].
+  double heldTime(double t) {
+    final due = outFromMs - holdMs;
+    if (t < due) return t;
+    return t < outFromMs ? due : t - holdMs;
+  }
+
+  /// How far the band has risen and shrunk for the ladder at [t], 0 to 1;
+  /// 0 without [hold].
+  double bandLiftAt(double t) => hold
+      ? _eio((t - VictoryTimes.bandLiftFromMs) / VictoryTimes.bandLiftMs)
+      : 0;
+
+  /// The scene [tMs] ms after the report opened; its end look from [endMs]
+  /// on.
+  VictoryFrame at(double tMs) => result.isWin ? _win(tMs) : defeatAt(tMs);
 
   /// The end look: the stand and the end pose on the seat, nothing else
   /// (after the scene, after a tap, with reduced motion, for a past report).
+  /// A draw's is my character in guard ([VictoryDefeatScene.drawEnd]).
   VictoryFrame get end {
+    if (result == VictoryResult.draw) return drawEnd;
     final motion = result.isWin ? character.celebrate : character.frustrate;
     return VictoryFrame(
       stand: _stand(1),
@@ -460,37 +518,23 @@ class VictoryScene {
   }
 
   VictoryFrame _win(double t) {
-    if (t >= _values.winEndMs) return end;
+    if (t >= endMs) return end;
+    final b = heldTime(t);
     return VictoryFrame(
-      panel: _panel(t),
-      band: _band(t),
-      stand: t >= VictoryTimes.standFromMs
-          ? _stand(_eo((t - VictoryTimes.standFromMs) / VictoryTimes.standMs))
+      panel: _panel(t, b),
+      band: _band(t, b),
+      stand: b >= VictoryTimes.standFromMs
+          ? _stand(_eo((b - VictoryTimes.standFromMs) / VictoryTimes.standMs))
           : null,
-      figure: _celebrating(t),
-      confetti: t >= VictoryTimes.confettiFromMs ? _confetti(t) : const [],
+      figure: _celebrating(t, b),
+      confetti: t >= VictoryTimes.confettiFromMs ? _confetti(t, b) : const [],
     );
   }
 
-  VictoryFrame _lose(double t) {
-    final rounded = t.roundToDouble();
-    return VictoryFrame(
-      stand: _stand(_eo(t / VictoryTimes.loseStandMs)),
-      figure: VictoryFigure(
-        foot: layout.nearSeat(_values.seatFoot),
-        scale: _values.seatScale,
-        opacity: _clamp(t / VictoryTimes.loseFadeMs),
-        motion: VictoryMotionKind.frustrate,
-        timeMs: rounded,
-        endBlend: 0,
-        frame: character.frustrate.frameAt(rounded),
-      ),
-    );
-  }
-
-  VictoryPanel _panel(double t) {
+  /// The panel at [t], [b] its way-out time ([heldTime]).
+  VictoryPanel _panel(double t, double b) {
     final size = layout.size;
-    if (t < VictoryTimes.outFromMs) {
+    if (b < VictoryTimes.outFromMs) {
       const lean = VictoryTimes.wipeLean;
       final x = (size.width + lean * 2) * _eo(t / VictoryTimes.wipeMs);
       return VictoryWipe(
@@ -503,7 +547,7 @@ class VictoryScene {
         ],
       );
     }
-    final e = _eio((t - VictoryTimes.outFromMs) / VictoryTimes.panelShrinkMs);
+    final e = _eio((b - VictoryTimes.outFromMs) / VictoryTimes.panelShrinkMs);
     final last = layout.rectNearSeat(_values.panel.seatRect);
     return VictoryShrink(
       e: e,
@@ -514,27 +558,30 @@ class VictoryScene {
       radius: _values.panel.seatRadius * e,
       opacity:
           1 -
-          _clamp((t - VictoryTimes.panelFadeFromMs) / VictoryTimes.panelFadeMs),
+          _clamp((b - VictoryTimes.panelFadeFromMs) / VictoryTimes.panelFadeMs),
     );
   }
 
-  VictoryBand? _band(double t) {
+  VictoryBand? _band(double t, double b) {
     if (t < VictoryTimes.bandFromMs ||
-        t >= VictoryTimes.outFromMs + VictoryTimes.bandOutMs) {
+        b >= VictoryTimes.outFromMs + VictoryTimes.bandOutMs) {
       return null;
     }
-    final out = _clamp((t - VictoryTimes.outFromMs) / VictoryTimes.bandOutMs);
+    final out = _clamp((b - VictoryTimes.outFromMs) / VictoryTimes.bandOutMs);
+    final lift = bandLiftAt(t);
     return VictoryBand(
       text: _values.band.text[result.bandKey]!,
       dx:
           VictoryTimes.bandSlide *
           (1 - _eo((t - VictoryTimes.bandFromMs) / VictoryTimes.bandInMs)),
-      dy: -VictoryTimes.bandRise * out,
+      dy: -VictoryTimes.bandRise * out - VictoryTimes.bandLift * lift,
+      rotDeg: _values.band.rotateDeg,
       opacity: 1 - out,
+      scale: 1 - VictoryTimes.bandShrink * lift,
     );
   }
 
-  VictoryFigure? _celebrating(double t) {
+  VictoryFigure? _celebrating(double t, double b) {
     if (t < VictoryTimes.riseFromMs) return null;
     final bigFoot = layout.fromDesign(
       Offset(character.bigFootX, _values.bigFootY),
@@ -559,7 +606,8 @@ class VictoryScene {
       );
     }
     final time = (t - VictoryTimes.celebrateFromMs).roundToDouble();
-    if (t < VictoryTimes.outFromMs) {
+    // Big until the way out, held or not.
+    if (t < outFromMs) {
       return VictoryFigure(
         foot: bigFoot,
         scale: bigScale,
@@ -570,9 +618,9 @@ class VictoryScene {
         frame: motion.frameAt(time),
       );
     }
-    final e = _eio((t - VictoryTimes.outFromMs) / VictoryTimes.seatMs);
+    final e = _eio((b - VictoryTimes.outFromMs) / VictoryTimes.seatMs);
     final endBlend = _eio(
-      (t - VictoryTimes.outFromMs) / VictoryTimes.endBlendMs,
+      (b - VictoryTimes.outFromMs) / VictoryTimes.endBlendMs,
     );
     return VictoryFigure(
       foot: Offset.lerp(bigFoot, layout.nearSeat(_values.seatFoot), e)!,
@@ -585,13 +633,13 @@ class VictoryScene {
     );
   }
 
-  List<VictoryConfetto> _confetti(double t) {
+  List<VictoryConfetto> _confetti(double t, double b) {
     final values = _values.confetti;
     final tc = t - VictoryTimes.confettiFromMs;
     final fade =
         1 -
         _clamp(
-          (t - VictoryTimes.confettiFadeFromMs) / VictoryTimes.confettiFadeMs,
+          (b - VictoryTimes.confettiFadeFromMs) / VictoryTimes.confettiFadeMs,
         );
     final gone =
         layout.size.height +
@@ -628,27 +676,48 @@ class VictoryScene {
 class VictoryFrame {
   const VictoryFrame({
     this.panel,
+    this.rain = const [],
     this.band,
     this.stand,
     this.figure,
+    this.fighters = const [],
+    this.spark,
+    this.shake = 0,
     this.confetti = const [],
   });
 
   final VictoryPanel? panel;
+
+  /// A loss's rain on the red panel, inside the panel's shape.
+  final List<VictoryRaindrop> rain;
   final VictoryBand? band;
   final VictoryStand? stand;
+
+  /// My character in a motion: celebrating (a win) or frustrating (a loss).
   final VictoryFigure? figure;
+
+  /// The characters as the battle stage draws them (a draw), in drawing
+  /// order: the opponent, then mine.
+  final List<VictoryFighter> fighters;
+
+  /// The spark where a draw's fists meet.
+  final VictorySpark? spark;
+
+  /// How far the characters' layer (figure, fighters, spark) is moved
+  /// across, in the design's points.
+  final double shake;
   final List<VictoryConfetto> confetti;
 }
 
-/// The lime panel's shape on the screen, at [opacity].
+/// A panel's shape on the screen, at [opacity].
 sealed class VictoryPanel {
   const VictoryPanel({required this.opacity});
 
   final double opacity;
 }
 
-/// The panel sweeping in: the polygon left of a leaning edge at [x].
+/// The win's lime panel sweeping in: the polygon left of a leaning edge at
+/// [x].
 class VictoryWipe extends VictoryPanel {
   const VictoryWipe({required this.x, required this.polygon})
     : super(opacity: 1);
@@ -657,8 +726,28 @@ class VictoryWipe extends VictoryPanel {
   final List<Offset> polygon;
 }
 
+/// A loss's red panel with its rain: the [polygon] above a leaning edge
+/// while it comes down, the whole screen when [polygon] is null.
+class VictoryShutter extends VictoryPanel {
+  const VictoryShutter({this.polygon}) : super(opacity: 1);
+
+  final List<Offset>? polygon;
+}
+
+/// A draw's two halves: the [lime] polygon on the left, the [pink] one on
+/// the right, and the ink [seam] between them once they meet.
+class VictorySplit extends VictoryPanel {
+  const VictorySplit({required this.lime, required this.pink, this.seam})
+    : super(opacity: 1);
+
+  final List<Offset> lime;
+  final List<Offset> pink;
+  final ({Offset top, Offset bottom})? seam;
+}
+
 /// The panel shrinking into the seat: the screen less these insets, with
-/// round corners; [e] is how far (0 to 1).
+/// round corners; [e] is how far (0 to 1). It shows [inner] inside: the
+/// win's lime panel when null.
 class VictoryShrink extends VictoryPanel {
   const VictoryShrink({
     required this.e,
@@ -668,6 +757,7 @@ class VictoryShrink extends VictoryPanel {
     required this.left,
     required this.radius,
     required super.opacity,
+    this.inner,
   });
 
   final double e;
@@ -676,6 +766,10 @@ class VictoryShrink extends VictoryPanel {
   final double bottom;
   final double left;
   final double radius;
+
+  /// The panel inside the shrinking shape, its whole look at the end of
+  /// coming in: a loss's [VictoryShutter], a draw's [VictorySplit].
+  final VictoryPanel? inner;
 
   /// The panel on a screen of [size].
   RRect rectIn(Size size) => RRect.fromLTRBR(
@@ -688,44 +782,57 @@ class VictoryShrink extends VictoryPanel {
 }
 
 /// The band's words and where it is: moved ([dx], [dy]) from its place, in
-/// the design's points.
+/// the design's points, [scale] times its size, and turned [rotDeg].
 class VictoryBand {
   const VictoryBand({
     required this.text,
     required this.dx,
     required this.dy,
+    required this.rotDeg,
     required this.opacity,
+    this.scale = 1,
   });
 
   final String text;
   final double dx;
   final double dy;
+  final double rotDeg;
   final double opacity;
+
+  /// How large it is about its middle: smaller while it makes room for the
+  /// rank ladder (A15), else 1.
+  final double scale;
 }
 
-/// The stand on the screen, opened [scaleX] of its width about its middle.
+/// The stand on the screen, opened [scaleX] of its width about its middle:
+/// [color], or [color] on its left half and [rightColor] on its right.
 class VictoryStand {
   const VictoryStand({
     required this.rect,
     required this.color,
+    this.rightColor,
     required this.scaleX,
     required this.opacity,
   });
 
   final Rect rect;
   final Color color;
+  final Color? rightColor;
   final double scaleX;
   final double opacity;
 }
 
 /// The character on the screen: its feet (70, 150 of its box) at [foot],
-/// [scale] times its size, in [frame]. [timeMs] is the motion's clock and
-/// [endBlend] how far it has blended into its end pose; a still picture
-/// (the end look) has no clock.
+/// [scale] times its size (and [stretchX] by [stretchY] more, a landing's
+/// squash), in [frame]. [timeMs] is the motion's clock and [endBlend] how
+/// far it has blended into its end pose; a still picture (the end look) has
+/// no clock.
 class VictoryFigure {
   const VictoryFigure({
     required this.foot,
     required this.scale,
+    this.stretchX = 1,
+    this.stretchY = 1,
     required this.opacity,
     required this.motion,
     required this.timeMs,
@@ -735,6 +842,8 @@ class VictoryFigure {
 
   final Offset foot;
   final double scale;
+  final double stretchX;
+  final double stretchY;
   final double opacity;
   final VictoryMotionKind motion;
   final double? timeMs;
@@ -742,6 +851,62 @@ class VictoryFigure {
   final CharacterMotionFrame frame;
 
   bool get still => timeMs == null;
+}
+
+/// A character as the battle stage draws it (W3): [characterId] in [pose]
+/// and [side]'s team color, its feet (70, 150 of its box) at [foot], [scale]
+/// times its size, facing left when [mirrored], moved about its feet by
+/// [idle] (the stage's idle motion), or in the idle pose moving its parts
+/// by [parts] (A18: the stage motion of the parts).
+class VictoryFighter {
+  const VictoryFighter({
+    required this.characterId,
+    required this.side,
+    required this.pose,
+    required this.foot,
+    required this.scale,
+    required this.mirrored,
+    required this.opacity,
+    required this.idle,
+    this.parts,
+  });
+
+  final String characterId;
+  final BattleSide side;
+  final BattlePose pose;
+  final Offset foot;
+  final double scale;
+  final bool mirrored;
+  final double opacity;
+  final IdleSample idle;
+
+  /// The frame of the character's idle motion of its parts, drawn in the
+  /// idle pose; null draws the rig's pose.
+  final CharacterIdlePose? parts;
+}
+
+/// The spark of a draw's fists at [center] (the design's points), turned
+/// [rotDeg] and [scale] times its size.
+class VictorySpark {
+  const VictorySpark({
+    required this.center,
+    required this.rotDeg,
+    required this.scale,
+    required this.opacity,
+  });
+
+  final Offset center;
+  final double rotDeg;
+  final double scale;
+  final double opacity;
+}
+
+/// One streak of a loss's rain: its unturned top left in the design's
+/// points ([VictoryDefeat] has its size and turn).
+class VictoryRaindrop {
+  const VictoryRaindrop({required this.topLeft});
+
+  final Offset topLeft;
 }
 
 /// One piece of confetti: its unturned top left in the design's points,

@@ -20,6 +20,7 @@ import 'package:gymrats_app/widgets/battle_reject_sign.dart';
 import 'package:gymrats_app/widgets/battle_stage.dart';
 import 'package:gymrats_app/widgets/battle_stage_model.dart';
 import 'package:gymrats_app/widgets/character_figure.dart';
+import 'package:gymrats_app/widgets/character_idle_rig.dart';
 import 'package:gymrats_app/widgets/pose_camera_view.dart';
 
 import 'battle_test_support.dart';
@@ -97,6 +98,8 @@ Future<void> _pump(
   double? setupProgress,
   Widget? camera,
   BattleCharacters? characters,
+  Widget? scenery,
+  int? round,
 }) async {
   // The test's screen is the phone's.
   await tester.binding.setSurfaceSize(size);
@@ -137,6 +140,8 @@ Future<void> _pump(
             onSwitchCamera: onSwitchCamera,
             setupProgress: setupProgress,
             characters: characters,
+            scenery: scenery,
+            round: round,
           ),
         ),
       ),
@@ -344,13 +349,20 @@ void main() {
       // the characters' motions stay.
       await _pump(tester, controller, _state(me: 10), characters: characters);
       await _wait(tester, 100);
-      // The clock started at 0 with the first frame.
-      final hop = 6 * math.sin(math.pi * 100 / 460).abs();
-      final late = 6 * math.sin(math.pi * 330 / 460).abs();
-      expect(_frame(tester).me.footY, closeTo(BattleFx.groundY - hop, 1e-6));
+      // The clock started at 0 with the first frame. 그루 moves its parts
+      // by its stage motion (A18), standing on its feet.
+      final kangaroo = CharacterIdleRig.standard.motionOf(
+        'kangaroo',
+        IdleKind.stage,
+      )!;
+      List<double> torso(CharacterIdlePose pose) => [
+        for (final move in pose.pose.transform('torso')) ...move.values,
+      ];
+      expect(_frame(tester).me.footY, BattleFx.groundY);
+      expect(torso(_frame(tester).me.idle!), torso(kangaroo.frameAt(100)));
       expect(
-        _frame(tester).opponent.footY,
-        closeTo(BattleFx.groundY - late, 1e-6),
+        torso(_frame(tester).opponent.idle!),
+        torso(kangaroo.frameAt(330)),
       );
       controller.rep(_myGood);
       await _wait(tester, 100);
@@ -2158,6 +2170,40 @@ void main() {
       await _wait(tester, 100);
       expect(cues, ['knockout me excellent']);
       expect(said, ['내 점수 100점, 유효 0회', 'K.O. 이겼어요']);
+    });
+  });
+  group('BattleArena, in the arcade (P16 spec 6 and 7)', () {
+    testWidgets('hands the floor picture to the backdrop and the round to '
+        'the stage', (tester) async {
+      const picture = ColoredBox(color: AppColors.opponent);
+      await _pump(
+        tester,
+        BattleStageController(),
+        _state(),
+        scenery: picture,
+        round: 1,
+      );
+      expect(
+        tester
+            .widget<BattleStageBackdrop>(find.byType(BattleStageBackdrop))
+            .scenery,
+        same(picture),
+      );
+      expect(tester.widget<BattleStage>(find.byType(BattleStage)).round, 1);
+    });
+
+    testWidgets('without them, as online, neither is there', (tester) async {
+      await _pump(tester, BattleStageController(), _state());
+      expect(
+        tester
+            .widget<BattleStageBackdrop>(find.byType(BattleStageBackdrop))
+            .scenery,
+        isNull,
+      );
+      expect(
+        tester.widget<BattleStage>(find.byType(BattleStage)).round,
+        isNull,
+      );
     });
   });
 }

@@ -148,7 +148,7 @@ void main() {
     await open(tester);
     expect(find.text('PLAY / AI 1V1'), findsOneWidget);
     expect(find.text('RepBot과 겨룰 종목과 난이도를 골라요'), findsOneWidget);
-    for (final text in ['종목', 'EXERCISE', '난이도', 'LEVEL', '푸쉬업', '스쿼트']) {
+    for (final text in ['종목', 'EXERCISE', '난이도', 'LEVEL', '푸시업', '스쿼트']) {
       expect(find.text(text), findsOneWidget);
     }
     for (final level in BotDifficulty.values) {
@@ -185,12 +185,12 @@ void main() {
 
   testWidgets('starts at push-ups against 중수, as designed', (tester) async {
     await open(tester);
-    expect(chosen(tester, '푸쉬업'), isTrue);
+    expect(chosen(tester, '푸시업'), isTrue);
     expect(chosen(tester, '스쿼트'), isFalse);
     expect(chosen(tester, '중수'), isTrue);
     expect(chosen(tester, '초보'), isFalse);
     expect(chosen(tester, '고수'), isFalse);
-    expect(find.text('푸쉬업 · RepBot 중수 · 30초 대결'), findsOneWidget);
+    expect(find.text('푸시업 · RepBot 중수 · 30초 대결'), findsOneWidget);
     // Only the chosen exercise carries the check.
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
   });
@@ -223,7 +223,7 @@ void main() {
     await tester.tap(find.text('고수'));
     await tester.pump();
     expect(chosen(tester, '스쿼트'), isTrue);
-    expect(chosen(tester, '푸쉬업'), isFalse);
+    expect(chosen(tester, '푸시업'), isFalse);
     expect(chosen(tester, '고수'), isTrue);
     expect(chosen(tester, '중수'), isFalse);
     expect(find.text('스쿼트 · RepBot 고수 · 30초 대결'), findsOneWidget);
@@ -297,9 +297,9 @@ void main() {
     final semantics = tester.ensureSemantics();
     await open(tester);
     expect(
-      tester.getSemantics(find.bySemanticsLabel('푸쉬업, 최고 240점')),
+      tester.getSemantics(find.bySemanticsLabel('푸시업, 최고 240점')),
       matchesSemantics(
-        label: '푸쉬업, 최고 240점',
+        label: '푸시업, 최고 240점',
         isButton: true,
         hasSelectedState: true,
         isSelected: true,
@@ -424,7 +424,7 @@ void main() {
         tester.getSize(find.byKey(const ValueKey('goal-row-face'))),
         const Size(46, 46),
       );
-      await tester.tap(optionOf('푸쉬업'));
+      await tester.tap(optionOf('푸시업'));
       await tester.pump();
       expect(rowLabel, findsNothing);
     });
@@ -437,7 +437,7 @@ void main() {
       expect(find.text('스쿼트 · RepBot 중수 · 30초 대결 · 미션 20회'), findsOneWidget);
       vm.chooseBotExercise(ExerciseType.pushUp);
       await tester.pump();
-      expect(find.text('푸쉬업 · RepBot 중수 · 30초 대결'), findsOneWidget);
+      expect(find.text('푸시업 · RepBot 중수 · 30초 대결'), findsOneWidget);
     });
 
     test('the summary words of each kind', () {
@@ -767,8 +767,8 @@ void main() {
           '스쿼트 20회 인정받기',
           const FakeViewPadding(top: 24, bottom: 24),
         );
-        final card = tester.getRect(optionOf('푸쉬업'));
-        final name = tester.getRect(find.text('푸쉬업'));
+        final card = tester.getRect(optionOf('푸시업'));
+        final name = tester.getRect(find.text('푸시업'));
         // 12 under the name, as above the drawing.
         expect(card.bottom, closeTo(name.bottom + 12, 1));
         expect(card.height, lessThan(100));

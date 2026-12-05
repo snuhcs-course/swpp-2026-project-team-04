@@ -40,7 +40,7 @@ FeedbackGoal _goal(
   ExerciseType exercise, {
   GoalKind kind = GoalKind.reps,
   int target = 22,
-  String title = '푸쉬업 22회 인정받기',
+  String title = '푸시업 22회 인정받기',
   String characterId = 'kangaroo',
 }) => FeedbackGoal(
   exercise: exercise,
@@ -86,6 +86,8 @@ void main() {
     GoalStore? goals,
     AuthViewModel? auth,
     bool settle = true,
+    String? subtitle = '온라인 1v1 · 30초',
+    VoidCallback? onRankings,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -100,8 +102,9 @@ void main() {
             onPressed: () async {
               answer = await showExerciseSheet(
                 context,
-                subtitle: '온라인 1v1 · 30초',
+                subtitle: subtitle,
                 profile: profile,
+                onRankings: onRankings,
               );
               answered = true;
             },
@@ -139,7 +142,7 @@ void main() {
     await open(tester);
     expect(find.text('어떤 종목으로 붙을까요?'), findsOneWidget);
     expect(find.text('온라인 1v1 · 30초'), findsOneWidget);
-    expect(find.text('푸쉬업'), findsOneWidget);
+    expect(find.text('푸시업'), findsOneWidget);
     expect(find.text('스쿼트'), findsOneWidget);
     final drawings = tester
         .widgetList<ExercisePictogram>(find.byType(ExercisePictogram))
@@ -153,14 +156,14 @@ void main() {
     expect(left.size, right.size);
     // Each card reads from the drawing down.
     final drawing = tester.getRect(find.byType(ExercisePictogram).first);
-    final name = tester.getRect(find.text('푸쉬업'));
+    final name = tester.getRect(find.text('푸시업'));
     final best = tester.getRect(find.text('개인 최고 —').first);
     expect(drawing.bottom, lessThanOrEqualTo(name.top));
     expect(name.bottom, lessThanOrEqualTo(best.top));
   });
 
   for (final (name, exercise) in const [
-    ('푸쉬업', ExerciseType.pushUp),
+    ('푸시업', ExerciseType.pushUp),
     ('스쿼트', ExerciseType.squat),
   ]) {
     testWidgets('tapping $name closes the sheet with it', (tester) async {
@@ -199,6 +202,82 @@ void main() {
     expect(answer, isNull);
   });
 
+  group('the weekly rankings row (P11)', () {
+    testWidgets('without a line the cards come up under the question', (
+      tester,
+    ) async {
+      await open(tester, subtitle: null);
+      expect(find.text('온라인 1v1 · 30초'), findsNothing);
+      final question = tester.getBottomLeft(find.text('어떤 종목으로 붙을까요?'));
+      final card = tester.getTopLeft(
+        find.ancestor(of: find.text('푸시업'), matching: find.byType(Card)),
+      );
+      expect(card.dy - question.dy, AppSpacing.s16);
+    });
+
+    testWidgets('the line shows when one is given', (tester) async {
+      await open(tester);
+      expect(find.text('온라인 1v1 · 30초'), findsOneWidget);
+    });
+
+    testWidgets('shows only with somewhere to open', (tester) async {
+      await open(tester);
+      expect(find.byType(WeeklyRankingsRow), findsNothing);
+    });
+
+    testWidgets('sits under the cards with its podium and opens the rankings', (
+      tester,
+    ) async {
+      var opened = 0;
+      await open(tester, subtitle: null, onRankings: () => opened++);
+      final row = find.byType(WeeklyRankingsRow);
+      expect(row, findsOneWidget);
+      expect(
+        find.descendant(of: row, matching: find.byType(RankingPodiumIcon)),
+        findsOneWidget,
+      );
+      expect(find.text('이번 주 전체·친구 순위 보기'), findsOneWidget);
+      final cards = tester.getBottomLeft(
+        find.ancestor(of: find.text('푸시업'), matching: find.byType(Card)),
+      );
+      expect(tester.getTopLeft(row).dy, greaterThan(cards.dy));
+      // As wide as both cards together.
+      expect(
+        tester.getSize(row).width,
+        closeTo(tester.getSize(find.byType(IntrinsicHeight)).width, 0.5),
+      );
+
+      await tester.tap(find.text('주간 랭킹'));
+      await tester.pumpAndSettle();
+      expect(opened, 1);
+      // The sheet stays open, still asking.
+      expect(answered, isFalse);
+    });
+
+    testWidgets('reads as one button to a screen reader', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, subtitle: null, onRankings: () {});
+      expect(
+        find.bySemanticsLabel('주간 랭킹, 이번 주 전체와 친구 순위'),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('fits a small phone with a large text size', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(
+        tester,
+        size: const Size(320, 640),
+        subtitle: null,
+        onRankings: () {},
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byType(WeeklyRankingsRow), findsOneWidget);
+    });
+  });
+
   group('the personal best', () {
     testWidgets('each exercise shows its own', (tester) async {
       await open(
@@ -215,7 +294,7 @@ void main() {
         of: find.ancestor(of: find.text(name), matching: find.byType(Card)),
         matching: find.text(text),
       );
-      expect(inCardOf('푸쉬업', '개인 최고 150점'), findsOneWidget);
+      expect(inCardOf('푸시업', '개인 최고 150점'), findsOneWidget);
       expect(inCardOf('스쿼트', '개인 최고 9회'), findsOneWidget);
     });
 
@@ -515,7 +594,7 @@ void main() {
 
     /// The cards' fade while the goals are read.
     Opacity around() => current.widget<Opacity>(
-      find.ancestor(of: find.text('푸쉬업'), matching: find.byType(Opacity)).first,
+      find.ancestor(of: find.text('푸시업'), matching: find.byType(Opacity)).first,
     );
     Finder cardOf(String name) =>
         find.ancestor(of: find.text(name), matching: find.byType(Card)).first;
@@ -537,7 +616,7 @@ void main() {
       expect(sticking.right, closeTo(card.right + 8, 0.01));
       expect(sticking.top, closeTo(card.top - 20, 0.01));
       expect(
-        find.descendant(of: cardOf('푸쉬업'), matching: find.byType(GoalSticker)),
+        find.descendant(of: cardOf('푸시업'), matching: find.byType(GoalSticker)),
         findsNothing,
       );
       expect(find.textContaining('이번 판 미션'), findsNothing);
@@ -554,7 +633,7 @@ void main() {
         find.bySemanticsLabel('스쿼트, 개인 최고 —, 미션 있음, 콤보 5번 이상'),
         findsOneWidget,
       );
-      expect(find.bySemanticsLabel('푸쉬업, 개인 최고 —'), findsOneWidget);
+      expect(find.bySemanticsLabel('푸시업, 개인 최고 —'), findsOneWidget);
       semantics.dispose();
       // The sticker lets a tap on its part over the card through to it.
       final over = tester.getRect(find.byType(GoalSticker));
@@ -578,7 +657,7 @@ void main() {
       expect(around().opacity, 1);
       expect(find.byType(GoalSticker), findsOneWidget);
       await tester.pumpAndSettle();
-      expect(find.text('푸쉬업').hitTestable(), findsOneWidget);
+      expect(find.text('푸시업').hitTestable(), findsOneWidget);
     });
 
     testWidgets('a read slower than 300 ms shows the cards without '
@@ -590,7 +669,7 @@ void main() {
       await open(tester, goals: slow, auth: auth);
       await tester.pump(GoalsOnce.readLimit);
       expect(around().opacity, 1);
-      expect(find.text('푸쉬업').hitTestable(), findsOneWidget);
+      expect(find.text('푸시업').hitTestable(), findsOneWidget);
       expect(find.byType(GoalSticker), findsNothing);
       slow.release.complete();
       await tester.pumpAndSettle();
@@ -607,7 +686,7 @@ void main() {
             .widget<Opacity>(
               find
                   .ancestor(
-                    of: find.text('푸쉬업'),
+                    of: find.text('푸시업'),
                     matching: find.byType(Opacity),
                   )
                   .first,

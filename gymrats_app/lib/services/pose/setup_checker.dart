@@ -9,6 +9,9 @@ typedef Clock = Duration Function();
 
 /// All thresholds used by the pose setup step.
 class SetupConfig {
+  /// Maximum gap between confirmed frames during the setup hold.
+  static const maxPoseFrameGap = Duration(milliseconds: 750);
+
   const SetupConfig({
     this.minLikelihood = 0.6,
     this.frameMargin = 0.03,
@@ -52,8 +55,7 @@ class SetupConfig {
   /// the body or head is turned away from the camera.
   final double maxNoseOffsetRatio;
 
-  /// After Ready, how long the user must stay Ready before setup finishes
-  /// by itself. The user is far from the phone and cannot tap Start.
+  /// How long a valid, aligned posture must hold before setup finishes.
   final Duration autoStartDelay;
 
   /// Both elbows must be at least this straight, in degrees, to start a
@@ -127,10 +129,8 @@ class SetupStatus {
   /// Parts that are not visible when [reason] is [SetupReason.missingParts].
   final List<BodyPart> missingParts;
 
-  /// Message telling the user what to do next, in the same words as the
-  /// setup's voice cues (`VoiceCue`), so the screen and the voice agree. One
-  /// or two missing parts are named (UAT-1 AC1), where the voice says only
-  /// to show the whole body; three or more read as the voice's line too.
+  /// Message telling the user what to do next. One or two missing parts
+  /// are named (UAT-1 AC1); three or more ask for the whole body.
   String get message {
     if (isReady) return '준비 완료!';
     switch (reason) {
@@ -163,7 +163,7 @@ class SetupStatus {
 
   /// "손이 화면에 안 보여요.", "손, 발목이 화면에 안 보여요.": one or two parts
   /// in order, the subject marker fitted to the last one. With none, or with
-  /// more than [_namedPartsAtMost], the voice cue's line for the whole body.
+  /// more than [_namedPartsAtMost], the line for the whole body.
   static String _notVisible(List<BodyPart> parts) {
     if (parts.isEmpty || parts.length > _namedPartsAtMost) {
       return '몸 전체가 화면에 보이게 해 주세요.';

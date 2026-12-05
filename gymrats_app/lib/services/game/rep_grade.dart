@@ -9,7 +9,7 @@ import '../../models/rep_event.dart';
 /// Apart from `player_game_score.dart`: the battle server gets a rep's grade
 /// from the phone, so it does not import this or [RepEvent].
 extension RepGrading on BattleRules {
-  /// Whether rejected [rep] is average: only Go lower, by its elbow angle.
+  /// Only a depth rejection with measured flexion can earn Average.
   bool earnsAverage(RepEvent rep) =>
       !rep.valid &&
       rep.reason == RejectReason.insufficientDepth &&

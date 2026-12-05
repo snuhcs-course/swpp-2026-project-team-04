@@ -3,9 +3,10 @@ import 'package:gymrats_app/models/exercise_type.dart';
 import 'package:gymrats_app/models/tutorial_page.dart';
 
 void main() {
-  test('the steps go in the order of a battle', () {
+  test('the steps go in the order of a battle, then 운동일지 (A24)', () {
     expect(TutorialStep.values, [
       TutorialStep.welcome,
+      TutorialStep.modes,
       TutorialStep.intro,
       TutorialStep.setup,
       TutorialStep.battle,
@@ -17,6 +18,7 @@ void main() {
       TutorialStep.fever,
       TutorialStep.ko,
       TutorialStep.report,
+      TutorialStep.archive,
     ]);
   });
 
@@ -35,5 +37,11 @@ void main() {
     expect(TutorialPage.welcome.exercise, isNull);
     expect(TutorialPage.welcome.step, TutorialStep.welcome);
     expect(TutorialPage.welcome.toString(), 'TutorialPage(null, welcome)');
+    expect(TutorialPage.modes.exercise, isNull);
+    expect(TutorialPage.modes.step, TutorialStep.modes);
+    expect(TutorialPage.modes, isNot(TutorialPage.welcome));
+    expect(TutorialPage.archive.exercise, isNull);
+    expect(TutorialPage.archive.step, TutorialStep.archive);
+    expect(TutorialPage.archive.toString(), 'TutorialPage(null, archive)');
   });
 }

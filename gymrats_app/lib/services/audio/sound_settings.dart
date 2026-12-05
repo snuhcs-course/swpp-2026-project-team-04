@@ -41,10 +41,9 @@ class MemorySoundSettingsStore implements SoundSettingsStore {
   }
 }
 
-/// The app's two sound switches, as the audio services read them:
-/// [enabled] for the sound (BGM, effects, the rep beep) and [voiceEnabled]
-/// for the voice guidance. They match 환경설정's 효과음 and 음성 안내
-/// switches, which `SettingsViewModel` saves and passes on here.
+/// The app's sound switch, as the audio services read it: [enabled] for
+/// the sound (BGM, effects, the rep beep). It matches 환경설정's 효과음
+/// switch, which `SettingsViewModel` saves and passes on here.
 ///
 /// [enabled] starts on unless given; [load] reads a value saved in [store]
 /// ([SecureSoundSettingsStore] unless another is given; tests and demos pass
@@ -54,27 +53,14 @@ class SoundSettings extends ChangeNotifier {
   SoundSettings({
     SoundSettingsStore? store,
     this._enabled = true,
-    this._voiceEnabled = true,
   }) : _store = store ?? SecureSoundSettingsStore();
 
   final SoundSettingsStore _store;
   bool _enabled;
-  bool _voiceEnabled;
 
   /// Whether the BGM and the sound effects play (and the rep beep where it is
   /// given these settings).
   bool get enabled => _enabled;
-
-  /// Whether the voice guidance speaks.
-  bool get voiceEnabled => _voiceEnabled;
-
-  /// Turns the voice guidance on or off for this run (`SettingsViewModel`
-  /// keeps it between launches).
-  void setVoiceEnabled(bool enabled) {
-    if (enabled == _voiceEnabled) return;
-    _voiceEnabled = enabled;
-    notifyListeners();
-  }
 
   /// Reads the saved switch. A failing store means on, the default, so a
   /// set started silent (`enabled: false`) until the saved value is known
