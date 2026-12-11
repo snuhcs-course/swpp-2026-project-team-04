@@ -27,14 +27,14 @@
     "status": "confirmed",
     "actualReps": 5,
     "perRep": [
-      "valid",
-      "valid",
-      "valid",
-      "valid",
-      "valid"
+      "shallowSquat",
+      "shallowSquat",
+      "shallowSquat",
+      "shallowSquat",
+      "shallowSquat"
     ],
-    "confirmedBy": "송현우 (recorder), confirmed with the PM on 2026-11-18",
-    "note": "Each clip is five repetitions of its filmed scenario (normal), as the recorders confirmed; labels follow the filming plan, not app predictions"
+    "confirmedBy": "송현우 (recorder), confirmed with the PM on 2026-11-18; corrected by the recorder on 2026-12-11",
+    "note": "Correction 2026-12-11: the 2026-11-18 label was valid ×5 (filmed scenario normal). Relabelled shallowSquat ×5 because the recorder did not squat down to the agreed depth; in the coordinates the per-rep depth peaks at about 0.4–0.8, and most reps stay below the 0.75 depth. See record-sheet.md and the README correction note"
   },
   "chairPolicy": null,
   "evaluationWindowUs": null,
