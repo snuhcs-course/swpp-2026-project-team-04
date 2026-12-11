@@ -18,7 +18,26 @@ The [frozen protocol](../../gymrats_app/test/ai_eval/README.md) specifies ≥90%
 - **Squats.** All twenty shallow or incompletely extended squats went uncounted, but seven produced no feedback event and three gave the wrong reason. The two normal clips counted one and five reps. The chair clips counted zero and five. The confirmed chair policy judges depth and full standing, so all ten chair reps here should count.
 - **Model evidence.** The current battle path enables the binary validity MLP (64/32), knee specialist (32/16), frame-level knee evidence and the battle depth gate. Other faults still use geometric rules. The [earlier comparison](../iteration-4/pushup-mlp-combined-evaluation.md) measured the trade-off between catching knee push-ups and rejecting normal reps. This run measures the deployed-in-code defaults only. The model and thresholds were previously developed or inspected on related data. The results describe these recordings, with no new training, unseen-person estimate or live camera validation.
 
+## Label correction, December 11, 2026
+
+After the beta, three Hyunwoo squat labels were corrected. The recorder stated that in the normal and chair clips he did not squat to the agreed depth. A coordinate check then showed that the not-standing clip holds six shallow squats with near-upright returns, not five missed stand-ups, and the recorder confirmed it. All sixteen reps are now `shallowSquat`. The [record sheet and README](../../gymrats_app/test/ai_eval/cases_iter4/README.md) give the old and new labels and the coordinate depths. The frozen push-up set and every other label are unchanged. The tables above stay as measured on November 28. The correction came after the verdicts were known, so both versions are kept.
+
+Replayed on December 11 with the same judge (main at 930ca3a; the app code is the same as the beta build 4d9866b):
+
+| Recordings | Correct motion counted (M1) | Incorrect motion uncounted (M2) | Exact rejection reason (M3) | Incorrect with no event | Extra valid / rejected events | Count expected → replay | Base points expected → replay |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Nov 18 squats, labels of Nov 18 | 11/20 (55.0%) | 20/20 (100%) | 10/20 (50.0%) | 7 | 0 / 0 | 20 → 11 | 200–300 → 135 |
+| Nov 18 squats, corrected labels | 10/10 (100%) | 30/31 (96.8%) | 17/31 (54.8%) | 13 | 0 / 0 | 10 → 11 | 100–150 → 135 |
+
+- One incorrect rep is still counted: the judge counted one rep of the corrected normal clip as valid (V S×3).
+- Thirteen shallow reps still produce no feedback event, so M3 stays low: five in the Hyunwoo shallow clip, four in the chair clip, three in the not-standing clip and one in the normal clip.
+- Across all 48 recordings, the correct verdicts (M1 plus M2 numerators) rise from 271/350 (77.4%) to 280/351 (79.8%; one rep added to the not-standing clip). The frozen push-up results (82.5%, 76.3%, 42.5%) do not change and still miss the 90/90/80 targets.
+
+Reproduce with the command below; the snapshot is [2026-12-11_squat-relabel_p18.md](../../gymrats_app/test/ai_eval/results/2026-12-11_squat-relabel_p18.md).
+
 ## Reproduce
+
+The command uses the labels in the working tree. Since December 11 it gives the corrected numbers; the November 28 tables come from the label files of main at `930ca3a`.
 
 From `gymrats_app/` with Flutter 3.47.5 and Dart 3.13.4:
 
@@ -34,6 +53,8 @@ The [runner](../../gymrats_app/test/services/pose/iter5_pose_evaluation_test.dar
 The separate scorer test checks Good +10, Excellent on a 1.5-second combo +20, shallow push-up at 120° +5, at 121° or missing angle +0, fever shallow +10, knee Average +0 both before and during fever, and squat rejections +0. Every case checks the point delta and cumulative valid-rep count.
 
 ## Recording detail
+
+The human labels below are those of November 18 (the November 28 run). The three corrected Hyunwoo squat clips are relabelled `shallowSquat` (×5, ×5 and ×6 for the not-standing clip); see "Label correction, December 11, 2026".
 
 Verdicts appear in event order. **V** valid, **K** kneesDown, **E** incompleteExtension, **B** bellyDown, **D** insufficientDepth, **A** armsStraight, **S** shallowSquat, **U** standUpFully. **∅** means that the judge emitted nothing in the labelled window.
 
