@@ -340,6 +340,18 @@ Plan committed before the first run: the evaluation plan and the README in the e
 
 ## 5.2 Results
 
+#### Iteration 5 push-ups with two reporting categories
+
+The November 18 supplemental set contains eight push-up clips (four per recorder, five repetitions per clip). This post-hoc analysis uses the [P18 per-clip replay](https://github.com/snuhcs-course/swpp-2026-project-team-04/blob/320f578/docs/iteration-5/pose-evaluation.md). It groups both the reference and predicted reasons: belly contact with knees down, and incomplete arm extension with insufficient depth. Counted repetitions retain their original verdict. The original exact-reason M3 remains the benchmark for the shipped judge.
+
+| Metric | Original reasons | Two categories |
+|---|---:|---:|
+| M1: valid repetitions counted | 9/10 (90.0%) | 9/10 (90.0%) |
+| M2: invalid repetitions uncounted | 21/30 (70.0%) | 21/30 (70.0%) |
+| M3: rejection reason matches the reference | 11/30 (36.7%) | 20/30 (66.7%) |
+
+Of the 30 invalid repetitions, the grouped reasons matched on 10/10 knee, 7/10 belly and 3/10 incomplete-extension repetitions. Grouping adds nine matches (+30.0 percentage points) without changing any app verdict. There were no clips labelled insufficient depth in this subset.
+
 #### 2026-11-18 · code at commit `7680df6` · AI module evaluation, final Iteration 4 main (frozen set unchanged)
 Final re-run (schedule P20) on main after every Iteration 4 pull request was merged, including PR #75 (Sangwoo Hahn, merged as `82113be`), which unified the push-up knee evidence into one rule behind the build flag `PUSHUP_FRAME_KNEE`, **off by default**. The frozen set of 5.1 (32 cases, 270 labelled reps) and the thresholds are unchanged; no commit since `dccd84a` touches the cases folder. The PM ran `flutter test --no-pub test/ai_eval/ai_eval_test.dart` from `gymrats_app/` on 2026-11-18 (19:46 KST) on a tree whose `gymrats_app/` is identical to main `7680df6` (1 test passed; Windows, Flutter 3.47.5 / Dart 3.13.4; default build).
 
