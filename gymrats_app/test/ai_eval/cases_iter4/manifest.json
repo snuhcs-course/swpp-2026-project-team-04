@@ -74,7 +74,7 @@
       "exercise": "squat",
       "scenario": "normal",
       "file": "hyunwoo/20261118140831130646_squat_normal_gymrats.json",
-      "jsonSha256": "b8b48d708af7f3bd4b1967de62517d548de778e6e62500c6605c34d6e0c64632",
+      "jsonSha256": "4a84222bf22671c537cc2daa2f7fe5ea301256a9cd0cdf8588f014075114e1aa",
       "sourceVideoSha256": "a4523a24ec7804fa655bbebe616ec8435e4ebed3f17f56fb1df672d754c26d52",
       "frameCount": 425,
       "labelStatus": "confirmed"
@@ -96,7 +96,7 @@
       "exercise": "squat",
       "scenario": "standUpFully",
       "file": "hyunwoo/20261118140901505813_squat_not_standing_gymrats.json",
-      "jsonSha256": "c81740bcdfd97f07ad69794608a253c4b29432d0e21c951cfdc8d0a44b677afd",
+      "jsonSha256": "023c5a350c2160cfa0edeef8e02d32401bc713eb7ed4e9047f63fdc7687f3c89",
       "sourceVideoSha256": "0e729c4540673f9bb83399e0927ea75ca2bbbb29a3366770684b03b4efc0a73b",
       "frameCount": 237,
       "labelStatus": "confirmed"
@@ -107,7 +107,7 @@
       "exercise": "squat",
       "scenario": "chair",
       "file": "hyunwoo/20261118140919140749_squat_chair_gymrats.json",
-      "jsonSha256": "b300bbc0d4a9c026235e387b5333d0e69466633119d916f2e8fdfe726943dcf1",
+      "jsonSha256": "f74e5eb510891a5e72eb96e60687f700b764f3e8c845a3001ad64fe2e49dcf73",
       "sourceVideoSha256": "0b57c75d2fce044450fa6e28c681fe6787739c5f2fe750fa0c06832b263f214e",
       "frameCount": 307,
       "labelStatus": "confirmed"

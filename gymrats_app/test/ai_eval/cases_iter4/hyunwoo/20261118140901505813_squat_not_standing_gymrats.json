@@ -25,16 +25,17 @@
   },
   "label": {
     "status": "confirmed",
-    "actualReps": 5,
+    "actualReps": 6,
     "perRep": [
-      "standUpFully",
-      "standUpFully",
-      "standUpFully",
-      "standUpFully",
-      "standUpFully"
+      "shallowSquat",
+      "shallowSquat",
+      "shallowSquat",
+      "shallowSquat",
+      "shallowSquat",
+      "shallowSquat"
     ],
-    "confirmedBy": "송현우 (recorder), confirmed with the PM on 2026-11-18",
-    "note": "Each clip is five repetitions of its filmed scenario (standUpFully), as the recorders confirmed; labels follow the filming plan, not app predictions"
+    "confirmedBy": "송현우 (recorder), confirmed with the PM on 2026-11-18; corrected by the recorder on 2026-12-11",
+    "note": "Correction 2026-12-11: the 2026-11-18 label was standUpFully ×5 (filmed scenario standUpFully, count from the filming plan). A coordinate check showed six shallow descents (depth peaks about 0.4–0.6 at about 1.2, 2.2, 3.6, 4.6, 6.0 and 7.2 s) with near-upright returns between them; the recorder confirmed six shallow squats and approved shallowSquat ×6. See record-sheet.md and the README correction note"
   },
   "chairPolicy": null,
   "evaluationWindowUs": null,

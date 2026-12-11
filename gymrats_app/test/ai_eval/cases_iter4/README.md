@@ -65,6 +65,29 @@ depth and full standing are achieved. Both chair cases use
 `chairPolicy: range_only`. Chair use itself is not a rejection reason.
 Actual counts and per-repetition labels still await recorder/PM confirmation.
 
+## Label correction 2026-12-11 (hyunwoo squats)
+
+Three of the recorder's (송현우) squat labels were corrected after the beta.
+He stated that he did not squat to the agreed depth in the normal and chair
+clips. The not-standing clip was flagged by a coordinate check (six shallow
+descents with near-upright returns, not missed stand-ups); the recorder then
+confirmed six shallow squats. The frozen `../cases` set and every other label
+are unchanged.
+
+| Case | 2026-11-18 label | 2026-12-11 label | Coordinate check (approximate depth) |
+|---|---|---|---|
+| `20261118140831130646_squat_normal_gymrats` | `valid` ×5 | `shallowSquat` ×5 | peaks about 0.4–0.8 |
+| `20261118140919140749_squat_chair_gymrats` | `valid` ×5 | `shallowSquat` ×5 | peaks about 0.4–0.6 |
+| `20261118140901505813_squat_not_standing_gymrats` | `standUpFully` ×5 | `shallowSquat` ×6 | six peaks about 0.4–0.6, back to about 0.0–0.13 between reps |
+
+The depths are the README's 2D proxy (`1 - thigh gap / standing thigh gap`,
+vertical knee-under-hip gap), estimated from the committed coordinates. They
+support the recorder's statement for the normal and chair clips; for the
+not-standing clip they prompted the recorder's review. The correction
+was made after the app's verdicts were known, so results before 2026-12-11 stay
+as published and the corrected numbers are reported next to them
+(`../results/2026-12-11_squat-relabel_p18.md`, `docs/iteration-5/pose-evaluation.md`).
+
 ## Metrics and conservative default
 
 The new scorer preserves the frozen set's minimum-edit alignment and formulas:
