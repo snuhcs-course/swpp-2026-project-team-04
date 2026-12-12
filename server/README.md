@@ -1,7 +1,7 @@
 # GymRats API
 
 Django + Django REST Framework backend for accounts and match history. The app
-reaches it at `http://52.78.38.225/api` (nginx forwards `/api/` to gunicorn on
+reaches it at `https://52.78.38.225/api` (nginx forwards `/api/` to gunicorn on
 `127.0.0.1:8000`).
 
 ## Endpoints
@@ -74,6 +74,8 @@ sudo systemctl restart gymrats-api
 curl -s http://127.0.0.1:8000/health
 ```
 
-nginx includes `deploy/nginx-gymrats-api.conf` in the port 80 site
-(`/etc/nginx/sites-available/gymrats`). Check from outside with
-`curl -s http://52.78.38.225/api/health`.
+nginx includes `deploy/nginx-gymrats-api.conf` in the HTTPS site on port 443
+(`deploy/nginx-gymrats-https.conf`, installed as
+`/etc/nginx/sites-available/gymrats-https`). The port 80 site serves only the ACME
+challenge for certificate renewal. Check from outside with
+`curl -s https://52.78.38.225/api/health`.
